@@ -36,4 +36,10 @@ class HomeNavigation {
   HomeNavigation._();
   static final ValueNotifier<int> goHome = ValueNotifier<int>(0);
   static void requestHome() => goHome.value++;
+
+  /// A category the shell should open in the catalog (a deep link); the shell takes it and clears it.
+  static final ValueNotifier<String?> openCatalog = ValueNotifier<String?>(null);
+
+  /// A bottom tab tapped on a screen above the shell; the shell takes it and clears it.
+  static final ValueNotifier<int?> openTab = ValueNotifier<int?>(null);
 }

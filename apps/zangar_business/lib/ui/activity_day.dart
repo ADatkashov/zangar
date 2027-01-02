@@ -1,71 +1,81 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../orders/activity_intervals.dart';
 import '../orders/models.dart';
-import 'activity_summary.dart';
-import 'activity_timeline.dart';
+import 'order_presentation.dart' show statusLabel;
 import 'strings.dart';
 
-/// The selected day of ref 53: title, time axis and the three summary tiles.
-class ActivityDay extends StatelessWidget {
-  ActivityDay({super.key, required this.title, required this.window, required List<Order> orders, required this.onOpen})
-    : occupying = orders.where((o) => o.status != OrderStatus.cancelled && o.status != OrderStatus.declined).toList();
-  final String title;
-  final WorkDay? window;
-  final List<Order> occupying;
-  final ValueChanged<Order> onOpen;
+String activityClock(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
-  static int _minutesOf(String hhmm) {
-    final parts = hhmm.split(':');
-    return int.parse(parts[0]) * 60 + int.parse(parts[1]);
-  }
+/// One booking of the busy calendar (BZ-V3-081): `V3/TimelineItem` with the service and time.
+class ActivityOrderRow extends StatelessWidget {
+  const ActivityOrderRow({super.key, required this.order, required this.onTap});
+  final Order order;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final day = window;
-    final range = day == null ? null : (_minutesOf(day.start), _minutesOf(day.end));
-    final segments = daySegments(occupying, range);
-    int? freeMinutes;
-    int? loadPct;
-    if (range != null && range.$2 > range.$1) {
-      final (:busy, :known) = busyIntervals(occupying, range.$1, range.$2);
-      if (known) {
-        final busyMinutes = busy.fold<int>(0, (sum, i) => sum + (i.$2 - i.$1));
-        freeMinutes = range.$2 - range.$1 - busyMinutes;
-        loadPct = (busyMinutes * 100 / (range.$2 - range.$1)).round();
-      }
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ZCard(
-          key: const Key('activity-timeline'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                key: const Key('activity-timeline-title'),
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+    final z = ZV31.of(context);
+    final from = order.slot.hour * 60 + order.slot.minute;
+    final duration = order.slotMinutes;
+    final time = duration == null ? activityClock(from) : '${activityClock(from)}–${activityClock(from + duration)}';
+    // Narrow or large text: the time moves under the title.
+    final roomy = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 340;
+    final item = ZV31TimelineItem(
+      title: order.serviceTitle,
+      state: switch (order.status) {
+        OrderStatus.completed => ZV31StepState.done,
+        OrderStatus.inProgress => ZV31StepState.current,
+        _ => ZV31StepState.next,
+      },
+      stateLabel: statusLabel(s, order.status),
+      time: roomy ? time : null,
+    );
+    return InkWell(
+      key: Key('activity-order-${order.id}'),
+      onTap: onTap,
+      child: Padding(
+        // 48 px touch target around the 40 px item.
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: roomy
+            ? item
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  item,
+                  Padding(
+                    padding: const EdgeInsets.only(left: 36),
+                    child: Text(time, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                  ),
+                ],
               ),
-              const SizedBox(height: ZSpace.xs),
-              if (segments.isEmpty)
-                Text(
-                  s['employeeActivityEmptyDay'],
-                  key: const Key('activity-empty-day'),
-                  style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
-                )
-              else
-                ActivityTimeline(segments: segments, onOpen: onOpen),
-            ],
+      ),
+    );
+  }
+}
+
+/// The selected day: its bookings in time order.
+class ActivityDay extends StatelessWidget {
+  const ActivityDay({super.key, required this.orders, required this.onOpen});
+  final List<Order> orders;
+  final ValueChanged<Order> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    return Column(
+      key: const Key('activity-timeline'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        if (orders.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(s['employeeActivityEmptyDay'], key: const Key('activity-empty-day'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
           ),
-        ),
-        const SizedBox(height: ZSpace.sm),
-        ActivitySummary(orders: occupying.length, freeMinutes: freeMinutes, loadPct: loadPct),
+        for (final order in orders) ActivityOrderRow(order: order, onTap: () => onOpen(order)),
       ],
     );
   }

@@ -7,6 +7,7 @@ import 'package:zangar_control/order_actions/order_actions_api.dart';
 import 'package:zangar_control/support/support_sla_api.dart';
 import 'package:zangar_control/ui/order_action_dialogs.dart';
 import 'package:zangar_control/ui/order_actions_bar.dart';
+import 'package:zangar_control/order_actions/order_chat_api.dart';
 import 'package:zangar_control/ui/order_communications_tab.dart';
 import 'package:zangar_control/ui/support_queue_screen.dart';
 import 'package:zangar_control/ui/support_triage.dart';
@@ -191,16 +192,19 @@ void main() {
         lang: 'en',
         dark: true,
       );
+      // Figma 127:251977: the row says «Overdue»; the figures and the priority sit in the sheet.
+      expect(find.descendant(of: find.byKey(const Key('support-q1')), matching: find.text('Overdue')), findsOneWidget);
+      expect(find.byKey(const Key('sla-q1')), findsOneWidget);
+      await t.tap(find.byKey(const Key('sup-seg-overdue')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('queue-more')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('sup-filters-toggle')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('sla-stats')), findsOneWidget);
       expect(find.text('42 min'), findsOneWidget);
       expect(find.text('80%'), findsOneWidget);
-      expect(find.byKey(const Key('sla-q1')), findsOneWidget);
-      expect(find.textContaining('overdue by 90 min'), findsWidgets);
       expect(find.byKey(const Key('support-sla-note')), findsNothing);
-      await t.ensureVisible(find.byKey(const Key('sup-seg-overdue')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('sup-seg-overdue')));
-      await t.pumpAndSettle();
       await t.ensureVisible(find.byKey(const Key('sup-pr-low')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sup-pr-low')));
@@ -304,7 +308,7 @@ void main() {
         dark: true,
       );
       expect(find.byKey(const Key('comm-no-chat')), findsOneWidget);
-      expect(find.text('Позвонить клиенту'), findsOneWidget);
+      expect(find.textContaining('Позвонить клиенту'), findsOneWidget);
       await t.enterText(find.byKey(const Key('comm-note')), 'Новая заметка');
       await t.tap(find.byKey(const Key('comm-note-add')));
       await t.pumpAndSettle();
@@ -323,4 +327,47 @@ void main() {
       expect(find.byKey(const Key('comm-forbidden')), findsOneWidget);
     },
   );
+
+  testWidgets('private chat: only with CHAT_REVIEW, fetched on request, says why when there is no case', (t) async {
+    final api = FakeChat();
+    await pump(t, OrderCommunicationsTab(orderId: 'o1', api: api), acc: access({Perm.ordersRead}));
+    expect(find.byKey(const Key('order-chat-review')), findsNothing);
+    await pump(t, OrderCommunicationsTab(orderId: 'o1', api: api), acc: access({Perm.ordersRead, Perm.chatReview}));
+    expect(api.reads, 0, reason: 'every read is audited: nothing is fetched by opening the tab');
+    await t.tap(find.byKey(const Key('comm-chat-1')));
+    await t.pumpAndSettle();
+    expect(api.reads, 0);
+    api.noCase = true;
+    await t.tap(find.byKey(const Key('chat-review-open')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('chat-review-error')), findsOneWidget);
+    api.noCase = false;
+    await t.tap(find.byKey(const Key('chat-review-open')));
+    await t.pumpAndSettle();
+    expect(find.text('Подъезд 2'), findsOneWidget);
+  });
+}
+
+class FakeChat extends FakeActions implements OrderChatReviewApi {
+  int reads = 0;
+  bool noCase = false;
+
+  @override
+  Future<CommunicationFeed> communications(String orderId) async => (
+    items: <CommunicationItem>[
+      (kind: 'internal_note', at: DateTime(2026, 12, 21, 9), actorRole: 'control', action: 'note', text: 'Позвонить клиенту'),
+      (kind: 'support_request', at: DateTime(2026, 12, 21, 10), actorRole: 'consumer', action: 'support', text: 'Мастер не выходит на связь'),
+    ],
+    truncated: false,
+  );
+
+  @override
+  Future<OrderChatPage> chat(String orderId, {int? before}) async {
+    reads++;
+    if (noCase) throw const ControlApiException(403, 'no_case');
+    return (
+      messages: [(seq: 1, fromClient: true, body: 'Подъезд 2', at: DateTime.utc(2026, 1, 1))],
+      hasMore: false,
+    );
+  }
 }

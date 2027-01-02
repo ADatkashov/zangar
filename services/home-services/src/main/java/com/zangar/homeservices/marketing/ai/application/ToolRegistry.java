@@ -1,6 +1,9 @@
 package com.zangar.homeservices.marketing.ai.application;
 
+import com.zangar.homeservices.marketing.ai.domain.AgentCatalog;
 import com.zangar.homeservices.marketing.ai.domain.AutonomyPolicy;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -10,7 +13,7 @@ import java.util.Set;
  * registered tool, a permitted role and parameters that match the declared names and types; anything else is refused.
  */
 public final class ToolRegistry {
-    public enum Type { STRING, INTEGER, UUID, BOOLEAN }
+    public enum Type { STRING, TEXT, INTEGER, UUID, BOOLEAN }
 
     public record Param(String name, Type type, boolean required) {}
 
@@ -38,6 +41,20 @@ public final class ToolRegistry {
                         new Param("channel", Type.STRING, true), new Param("budgetTotalTenge", Type.INTEGER, false)))));
     }
 
+    /** The agents' allow-lists as tools: the tool is the action, its roles are the agents of {@link AgentCatalog} that hold it. */
+    public static ToolRegistry agentTools() {
+        Map<String, Set<String>> agents = new HashMap<>();
+        Map<String, AutonomyPolicy.Kind> kinds = new HashMap<>();
+        for (AgentCatalog.Agent agent : AgentCatalog.agents()) {
+            for (AgentCatalog.Action action : agent.actions()) {
+                agents.computeIfAbsent(action.code(), k -> new HashSet<>()).add(agent.id());
+                kinds.put(action.code(), action.kind());
+            }
+        }
+        return new ToolRegistry(kinds.entrySet().stream().map(e -> new Tool(e.getKey(), Set.copyOf(agents.get(e.getKey())), e.getValue(),
+                List.of(new Param("brief", Type.TEXT, true)))).toList());
+    }
+
     public Tool authorize(String name, String role, Map<String, Object> args) {
         Tool t = tools.get(name);
         if (t == null) throw new ToolRejection("unknown_tool");
@@ -54,6 +71,7 @@ public final class ToolRegistry {
             }
             boolean ok = switch (p.type()) {
                 case STRING -> v instanceof String s && s.length() <= 500;
+                case TEXT -> v instanceof String s && s.length() <= 2000;
                 case INTEGER -> v instanceof Integer || v instanceof Long;
                 case BOOLEAN -> v instanceof Boolean;
                 case UUID -> v instanceof String s && s.matches("[0-9a-fA-F-]{36}");

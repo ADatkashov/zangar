@@ -5,36 +5,39 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import '../shell/company_profile.dart';
-import 'biz_colors.dart';
-import 'order_screen.dart';
 import 'overview_sections.dart';
 import 'schedule_screen.dart';
 import 'price_format.dart' show formatPrice;
-import 'biz_chrome.dart';
 import 'strings.dart';
-import 'today_screen.dart';
-import 'overview_kpi_tile.dart';
+import 'decline_screen.dart';
+import 'order_filters.dart';
+import 'order_navigation.dart';
+import 'payment_widgets.dart' show payMethodLabel;
+import 'payments_screen.dart';
+import 'queue_sections.dart';
+import 'v31_domain_switch.dart';
+import 'v31_work_theme.dart';
+import '../payments/orders_payments.dart';
+import '../payments/payment_models.dart';
 import '../realtime/live_reload.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 
-/// Business home (reference 11): violet hero with the company identity and quick actions,
-/// today's KPI tiles from the real lists plus the settlement-ledger revenue, and the latest
-/// orders. Every value comes from the partner API; a missing older-server endpoint renders
-/// its tile as unavailable instead of inventing a number.
+/// Business home (V3.1 «Сегодня · входящие», BZ-V3-020): the request to decide first, the counters from the real
+/// lists and settlement ledger, what else needs attention, and today's orders.
 class OverviewScreen extends StatefulWidget {
   const OverviewScreen({
     super.key,
     required this.api,
     required this.services,
     required this.openQueue,
-    required this.openServices,
-    required this.openTeam,
     required this.openProfile,
     required this.openNotifications,
+    this.openCalendar,
     this.companyLoader,
     this.autoRefreshInterval,
   });
@@ -42,12 +45,13 @@ class OverviewScreen extends StatefulWidget {
   final OrdersApi api;
   final ServicesApi services;
   final VoidCallback openQueue;
-  final VoidCallback openServices;
-  final VoidCallback openTeam;
   final VoidCallback openProfile;
   final VoidCallback openNotifications;
 
-  /// Company identity for the hero (trade name + status); null hides it (widget-test hosts).
+  /// The schedule tab; null hides its button on the «all done» state.
+  final VoidCallback? openCalendar;
+
+  /// Names the city under the header; null hides it (widget-test hosts).
   final Future<CompanyProfile> Function(String lang)? companyLoader;
 
   /// Interim instead of push: when set by the app entrypoint, the snapshot silently reloads
@@ -65,16 +69,17 @@ typedef _Overview = ({
   PartnerFinance? finance,
   CompanyProfile? company,
   int unread,
-  Map<String, String> categories,
+  PaymentsPage? claims,
 });
-
-/// Business violet (the app-local accent, see app.dart) and the reference 11 pastel tiles.
 
 class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObserver, LiveReload<OverviewScreen> {
   Future<_Overview>? _snapshot;
   String? _snapshotLang;
-  bool _promoDismissed = false;
   Timer? _autoTimer;
+
+  /// When the shown snapshot was read, and whether the connection was lost since.
+  DateTime? _readAt;
+  bool _offline = false;
 
   @override
   get liveTopics => overviewTopics;
@@ -113,9 +118,10 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     final revision = ++_revision;
     try {
       final data = await _fetch(Strings.of(context).lang);
-      if (mounted && revision == _revision) setState(() => _snapshot = SynchronousFuture(data));
-    } catch (_) {
-      // keep what is on screen
+      if (mounted && revision == _revision) setState(() { _snapshot = SynchronousFuture(data); });
+    } catch (e) {
+      // keep what is on screen, and say when it was read if the connection is gone
+      if (mounted && revision == _revision && _readAt != null && isOfflineError(e)) setState(() => _offline = true);
     }
   }
 
@@ -141,12 +147,17 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     final financeFuture = _best(widget.api.financeSummary);
     final companyFuture = widget.companyLoader == null ? Future<CompanyProfile?>.value(null) : _best(() => widget.companyLoader!(lang));
     final unreadFuture = _best(() async => (await widget.api.notifications()).unread);
-    final categoriesFuture = _best(widget.services.categories);
+    final payments = paymentsOf(widget.api);
+    final claimsFuture = payments == null || !PartnerAccessScope.of(context).canHandlePayments
+        ? Future<PaymentsPage?>.value(null)
+        : _best(() => payments.payments(status: 'processing', limit: 1));
     final (orders, services, team) = await (
       widget.api.list(),
       widget.services.list(),
       widget.api.specialists(),
     ).wait;
+    _readAt = CityTime.now();
+    _offline = false;
     return (
       orders: orders,
       services: services,
@@ -154,7 +165,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
       finance: await financeFuture,
       company: await companyFuture,
       unread: await unreadFuture ?? 0,
-      categories: serviceCategoryTitles(services, await categoriesFuture ?? const [], lang),
+      claims: await claimsFuture,
     );
   }
 
@@ -174,18 +185,32 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
   }
 
   Future<void> _openOrder(Order order) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderScreen(order: order, api: widget.api),
-      ),
-    );
+    await openBusinessOrder(context, api: widget.api, order: order);
     if (mounted) await _refresh();
   }
 
-  void _openToday() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => TodayScreen(api: widget.api, services: widget.services)),
-    );
+  bool _busy = false;
+
+  /// Says why a decision was refused, then shows the server state.
+  Future<void> _decide(Order order, OrderAction action, {String? reason}) async {
+    if (_busy) return;
+    final s = Strings.of(context);
+    setState(() => _busy = true);
+    try {
+      await widget.api.act(order.id, action, declineReason: reason);
+      ZHaptics.success();
+    } catch (e) {
+      final key = e is! OrdersApiException ? 'actionFailed' : e.slotConflict ? 'slotConflict' : e.invalidState || e.notFound ? 'actionStale' : 'actionFailed';
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s[key])));
+    }
+    if (!mounted) return;
+    await _refresh();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _decline(Order order) async {
+    final choice = await showDeclineScreen(context, order);
+    if (choice != null && mounted) await _decide(order, OrderAction.decline, reason: choice);
   }
 
   void _openSchedule() {
@@ -194,8 +219,27 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     );
   }
 
+  /// One reported payment opens its order; several open the payments list.
+  Future<void> _openClaims(PaymentsPage claims) async {
+    final payments = paymentsOf(widget.api)!;
+    final first = claims.items.firstOrNull;
+    final api = widget.api;
+    if (claims.total == 1 && first != null) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => PaymentOrderScreen(api: payments, orderId: first.payment.orderId, orderNumber: first.payment.orderNumber ?? '', serviceTitle: first.serviceTitle),
+      ));
+    } else if (api is HttpOrdersApi) {
+      await openCompanyPayments(context, api);
+    } else {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaymentsScreen(api: payments)));
+    }
+    if (mounted) await _refresh();
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _scaffold));
+
+  Widget _scaffold(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
       body: FutureBuilder<_Overview>(
@@ -203,321 +247,135 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
         builder: (context, snapshot) {
           final data = snapshot.data;
           if (snapshot.connectionState == ConnectionState.waiting && data == null) {
-            return ListView(
-              padding: const EdgeInsets.all(ZSpace.md),
-              children: [
-                for (var i = 0; i < 3; i++)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: ZSpace.md),
-                    child: ZSkeleton(height: 120),
-                  ),
-              ],
-            );
+            return const SafeArea(bottom: false, child: BizLoading());
           }
-          if (snapshot.hasError || data == null) {
-            if (snapshot.error != null && isOfflineError(snapshot.error!)) {
-              return ZOfflineState(
-                key: const Key('overview-offline'),
-                title: s['offlineTitle'],
-                message: s['offlineBody'],
-                retryLabel: s['retry'],
-                onRetry: _refresh,
-              );
-            }
-            return ZErrorState(
-              title: s['overviewFailed'],
-              message: s['loadFailedBody'],
-              retryLabel: s['retry'],
-              onRetry: _refresh,
-            );
-          }
+          if (snapshot.hasError || data == null) return _failure(s, snapshot.error);
           return _content(context, s, data);
         },
       ),
     );
   }
 
-  Widget _content(BuildContext context, Strings s, _Overview data) {
-    final pending = data.orders.where((order) => order.canDecide).toList()
-      ..sort((a, b) => a.slot.compareTo(b.slot));
-    final active = data.orders.where((order) => order.isOpen && !order.canDecide).length;
-    final needAssignment = data.orders
-        .where((order) => order.status == OrderStatus.confirmed && order.specialistId == null)
-        .length;
-    final latest = [...data.orders]..sort((a, b) => b.slot.compareTo(a.slot));
-
-    return RefreshIndicator(
-      onRefresh: _refresh,
+  /// A first load that failed: the header stays, so notifications remain reachable.
+  Widget _failure(Strings s, Object? error) {
+    // The joint wait wraps the first failure; the orders call is the one that says there is no company.
+    final cause = error is ParallelWaitError ? (error.errors as (AsyncError?, AsyncError?, AsyncError?)).$1?.error : error;
+    final Widget state;
+    if (cause is OrdersApiException && cause.notPartner) {
+      state = BizEmptyState(key: const Key('not-linked'), title: s['notLinkedTitle'], message: s['notLinkedBody'], actionLabel: s['refresh'], onAction: _refresh);
+    } else if (error != null && isOfflineError(error)) {
+      state = BizOfflineState(key: const Key('overview-offline'), title: s['offlineTitle'], message: s['offlineStateBody'], retryLabel: s['retry'], onRetry: _refresh);
+    } else {
+      state = BizErrorState(title: s['overviewFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _refresh);
+    }
+    return SafeArea(
+      bottom: false,
       child: ListView(
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.only(top: ZSpace.sm),
         children: [
-          _hero(context, s, data),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _todayCard(context, s, pendingCount: pending.length, inWork: active, waiting: needAssignment, finance: data.finance),
-                if (widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canHandlePayments) FinanceLink(api: widget.api as HttpOrdersApi),
-                if (!_promoDismissed) ...[
-                  const SizedBox(height: ZSpace.md),
-                  OverviewPromo(onDismiss: () => setState(() => _promoDismissed = true)),
-                ],
-                const SizedBox(height: ZSpace.lg),
-                OverviewLatestOrders(
-                  orders: latest.take(3).toList(),
-                  categories: data.categories,
-                  header: _sectionHeader(context, s['homeLatestOrders'], Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700), s['allOrders'], widget.openQueue),
-                  onOpen: _openOrder,
-                ),
-              ],
-            ),
-          ),
+          _inset(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            HomeHeader(subtitle: MaterialLocalizations.of(context).formatMediumDate(CityTime.now()), unread: false, onNotifications: widget.openNotifications),
+            const V31DomainSwitch(padding: EdgeInsets.only(top: ZSpace.sm)),
+          ])),
+          state,
         ],
       ),
     );
   }
 
-  // ---- violet hero (reference 11 header block) -------------------------------------------------------------
+  Widget _content(BuildContext context, Strings s, _Overview data) {
+    final now = CityTime.now();
+    final byTime = [...data.orders]..sort((a, b) => a.slot.compareTo(b.slot));
+    // The request whose decision window closes first comes first.
+    final pending = byTime.where((o) => o.canDecide).toList()
+      ..sort((a, b) => (a.decisionDeadline ?? a.slot).compareTo(b.decisionDeadline ?? b.slot));
+    final unassigned = byTime.where((o) => o.status == OrderStatus.confirmed && o.specialistId == null).toList();
+    final inWork = byTime.where((o) => matchesOrderFilter(o, OrderFilter.inWork)).length;
+    final today = byTime
+        .where((o) => DateUtils.isSameDay(o.slot, now) && !o.canDecide && (o.isOpen || o.status == OrderStatus.completed))
+        .toList();
+    final upcoming = byTime.where((o) => o.isOpen && !o.canDecide && !unassigned.contains(o) && !today.contains(o) && o.slot.isAfter(now)).take(3).toList();
+    final city = data.company?.city;
+    final date = MaterialLocalizations.of(context).formatMediumDate(now);
+    final access = PartnerAccessScope.of(context);
+    final claims = data.claims;
+    final urgent = pending.firstOrNull;
+    // Frame 180: nothing waits for a decision or a master and no order is ahead.
+    final allDone = pending.isEmpty && unassigned.isEmpty && (claims?.total ?? 0) == 0 && today.isEmpty && upcoming.isEmpty;
 
-  Widget _hero(BuildContext context, Strings s, _Overview data) {
-    final t = Theme.of(context).textTheme;
-    final company = data.company;
-    final companyName = company?.tradeName ?? company?.legalName ?? s['appName'];
-    final isActive = company?.status.toUpperCase() == 'ACTIVE';
-    return ZIosStatusBarOnDark(child: Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [BizColors.violetDeep, BizColors.brand, BizColors.violetSoft],
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(36),
-          bottomRight: Radius.circular(14),
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.lg, ZSpace.sm, ZSpace.lg, ZSpace.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: MediaQuery.withNoTextScaling(child: const BizBrand(scale: 1.35))),
-                    ),
-                  ),
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      IconButton(
-                        key: const Key('tab-notifications'),
-                        tooltip: s['notificationsTitle'],
-                        onPressed: widget.openNotifications,
-                        icon: const Icon(Icons.notifications_none_outlined, color: Colors.white),
-                      ),
-                      if (data.unread > 0)
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: const BoxDecoration(color: Color(0xFFFF4D4F), shape: BoxShape.circle),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(width: ZSpace.xs),
-                  Material(
-                    color: Colors.white,
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      key: const Key('open-profile'),
-                      tooltip: s['account'],
-                      onPressed: widget.openProfile,
-                      icon: const Icon(Icons.person_outline, color: BizColors.brand),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.md),
-              Text(
-                s['homeWelcome'],
-                style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 28),
-              ),
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(top: ZSpace.sm, bottom: ZSpace.lg),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _inset(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HomeHeader(subtitle: [date, ?city].join(' · '), unread: data.unread > 0, onNotifications: widget.openNotifications),
+              const V31DomainSwitch(padding: EdgeInsets.only(top: ZSpace.sm)),
               const SizedBox(height: ZSpace.sm),
-              InkWell(
-                key: const Key('hero-company'),
-                onTap: widget.openProfile,
-                borderRadius: BorderRadius.circular(ZSpace.radius),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
-                      child: const Icon(Icons.storefront_outlined, color: Colors.white, size: 22),
-                    ),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(
-                      child: Row(
-                        children: [
-                    Flexible(
-                      child: Text(
-                        companyName,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w500, fontSize: 17),
-                      ),
-                    ),
-                    if (isActive) ...[
-                      const SizedBox(width: ZSpace.sm),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 110),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color: BizColors.successSurface, borderRadius: BorderRadius.circular(999)),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.check_circle, size: 13, color: BizColors.success),
-                            const SizedBox(width: 4),
-                            Text(
-                              s['companyActive'],
-                              style: const TextStyle(color: BizColors.success, fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                      ),
-                        ),
-                      ),
-                    ],
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right, color: Colors.white),
-                  ],
+              if (_offline && _readAt != null) ...[BizStaleBanner(_readAt!), const SizedBox(height: ZSpace.sm)],
+              if (urgent != null) ...[
+                UrgentRequestCard(
+                  key: Key('overview-order-${urgent.id}'),
+                  order: urgent,
+                  when: formatDayTime(s, urgent.slot),
+                  busy: _busy,
+                  onOpen: () => _openOrder(urgent),
+                  onAccept: access.canDecideOrders ? () => _decide(urgent, OrderAction.confirm) : null,
+                  onDecline: access.canDecideOrders ? () => _decline(urgent) : null,
                 ),
-              ),
-              const SizedBox(height: ZSpace.md),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: OverviewQuickAction(key: const Key('qa-add-service'), icon: Icons.add_circle, label: s['qaAddService'], onTap: widget.openServices)),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(child: OverviewQuickAction(key: const Key('qa-schedule'), icon: Icons.calendar_month_outlined, label: s['qaSchedule'], onTap: _openSchedule)),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(child: OverviewQuickAction(key: const Key('qa-team'), icon: Icons.groups_outlined, label: s['qaTeam'], onTap: widget.openTeam)),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(child: OverviewQuickAction(key: const Key('qa-today'), icon: Icons.bar_chart, label: s['qaAnalytics'], onTap: _openToday)),
+                const SizedBox(height: ZSpace.sm),
+              ],
+              HomeStats(
+                stats: [
+                  HomeStat('${pending.length}', s['v2NewSub'], warn: pending.isNotEmpty, valueKey: const Key('kpi-new')),
+                  HomeStat('${unassigned.length}', s['queueNoMaster'], warn: unassigned.isNotEmpty, valueKey: const Key('kpi-no-master')),
+                  HomeStat('$inWork', s['orderTabInWork'], valueKey: const Key('kpi-in-work')),
+                  HomeStat(data.finance == null ? '—' : formatPrice(data.finance!.todayRevenueTenge), s['v2Revenue'], valueKey: const Key('kpi-revenue')),
                 ],
               ),
-            ],
-          ),
+              for (final order in pending.skip(1).take(3))
+                HomeAttentionRow(
+                  key: Key('overview-order-${order.id}'),
+                  title: s['v31OneMore'],
+                  subtitle: '${order.serviceTitle} · ${formatDayTime(s, order.slot)}',
+                  deadline: order.decisionDeadline,
+                  semanticsLabel: order.orderNumber.isEmpty ? null : order.orderNumber,
+                  onTap: () => _openOrder(order),
+                ),
+              if (claims != null && claims.total > 0)
+                HomeAttentionRow(
+                  key: const Key('overview-payment-claim'),
+                  title: claims.total == 1 ? s['v31PaymentCheck'] : '${s['v31PaymentCheck']} (${claims.total})',
+                  subtitle: claims.items.isEmpty ? '' : '${payMethodLabel(s, claims.items.first.payment.method)} · ${formatPrice(claims.items.first.payment.amountTenge)}',
+                  onTap: () => _openClaims(claims),
+                ),
+              if (allDone)
+                BizEmptyState(
+                  key: const Key('overview-all-done'),
+                  title: s['allDoneTitle'],
+                  message: s['allDoneBody'],
+                  actionLabel: s['openSchedule'],
+                  onAction: widget.openCalendar,
+                )
+              else if (pending.isEmpty && unassigned.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: ZSpace.sm),
+                  child: Text(s['noNewRequests'], key: const Key('overview-no-attention'), style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+                ),
+              HomeSection(s['v31TodayOrders'], action: s['v31Schedule'], actionKey: const Key('qa-schedule'), onAction: _openSchedule),
+              if (today.isEmpty)
+                Text(s['v2NoOrdersDay'], key: const Key('overview-no-today'), style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+            ])),
+            for (final order in today)
+              KeyedSubtree(key: Key('overview-order-${order.id}'), child: QueueRow(order: order, today: true, onTap: () => _openOrder(order))),
+          ]),
         ),
       ),
-    ));
-  }
-
-  /// Section title + trailing link. Below 300dp of content width the link drops under the
-  /// title: at 320dp screens with 200% text the row would squeeze the title narrower than
-  /// its first word (RenderFlex overflow). 300 (not 360) keeps the reference row layout on
-  /// regular phones, whose card content is ~347dp at 411dp wide.
-  Widget _sectionHeader(BuildContext context, String title, TextStyle? style, String actionLabel, VoidCallback onPressed) {
-    final button = TextButton(
-      onPressed: onPressed,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: Text(actionLabel, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: ZSpace.xs),
-          const Icon(Icons.arrow_forward, size: 16),
-        ],
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 300) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Text(title, style: style), button],
-          );
-        }
-        return Row(children: [Expanded(child: Text(title, style: style)), button]);
-      },
     );
   }
 
-  // ---- today overview + KPI tiles ---------------------------------------------------------------------------
-
-  Widget _todayCard(BuildContext context, Strings s, {required int pendingCount, required int inWork, required int waiting, required PartnerFinance? finance}) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final t = Theme.of(context).textTheme;
-    return OverviewCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _sectionHeader(context, s['homeTodayOverview'], t.titleMedium?.copyWith(fontWeight: FontWeight.w700), s['detailsMore'], _openToday),
-          const SizedBox(height: ZSpace.sm),
-          IntrinsicHeight(child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: OverviewKpiTile(
-                  icon: Icons.shopping_bag_outlined,
-                  iconColor: BizColors.brand,
-                  bg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-                  value: '$pendingCount',
-                  label: s['kpiNewOrders'],
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: OverviewKpiTile(
-                  icon: Icons.check_circle_outline,
-                  iconColor: BizColors.successIcon,
-                  bg: dark ? BizColors.successTintDark : BizColors.successTint,
-                  value: '$inWork',
-                  label: s['kpiInWork'],
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: OverviewKpiTile(
-                  icon: Icons.schedule_outlined,
-                  iconColor: BizColors.warning,
-                  bg: dark ? BizColors.warningTintDark : BizColors.warningTint,
-                  value: '$waiting',
-                  label: s['kpiWaiting'],
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: OverviewKpiTile(
-                  icon: Icons.paid_outlined,
-                  iconColor: BizColors.successIcon,
-                  bg: dark ? BizColors.successTintDark : const Color(0xFFE6F7F1),
-                  value: finance == null ? '—' : formatPrice(finance.todayRevenueTenge),
-                  label: s['kpiRevenue'],
-                  key: const Key('kpi-revenue'),
-                ),
-              ),
-            ],
-          )),
-        ],
-      ),
-    );
-  }
-
+  Widget _inset(Widget child) => Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: child);
 }
-

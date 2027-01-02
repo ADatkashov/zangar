@@ -38,6 +38,10 @@ class PaymentsSettlementTest extends IntegrationBase {
                 .jwt(j -> j.subject("finance").audience(java.util.List.of("zangar-api","zangar-control-api"))
                         .claim("roles", java.util.List.of("control","finance_admin")))
                 .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_control"));
+        jdbc.sql("""
+                INSERT INTO control_operator (subject, display_name, role, invited_by) VALUES ('finance', 'Finance', 'finance', 'seed')
+                ON CONFLICT (subject) DO NOTHING
+                """).update();
         var data = jdbc.sql("""
                 SELECT b.partner_id, o.city, o.id FROM booking_request b JOIN service_offer o ON o.id=b.offer_id
                 WHERE b.id=:id

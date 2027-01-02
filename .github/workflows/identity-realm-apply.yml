@@ -28,7 +28,7 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: '3.12'}
       - name: Resolve service, URL and admin credentials from Render (masked)
         run: |
@@ -46,8 +46,10 @@ jobs:
           { echo "KC_URL=$url"; echo "KC_ADMIN_USER=$user"; echo "KC_EDGE_SECRET=$edge"; python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
           echo "target $url"
       - name: Wait for the (possibly sleeping) service, then apply the realm
+        env:
+          RESET_CONFIRM: ${{ inputs.reset_confirm }}
         run: |
           for i in $(seq 1 90); do curl -fsS -m 20 "$KC_URL/health/ready" >/dev/null 2>&1 && break; echo "waiting for Keycloak ($i)"; sleep 10; done
           curl -fsS -m 20 "$KC_URL/health/ready" >/dev/null
-          [ "${{ inputs.reset_confirm }}" = "delete-realm-zangar-dev" ] && export KC_RESET_CONFIRM=delete-realm-zangar-dev
+          [ "$RESET_CONFIRM" = "delete-realm-zangar-dev" ] && export KC_RESET_CONFIRM=delete-realm-zangar-dev
           python platform/identity/scripts/kc_realm.py "${{ inputs.mode }}" --env dev

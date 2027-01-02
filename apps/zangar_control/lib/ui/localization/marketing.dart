@@ -1,6 +1,5 @@
 const marketingRu = <String, String>{
-  'mktSubtitle':
-      'Баннеры главного экрана Client: тексты, действие, города, порядок',
+  'mktSubtitle': 'Баннеры главного экрана Client: тексты, действие, города, порядок',
   'mktTotal': 'Всего баннеров',
   'mktActiveKpi': 'Активных',
   'mktWithImage': 'С изображением',
@@ -17,6 +16,10 @@ const marketingRu = <String, String>{
   'mktEmpty': 'Баннеров пока нет',
   'mktSubtitleF': 'Подзаголовок',
   'mktCta': 'Текст кнопки',
+  'mktTexts': 'Тексты',
+  'mktAction': 'Действие',
+  'mktShowing': 'Показ',
+  'mktLangMissing': 'Заполните заголовок и кнопку',
   'mktActionType': 'Тип действия',
   'mktActionTarget': 'ID цели (UUID)',
   'mktSort': 'Порядок сортировки',
@@ -33,8 +36,7 @@ const marketingRu = <String, String>{
 };
 
 const marketingKk = <String, String>{
-  'mktSubtitle':
-      'Client басты экранының баннерлері: мәтіндер, әрекет, қалалар, рет',
+  'mktSubtitle': 'Client басты экранының баннерлері: мәтіндер, әрекет, қалалар, рет',
   'mktTotal': 'Барлық баннерлер',
   'mktActiveKpi': 'Белсенділер',
   'mktWithImage': 'Суреті барлар',
@@ -51,13 +53,16 @@ const marketingKk = <String, String>{
   'mktEmpty': 'Әзірге баннерлер жоқ',
   'mktSubtitleF': 'Қосымша тақырып',
   'mktCta': 'Түйме мәтіні',
+  'mktTexts': 'Мәтіндер',
+  'mktAction': 'Әрекет',
+  'mktShowing': 'Көрсету',
+  'mktLangMissing': 'Тақырып пен түймені толтырыңыз',
   'mktActionType': 'Әрекет түрі',
   'mktActionTarget': 'Мақсат ID (UUID)',
   'mktSort': 'Сұрыптау реті',
   'mktCitiesF': 'Қалалар үтір арқылы (бос — барлығы)',
   'mktAllCities': 'Барлық қалалар',
-  'mktImageNote':
-      'Баннер суреті сақтағаннан кейін бөлек жүктеу қадамымен қосылады.',
+  'mktImageNote': 'Баннер суреті сақтағаннан кейін бөлек жүктеу қадамымен қосылады.',
   'mktUploadImage': 'Сурет жүктеу',
   'mktImageDone': 'Сурет жүктелді',
   'mktThBanner': 'Баннер',
@@ -85,13 +90,16 @@ const marketingEn = <String, String>{
   'mktEmpty': 'No banners yet',
   'mktSubtitleF': 'Subtitle',
   'mktCta': 'Button text',
+  'mktTexts': 'Texts',
+  'mktAction': 'Action',
+  'mktShowing': 'Showing',
+  'mktLangMissing': 'Fill in the title and button',
   'mktActionType': 'Action type',
   'mktActionTarget': 'Target ID (UUID)',
   'mktSort': 'Sort order',
   'mktCitiesF': 'Cities comma-separated (empty — all)',
   'mktAllCities': 'All cities',
-  'mktImageNote':
-      'The banner image is attached in a separate upload step after saving.',
+  'mktImageNote': 'The banner image is attached in a separate upload step after saving.',
   'mktUploadImage': 'Upload image',
   'mktImageDone': 'Image uploaded',
   'mktThBanner': 'Banner',

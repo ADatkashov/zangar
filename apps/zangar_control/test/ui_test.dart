@@ -22,6 +22,8 @@ class FakeApi implements DisputesApi {
   final calls = <String>[];
   var thread = <ThreadMessage>[];
   final sent = <String>[];
+  final sentIds = <String?>[];
+  bool loseSendAnswer = false;
 
   @override
   Future<List<Dispute>> list() async {
@@ -68,8 +70,13 @@ class FakeApi implements DisputesApi {
       List.of(thread);
 
   @override
-  Future<void> sendMessage(String disputeId, String body) async {
+  Future<void> sendMessage(String disputeId, String body, {String? id}) async {
     sent.add(body);
+    sentIds.add(id);
+    if (loseSendAnswer) {
+      loseSendAnswer = false;
+      throw Exception('answer lost');
+    }
     thread = [
       ...thread,
       ThreadMessage(
@@ -216,4 +223,5 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
 }

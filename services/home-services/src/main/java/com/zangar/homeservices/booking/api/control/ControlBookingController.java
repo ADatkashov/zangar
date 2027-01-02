@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlBookingController {
+    private static final String CLIENTS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CLIENTS_READ')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final ControlBookingService control;
 
     ControlBookingController(ControlBookingService control) {
@@ -19,18 +22,18 @@ class ControlBookingController {
     }
 
     @GetMapping("/control/performance")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     PerformanceReport performance(@RequestParam(required = false) UUID specialistId,
                                   @RequestParam(required = false) UUID partnerId) {
         return control.performance(specialistId, partnerId);
     }
 
     @GetMapping("/control/dashboard")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     DashboardSummary dashboard() { return control.dashboard(); }
 
     @GetMapping("/control/clients/page")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CLIENTS_READ)
     ControlClientPage clientPage(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "all") String activity,
             @RequestParam(defaultValue = "last") String sort, @RequestParam(defaultValue = "10") int limit,
             @RequestParam(defaultValue = "0") int offset) {
@@ -38,11 +41,11 @@ class ControlBookingController {
     }
 
     @GetMapping("/control/clients")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CLIENTS_READ)
     List<ControlClientView> controlClients() { return control.controlClients(); }
 
     @GetMapping("/control/order-history")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     ControlOrderPage orderHistory(@RequestParam(required = false) UUID partnerId,
                                   @RequestParam(required = false) UUID specialistId,
                                   @RequestParam(required = false) String status,
@@ -53,13 +56,13 @@ class ControlBookingController {
     }
 
     @GetMapping("/control/booking-requests")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ControlOrderView> controlOrders(@RequestParam(required = false) String status,
                                          @RequestParam(required = false) UUID specialistId) {
         return control.controlOrders(status, specialistId);
     }
 
     @GetMapping("/control/booking-requests/{id}/events")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<AuditEntry> audit(@PathVariable UUID id) { return control.audit(id); }
 }

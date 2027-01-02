@@ -7,7 +7,8 @@ import '../localization/loc.dart';
 
 /// Debounced server search field.
 class OpsSearch extends StatefulWidget {
-  const OpsSearch({super.key, required this.hint, required this.onChanged});
+  const OpsSearch({super.key, required this.hint, required this.onChanged, this.initial});
+  final String? initial;
   final String hint;
   final ValueChanged<String> onChanged;
 
@@ -32,7 +33,8 @@ class _OpsSearchState extends State<OpsSearch>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return TextField(
+    return TextFormField(
+      initialValue: widget.initial,
       maxLength: 120,
       onChanged: (v) {
         _timer?.cancel();
@@ -256,9 +258,10 @@ class OpsRow extends StatelessWidget {
 
 /// Full-screen detail page with a back arrow (references 031/033).
 class OpsPage extends StatelessWidget {
-  const OpsPage({super.key, required this.title, required this.child});
+  const OpsPage({super.key, required this.title, required this.child, this.maxWidth = 980});
   final String title;
   final Widget child;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -294,7 +297,7 @@ class OpsPage extends StatelessWidget {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 980),
+                constraints: BoxConstraints(maxWidth: maxWidth),
                 child: child,
               ),
             ),

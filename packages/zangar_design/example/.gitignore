@@ -1,0 +1,12 @@
+android/
+ios/
+web/
+linux/
+macos/
+windows/
+build/
+.dart_tool/
+.metadata
+*.iml
+pubspec.lock
+analysis_options.yaml

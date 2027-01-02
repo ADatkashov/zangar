@@ -36,7 +36,7 @@ class ReportOrderHeader extends StatelessWidget {
                 ],
               ),
             ),
-            if (!narrow) ...[const SizedBox(width: 8), pill],
+            if (!narrow) ...[const SizedBox(width: 8), Flexible(child: pill)],
           ],
         );
       },

@@ -1,31 +1,46 @@
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
+import '../realtime/live.dart';
+import '../ui/feed_when.dart';
+import '../ui/settings/settings_common.dart';
+import '../ui/settings/v31_parts.dart';
 import '../ui/strings.dart';
 import 'events_api.dart';
-import '../ui/control_palette.dart';
-import '../realtime/live.dart';
 
-/// Event center (slot 007): server-derived platform events with severity counts, tabs, period and paging.
-/// Only real events are shown; system events the platform does not collect are stated, not invented.
-class EventsScreen extends StatefulWidget {
+/// «Platform events» opened on its own, from the Today board.
+class EventsScreen extends StatelessWidget {
   const EventsScreen({super.key, required this.api});
 
   final EventsApi api;
 
   @override
-  State<EventsScreen> createState() => _EventsScreenState();
+  Widget build(BuildContext context) => SubpageScaffold(
+    title: Strings.of(context)['evOpen'],
+    body: v31Scope((context) => EventsList(api: api)),
+  );
 }
 
-class _EventsScreenState extends State<EventsScreen> {
-  static const _pageSize = 50;
-  static const _periods = [1, 7, 30];
-  static const _tabs = ['', 'critical', 'warning', 'confirmation', 'info'];
+/// Event center (slot 007, Figma 127:247625): the server's platform events of the last 30 days as one list, in the
+/// rows of the alerts beside it. Only real events are shown.
+class EventsList extends StatefulWidget {
+  const EventsList({super.key, required this.api, this.header});
 
-  int _days = 7;
-  String _severity = '';
+  final EventsApi api;
+
+  /// The tabs of the alerts page, above the list.
+  final Widget? header;
+
+  @override
+  State<EventsList> createState() => _EventsListState();
+}
+
+class _EventsListState extends State<EventsList> {
+  static const _pageSize = 50;
+  static const _days = 30;
+
   int _page = 0;
   late Future<EventPage> _future;
 
@@ -35,12 +50,7 @@ class _EventsScreenState extends State<EventsScreen> {
     _load();
   }
 
-  Future<EventPage> _read() => widget.api.platformEvents(
-    days: _days,
-    severity: _severity,
-    limit: _pageSize,
-    offset: _page * _pageSize,
-  );
+  Future<EventPage> _read() => widget.api.platformEvents(days: _days, limit: _pageSize, offset: _page * _pageSize);
 
   void _load() {
     _future = _read()..ignore(); // the builder renders the error; an early failure must not be reported as unhandled
@@ -49,260 +59,119 @@ class _EventsScreenState extends State<EventsScreen> {
   Future<void> _refreshLive() {
     final shown = _future;
     return silently(_read, (page) {
-      // A tab, period or page chosen meanwhile wins.
-      if (mounted && identical(shown, _future)) setState(() => _future = SynchronousFuture(page));
+      // A page chosen meanwhile wins.
+      if (mounted && identical(shown, _future)) {
+        setState(() {
+          _future = SynchronousFuture(page);
+        });
+      }
     });
   }
 
-  void _change(VoidCallback update) => setState(() {
-    update();
+  void _go(int page) => setState(() {
+    _page = page;
     _load();
   });
 
-  static (IconData, Color) _look(String severity) => switch (severity) {
-    'critical' => (Icons.error_outline, const Color(0xFFD92D20)),
-    'warning' => (Icons.warning_amber_rounded, const Color(0xFFF79009)),
-    'confirmation' => (Icons.check_circle_outline, const Color(0xFF12B76A)),
-    _ => (Icons.info_outline, controlViolet),
+  static IconData _icon(String severity) => switch (severity) {
+    'critical' => Icons.error_outline,
+    'warning' => Icons.warning_amber_outlined,
+    'confirmation' => Icons.check_circle_outline,
+    _ => Icons.notifications_none,
   };
 
-  String _label(Strings s, String severity) => switch (severity) {
+  static String _severity(Strings s, String severity) => switch (severity) {
     'critical' => s['evCritical'],
     'warning' => s['evWarning'],
     'confirmation' => s['evConfirm'],
-    'info' => s['evInfo'],
-    _ => s['evAll'],
+    _ => s['evInfo'],
   };
 
-  String _title(Strings s, PlatformEvent e) {
+  static String _title(Strings s, PlatformEvent e) {
     final known = s['ev.${e.code}'];
     // Strings returns the key itself when a code has no translation.
     return known == 'ev.${e.code}' ? s['ev.other'] : known;
   }
 
-  String _when(DateTime t) {
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(t.day)}.${two(t.month)}.${t.year} ${two(t.hour)}:${two(t.minute)}';
+  @override
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: LiveTopics.everything,
+    onRefresh: _refreshLive,
+    child: RefreshIndicator(
+      onRefresh: () {
+        setState(_load);
+        return _future.then((_) {}, onError: (_) {}); // the list shows the error
+      },
+      child: FutureBuilder<EventPage>(
+        future: _future,
+        builder: (context, snapshot) => LayoutBuilder(
+          builder: (context, box) {
+            final compact = box.maxWidth < 600;
+            return ListView(
+              key: const Key('ev-list'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.all(compact ? ZSpace.md : ZSpace.lg),
+              children: [
+                if (widget.header != null) ...[widget.header!, const SizedBox(height: 16)],
+                ..._body(context, snapshot, compact),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  List<Widget> _body(BuildContext context, AsyncSnapshot<EventPage> snapshot, bool compact) {
+    final s = Strings.of(context);
+    if (snapshot.connectionState != ConnectionState.done) {
+      return const [ZSkeleton(key: Key('ev-loading'), height: 160)];
+    }
+    final page = snapshot.data;
+    if (snapshot.hasError || page == null) {
+      return [ZV31State.error(key: const Key('ev-error'), title: s['overviewUnavailable'], action: s['evRetry'], onAction: () => setState(_load))];
+    }
+    if (page.items.isEmpty) return [ZV31State.empty(key: const Key('ev-empty'), title: s['evEmpty'])];
+    final z = ZV31.of(context);
+    return [
+      V31Pane(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Column(
+          children: [
+            for (final (i, e) in page.items.indexed) ...[if (i > 0) Divider(height: 1, color: z.divider), _row(context, e, compact)],
+          ],
+        ),
+      ),
+      if (page.total > _pageSize) _pager(s, page.total),
+    ];
   }
 
-  @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.everything, onRefresh: _refreshLive, child: _screen(context));
-
-  Widget _screen(BuildContext context) {
+  Widget _row(BuildContext context, PlatformEvent e, bool compact) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['evTitle'])),
-      body: FutureBuilder<EventPage>(
-        future: _future,
-        builder: (context, snapshot) {
-          final page = snapshot.data;
-          final loading = snapshot.connectionState != ConnectionState.done;
-          final counts = page?.counts;
-          int? countOf(String sev) => counts == null
-              ? null
-              : switch (sev) {
-                  'critical' => counts.critical,
-                  'warning' => counts.warning,
-                  'confirmation' => counts.confirmation,
-                  'info' => counts.info,
-                  _ =>
-                    counts.critical +
-                        counts.warning +
-                        counts.confirmation +
-                        counts.info,
-                };
-          final pages = page == null
-              ? 1
-              : (page.total / _pageSize).ceil().clamp(1, 1 << 30);
-          return ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: [
-              Text(s['evSubtitle'], style: t.bodyMedium),
-              const SizedBox(height: ZSpace.md),
-              LayoutBuilder(
-                builder: (context, box) {
-                  // Phones: two tiles per row; wider screens keep fixed 200 dp tiles in one row.
-                  final tile = box.maxWidth < 700
-                      ? (box.maxWidth - ZSpace.md) / 2
-                      : 200.0;
-                  return Wrap(
-                    spacing: ZSpace.md,
-                    runSpacing: ZSpace.md,
-                    children: [
-                      for (final sev in _tabs)
-                        SizedBox(
-                          width: tile,
-                          child: ZCard(
-                            key: Key('ev-count-${sev.isEmpty ? 'all' : sev}'),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  sev.isEmpty
-                                      ? Icons.notifications_none
-                                      : _look(sev).$1,
-                                  color: sev.isEmpty
-                                      ? controlViolet
-                                      : _look(sev).$2,
-                                ),
-                                const SizedBox(width: ZSpace.sm),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        _label(s, sev),
-                                        style: t.bodySmall,
-                                        maxLines: 2,
-                                      ),
-                                      countOf(sev) == null
-                                          ? const ZSkeleton(
-                                              width: 40,
-                                              height: 22,
-                                            )
-                                          : Text(
-                                              '${countOf(sev)}',
-                                              style: t.headlineSmall,
-                                            ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: ZSpace.md),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  spacing: ZSpace.xs,
-                  children: [
-                    for (final sev in _tabs)
-                      ChoiceChip(
-                        key: Key('ev-tab-${sev.isEmpty ? 'all' : sev}'),
-                        showCheckmark: false,
-                        label: Text(sev.isEmpty ? s['evFeed'] : _label(s, sev)),
-                        selected: _severity == sev,
-                        onSelected: (_) => _change(() {
-                          _severity = sev;
-                          _page = 0;
-                        }),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: ZSpace.sm),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: ZSpace.xs,
-                children: [
-                  Text('${s['evPeriod']}:', style: t.bodyMedium),
-                  for (final d in _periods) ...[
-                    ChoiceChip(
-                      key: Key('ev-days-$d'),
-                      showCheckmark: false,
-                      label: Text(s['evDays$d']),
-                      selected: _days == d,
-                      onSelected: (_) => _change(() {
-                        _days = d;
-                        _page = 0;
-                      }),
-                    ),
-                  ],
-                  IconButton(
-                    key: const Key('ev-refresh'),
-                    tooltip: s['refresh'],
-                    onPressed: () => setState(_load),
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.sm),
-              if (loading)
-                const Padding(
-                  padding: EdgeInsets.all(ZSpace.lg),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (snapshot.hasError)
-                ZCard(
-                  key: const Key('ev-error'),
-                  child: Column(
-                    children: [
-                      Text(s['overviewUnavailable'], style: t.bodyMedium),
-                      const SizedBox(height: ZSpace.sm),
-                      OutlinedButton(
-                        key: const Key('ev-retry'),
-                        onPressed: () => setState(_load),
-                        child: Text(s['evRetry']),
-                      ),
-                    ],
-                  ),
-                )
-              else if (page!.items.isEmpty)
-                ZCard(
-                  key: const Key('ev-empty'),
-                  child: Center(child: Text(s['evEmpty'], style: t.bodyMedium)),
-                )
-              else
-                ZCard(
-                  child: Column(
-                    children: [
-                      for (final e in page.items)
-                        ListTile(
-                          key: Key('ev-${e.id}'),
-                          leading: Icon(
-                            _look(e.severity).$1,
-                            color: _look(e.severity).$2,
-                          ),
-                          title: Text(_title(s, e)),
-                          subtitle: Text(
-                            '${s['ev.kind.${e.kind}']} · ${_when(e.at)}',
-                          ),
-                          trailing: Text(
-                            _label(s, e.severity),
-                            style: t.labelSmall?.copyWith(
-                              color: _look(e.severity).$2,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              if (page != null && page.total > _pageSize)
-                Padding(
-                  padding: const EdgeInsets.only(top: ZSpace.sm),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      TextButton(
-                        key: const Key('ev-prev'),
-                        onPressed: _page > 0
-                            ? () => _change(() => _page--)
-                            : null,
-                        child: Text(s['evPrev']),
-                      ),
-                      Text('${s['evPage']} ${_page + 1} ${s['evOf']} $pages'),
-                      TextButton(
-                        key: const Key('ev-next'),
-                        onPressed: _page + 1 < pages
-                            ? () => _change(() => _page++)
-                            : null,
-                        child: Text(s['evNext']),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: ZSpace.md),
-              Text(s['evNote'], style: t.bodySmall),
-            ],
-          );
-        },
+    final z = ZV31.of(context);
+    final when = feedWhen(context, e.at);
+    final kind = s['ev.kind.${e.kind}'];
+    return V31ListRow(
+      key: Key('ev-${e.id}'),
+      leading: Semantics(label: _severity(s, e.severity), child: V31IconTile(_icon(e.severity))),
+      title: _title(s, e),
+      subtitle: compact ? '$kind\n$when' : kind,
+      trailing: compact ? null : Text(when, style: ZV31Text.body.copyWith(color: z.ink)),
+    );
+  }
+
+  /// The frame draws none; it appears only when there is more than one page to reach.
+  Widget _pager(Strings s, int total) {
+    final pages = (total / _pageSize).ceil();
+    return Padding(
+      padding: const EdgeInsets.only(top: ZSpace.sm),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          TextButton(key: const Key('ev-prev'), onPressed: _page > 0 ? () => _go(_page - 1) : null, child: Text(s['evPrev'])),
+          Text('${s['evPage']} ${_page + 1} ${s['evOf']} $pages'),
+          TextButton(key: const Key('ev-next'), onPressed: _page + 1 < pages ? () => _go(_page + 1) : null, child: Text(s['evNext'])),
+        ],
       ),
     );
   }

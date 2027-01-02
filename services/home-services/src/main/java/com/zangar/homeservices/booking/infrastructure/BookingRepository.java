@@ -6,6 +6,7 @@ import com.zangar.homeservices.booking.domain.BookingScope;
 import com.zangar.homeservices.booking.domain.CityBox;
 import com.zangar.homeservices.booking.domain.CustomerName;
 import com.zangar.homeservices.booking.domain.Offer;
+import com.zangar.homeservices.shared.OrderAmount;
 import com.zangar.homeservices.shared.Texts;
 import com.zangar.homeservices.shared.WireTime;
 import java.sql.ResultSet;
@@ -14,6 +15,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -36,7 +38,8 @@ public class BookingRepository {
     public Optional<Offer> offerForBooking(UUID id) {
         return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end, city, price_type, "
                         + "offer_price(id, price_type, price_from) AS price_from, currency, image_key "
-                        + "FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id")
+                        + "FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id"
+                        + " AND " + OfferAvailability.SQL)
                 .param("id", id).query(BookingRepository::bookingOfferRow).optional();
     }
 
@@ -62,6 +65,16 @@ public class BookingRepository {
                 .query((rs, n) -> new CityBox(rs.getDouble("south"), rs.getDouble("west"), rs.getDouble("north"), rs.getDouble("east"))).optional();
     }
 
+    public Optional<UUID> assignedSpecialist(UUID bookingId) {
+        return jdbc.sql("SELECT specialist_id FROM booking_request WHERE id = :id AND specialist_id IS NOT NULL")
+                .param("id", bookingId).query(UUID.class).optional();
+    }
+
+    public boolean startsAt(UUID bookingId, Instant slot) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM booking_request WHERE id = :id AND slot_start = :s)")
+                .param("id", bookingId).param("s", slot.atOffset(java.time.ZoneOffset.UTC)).query(Boolean.class).single();
+    }
+
     public Set<Instant> liveSlots(UUID offerId, Instant from, Instant to) {
         return Set.copyOf(jdbc.sql("""
                 SELECT slot_start FROM booking_request
@@ -80,12 +93,18 @@ public class BookingRepository {
                    (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'in_progress' ORDER BY ev.id DESC LIMIT 1) AS started_at,
                    (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'accepted' ORDER BY ev.id DESC LIMIT 1) AS accepted_at,
                    (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'en_route' ORDER BY ev.id DESC LIMIT 1) AS en_route_at,
-                   (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'arrived' ORDER BY ev.id DESC LIMIT 1) AS arrived_at
+                   (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'arrived' ORDER BY ev.id DESC LIMIT 1) AS arrived_at,
+                   """ + OrderAmount.SQL + """
+                    AS agreed_tenge,
+                   (SELECT sum(pi.amount_tenge - pi.refunded_tenge) FROM payment_intent pi
+                     WHERE pi.order_id = b.id AND pi.status IN ('succeeded', 'partially_refunded', 'refunded')) AS paid_tenge,
+                   (SELECT max(coalesce(pi.confirmed_at, pi.updated_at)) FROM payment_intent pi
+                     WHERE pi.order_id = b.id AND pi.status IN ('succeeded', 'partially_refunded', 'refunded')) AS paid_at
             FROM booking_request b JOIN service_offer o ON o.id = b.offer_id
             LEFT JOIN specialist sp ON sp.id = b.specialist_id
             LEFT JOIN user_profile up ON up.subject = b.consumer_subject""";
 
-    public record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName, int slotMinutes, String startedAt, String acceptedAt, String enRouteAt, String arrivedAt) {}
+    public record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName, int slotMinutes, String startedAt, String acceptedAt, String enRouteAt, String arrivedAt, Long agreedTenge, Long paidTenge, String paidAt) {}
 
     private static Row bookingRow(ResultSet rs, int n) throws SQLException {
         OffsetDateTime slot = rs.getObject("slot_start", OffsetDateTime.class);
@@ -104,7 +123,14 @@ public class BookingRepository {
                 WireTime.isoOrNull(rs.getObject("started_at", OffsetDateTime.class)),
                 WireTime.isoOrNull(rs.getObject("accepted_at", OffsetDateTime.class)),
                 WireTime.isoOrNull(rs.getObject("en_route_at", OffsetDateTime.class)),
-                WireTime.isoOrNull(rs.getObject("arrived_at", OffsetDateTime.class)));
+                WireTime.isoOrNull(rs.getObject("arrived_at", OffsetDateTime.class)),
+                wholeTenge(rs, "agreed_tenge"), wholeTenge(rs, "paid_tenge"),
+                WireTime.isoOrNull(rs.getObject("paid_at", OffsetDateTime.class)));
+    }
+
+    private static Long wholeTenge(ResultSet rs, String column) throws SQLException {
+        long value = rs.getLong(column);
+        return rs.wasNull() ? null : value;
     }
 
     /** Inserts a pending request. Throws DuplicateKeyException (slot or idempotency key) for the caller to classify. */
@@ -150,10 +176,18 @@ public class BookingRepository {
                 v.decisionDeadline(), v.cancelReasonCategory(), r.customerName(), r.slotMinutes());
     }
 
-    public List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
+    private static final String CLOSED = "b.status IN ('completed','declined','cancelled')";
+
+    /**
+     * Open bookings first (urgent, then soonest), then closed ones newest first, so the 200-row cap only ever cuts old
+     * history. {@code specialistId} narrows the list before the cap; null lists the whole company.
+     */
+    public List<PartnerBookingView> partnerBookings(UUID partnerId, String status, UUID specialistId) {
         var rows = jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
-                        + "ORDER BY b.urgent DESC, b.slot_start, b.id LIMIT 200")
-                .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list();
+                        + "AND (CAST(:sp AS uuid) IS NULL OR b.specialist_id = :sp) "
+                        + "ORDER BY (" + CLOSED + "), (b.urgent AND NOT " + CLOSED + ") DESC, "
+                        + "CASE WHEN " + CLOSED + " THEN NULL ELSE b.slot_start END, b.slot_start DESC, b.id LIMIT 200")
+                .param("p", partnerId).param("s", status).param("sp", specialistId).query(BookingRepository::bookingRow).list();
         var cancelledBy = events.cancelledByOf(rows.stream().map(Row::view).map(BookingView::id).toList());
         return rows.stream().map(r -> partnerView(r, cancelledBy.get(r.view().id()))).toList();
     }
@@ -192,7 +226,11 @@ public class BookingRepository {
 
     public boolean reschedule(BookingScope scope, UUID id, Collection<String> from, String to, Instant slot) {
         return jdbc.sql("""
-                UPDATE booking_request SET slot_start = :slot, status = :to, version = version + 1, updated_at = current_timestamp
+                UPDATE booking_request SET slot_start = :slot, status = :to, version = version + 1, updated_at = current_timestamp,
+                    -- a pending request keeps its full window after a move and is still declined at the visit time at the latest
+                    decision_deadline_at = CASE WHEN status = 'pending' AND decision_deadline_at IS NOT NULL THEN LEAST(:slot, GREATEST(
+                        decision_deadline_at, created_at + make_interval(mins =>
+                            (SELECT decision_window_minutes FROM control_order_policy WHERE id = 1)))) ELSE decision_deadline_at END
                 WHERE id = :id AND status IN (:from)""" + SCOPE_SQL)
                 .param("slot", slot.atOffset(java.time.ZoneOffset.UTC)).param("to", to).param("id", id).param("from", from)
                 .param("sp", scope.partnerId()).param("sc", scope.consumer()).param("ss", scope.specialistId()).update() == 1;
@@ -217,6 +255,7 @@ public class BookingRepository {
         return jdbc.sql("""
                         SELECT id FROM booking_request
                         WHERE status = 'pending' AND decision_deadline_at IS NOT NULL AND decision_deadline_at <= :now
+                          AND city_open(city_id)
                           AND (CAST(:p AS uuid) IS NULL OR partner_id = :p)
                           AND (CAST(:c AS text) IS NULL OR consumer_subject = :c)
                         ORDER BY decision_deadline_at, id LIMIT :n""")
@@ -232,10 +271,15 @@ public class BookingRepository {
                 .param("id", id).param("now", now.atOffset(java.time.ZoneOffset.UTC)).update() == 1;
     }
 
+    /** At most 200 jobs in slot order: current work is kept first, the rest is the newest history. */
     public List<ProJobView> proJobs(UUID specialistId) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.specialist_id = :s AND b.status IN "
-                        + "('assigned','accepted','en_route','arrived','in_progress','completed','cancelled') ORDER BY b.slot_start, b.id LIMIT 200")
-                .param("s", specialistId).query(BookingRepository::bookingRow).list().stream().map(BookingRepository::proView).toList();
+                        + "('assigned','accepted','en_route','arrived','in_progress','completed','cancelled') "
+                        + "ORDER BY b.status IN ('completed','cancelled'), "
+                        + "CASE WHEN b.status NOT IN ('completed','cancelled') THEN b.slot_start END, b.slot_start DESC, b.id LIMIT 200")
+                .param("s", specialistId).query(BookingRepository::bookingRow).list().stream()
+                .sorted(Comparator.comparing((Row r) -> OffsetDateTime.parse(r.view().slot()).toInstant()).thenComparing(r -> r.view().id().toString()))
+                .map(BookingRepository::proView).toList();
     }
 
     public Optional<ProJobView> proJob(UUID specialistId, UUID id) {
@@ -253,7 +297,13 @@ public class BookingRepository {
         }
         return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude(), v.cancelReasonCategory(),
-                r.customerName(), slotEnd, r.startedAt(), r.acceptedAt(), r.enRouteAt(), r.arrivedAt());
+                r.customerName(), slotEnd, r.startedAt(), r.acceptedAt(), r.enRouteAt(), r.arrivedAt(),
+                r.agreedTenge(), r.paidTenge(), r.paidAt());
+    }
+
+    /** Taken before a status is read for the history, so the recorded previous status is the one replaced. */
+    public void lockForTransition(UUID id) {
+        jdbc.sql("SELECT 1 FROM booking_request WHERE id = :id FOR NO KEY UPDATE").param("id", id).query(Integer.class).optional();
     }
 
     /** Row lock on the booking: proposing an estimate and completing the job serialize on it, so a job never completes with an open estimate. */

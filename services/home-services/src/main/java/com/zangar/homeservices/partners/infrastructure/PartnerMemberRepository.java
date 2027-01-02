@@ -61,6 +61,10 @@ public class PartnerMemberRepository {
                 .param("r", role).param("s", id).param("p", partner).update();
     }
 
+    public int remove(UUID partner, String id) {
+        return db.sql("DELETE FROM partner_member WHERE subject = :s AND partner_id = :p").param("s", id).param("p", partner).update();
+    }
+
     public Optional<String> role(UUID partner, String id) {
         return db.sql("SELECT role FROM partner_member WHERE subject = :s AND partner_id = :p").param("s", id).param("p", partner)
                 .query(String.class).optional();

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.partners.application.PartnerDtos.PartnerProfileInput;
 import com.zangar.homeservices.partners.application.PartnerDtos.PartnerProfileView;
 import com.zangar.homeservices.partners.domain.Permission;
@@ -15,14 +16,25 @@ public class PartnerProfileService {
     private final PartnerAccess access;
     private final PartnerProfileRepository repo;
 
-    public PartnerProfileService(PartnerAccess access, PartnerProfileRepository repo) {
+    private final GlobalSync global;
+
+    public PartnerProfileService(PartnerAccess access, PartnerProfileRepository repo, GlobalSync global) {
+        this.global = global;
         this.access = access;
         this.repo = repo;
     }
 
-    /** The caller's own company profile; the tenant is the membership-resolved partner, never request input. */
+    /**
+     * The caller's own company profile; the tenant is the membership-resolved partner, never request input. Every member
+     * needs the company's name, city, sector and status; the legal name and contact details only go to roles with
+     * PROFILE_READ (ADR 015).
+     */
     public PartnerProfileView partnerProfile(String subject) {
-        return repo.partnerProfile(access.linkedPartner(subject)).orElseThrow(PartnerProfileService::notFound);
+        var member = access.membership(subject);
+        var profile = repo.partnerProfile(member.partnerId()).orElseThrow(PartnerProfileService::notFound);
+        if (PartnerAccess.allows(member.role(), Permission.PROFILE_READ)) return profile;
+        return new PartnerProfileView(profile.tradeName(), null, profile.city(), profile.sector(), null, null, null, null,
+                profile.status());
     }
 
     /** Replaces the editable company profile fields. Legal identity (official name, registration, sector) is never accepted here. */
@@ -33,6 +45,7 @@ public class PartnerProfileService {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_city", "This city is unavailable");
         }
         repo.updatePartnerProfile(partner, body);
+        global.changed(GlobalSync.Record.COMPANY, partner);
         return repo.partnerProfile(partner).orElseThrow(PartnerProfileService::notFound);
     }
 

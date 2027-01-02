@@ -1,32 +1,23 @@
-import '../orders/activity_intervals.dart';
-import 'activity_calendar.dart';
-import 'biz_colors.dart';
-import 'employee_week_grid.dart';
-import 'activity_menu.dart';
-import 'biz_chrome.dart';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
+import '../orders/activity_intervals.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'order_screen.dart';
-import 'order_presentation.dart' show kindOf, statusLabel;
-import 'strings.dart';
-
-import 'activity_day.dart';
-import 'activity_identity_card.dart';
-import 'activity_labels.dart';
 import '../realtime/live_reload.dart';
+import 'activity_calendar.dart';
+import 'activity_day.dart';
+import 'activity_labels.dart';
+import 'order_screen.dart';
+import 'strings.dart';
+import 'team_v31.dart';
 
-/// One specialist's busy calendar (ref 53): identity + effective schedule card,
-/// Неделя/Месяц/Список modes. The week timeline is built from the partner
-/// bookings list (server source, filtered by `specialistId`) and the duration
-/// snapshot on each order (`slotMinutes`, Flyway V35) inside the effective
-/// working window: the specialist's personal schedule when set, else the
-/// partner schedule. Without a window or a duration the free/load values are
-/// shown as `—`, never invented. No break/lunch field exists server-side, so
-/// no break block is fabricated. Month mode keeps the original grid and keys.
+/// One specialist's busy calendar (BZ-V3-081): the Неделя/Месяц switch, a scrolling
+/// strip of days and the selected day's bookings from the partner bookings list
+/// (server source, filtered by `specialistId`). Cancelled and declined requests do not
+/// occupy the specialist and are not shown. Working hours are edited and read on the
+/// specialist's schedule screen. Month mode is not drawn by the frame and keeps its grid.
 class EmployeeActivityScreen extends StatefulWidget {
   const EmployeeActivityScreen({super.key, required this.api, required this.specialist, this.initialMonth});
   final OrdersApi api;
@@ -39,23 +30,23 @@ class EmployeeActivityScreen extends StatefulWidget {
   State<EmployeeActivityScreen> createState() => _EmployeeActivityScreenState();
 }
 
-enum _ActivityMode { week, month, list }
+enum _ActivityMode { week, month }
 
 class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with LiveReload<EmployeeActivityScreen> {
   Map<DateTime, List<Order>>? _byDay;
-  List<WorkDay>? _schedule;
   Object? _error;
   bool _loading = true;
   _ActivityMode _mode = _ActivityMode.week;
   late DateTime _month;
-  late DateTime _weekStart;
+
+  /// The day of the week view.
+  late DateTime _day;
+
+  /// The day picked in month mode; none after paging to another month.
   DateTime? _selectedDay;
 
-  /// Week mode shows the ref-53 day by default; the menu switches to the ref-65 grid.
-  bool _grid = false;
-
   @override
-  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability};
+  Set<String> get liveTopics => const {RealtimeTopics.order};
 
   @override
   Future<void> liveReload() => _load();
@@ -64,7 +55,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
   void initState() {
     super.initState();
     final anchor = _dayOf(widget.initialMonth ?? CityTime.now());
-    _weekStart = anchor.subtract(Duration(days: anchor.weekday - 1));
+    _day = anchor;
     _selectedDay = anchor;
     _month = DateTime(anchor.year, anchor.month);
     _load();
@@ -77,17 +68,9 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     });
     try {
       final all = await widget.api.list();
-      List<WorkDay>? schedule;
-      try {
-        final own = await widget.api.specialistSchedule(widget.specialist.id);
-        schedule = own.isNotEmpty ? own : await widget.api.schedule();
-      } catch (_) {
-        schedule = null; // honest `—` tiles; orders still render
-      }
       if (!mounted) return;
       setState(() {
-        _byDay = activityByDay(all, widget.specialist.id);
-        _schedule = schedule;
+        _byDay = activityByDay(all.where(_occupies).toList(), widget.specialist.id);
         _loading = false;
       });
     } catch (e) {
@@ -99,6 +82,8 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     }
   }
 
+  static bool _occupies(Order o) => o.status != OrderStatus.cancelled && o.status != OrderStatus.declined;
+
   static DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
   List<Order> _dayOrders(DateTime day) => <Order>[...?_byDay?[_dayOf(day)]]..sort((a, b) => a.slot.compareTo(b.slot));
@@ -108,65 +93,35 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     _selectedDay = null;
   });
 
-  void _shiftWeek(int delta) => setState(() {
-    _weekStart = _weekStart.add(Duration(days: 7 * delta));
-    final selected = _selectedDay;
-    if (selected != null) _selectedDay = selected.add(Duration(days: 7 * delta));
-  });
-
-  WorkDay? _windowFor(DateTime day) {
-    for (final entry in _schedule ?? const <WorkDay>[]) {
-      if (entry.weekday == day.weekday) return entry;
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['employeeActivityTitle']),
-        actions: [
-          ActivityMenu(
-            grid: _grid,
-            onRefresh: _loading ? null : _load,
-            onToggle: () => setState(() {
-              _grid = !_grid;
-              _mode = _ActivityMode.week;
-            }),
-          ),
-        ],
-      ),
-      body: _body(s),
+    return TeamPage(
+      title: Strings.of(context)['activityTitle'],
+      builder: (context) => _body(context, Strings.of(context)),
     );
   }
 
-  Widget _body(Strings s) {
+  Widget _body(BuildContext context, Strings s) {
     if (_loading && _byDay == null) {
       return ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.all(20),
         children: [
-          for (var i = 0; i < 3; i++)
-            const Padding(
-              padding: EdgeInsets.only(bottom: ZSpace.md),
-              child: ZSkeleton(height: 96),
-            ),
+          for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: 12), child: ZSkeleton(height: 72)),
         ],
       );
     }
     final error = _error;
     if (error != null && _byDay == null) {
       if (isOfflineError(error)) {
-        return ZOfflineState(
+        return BizOfflineState(
           key: const Key('activity-offline'),
           title: s['offlineTitle'],
-          message: s['offlineBody'],
+          message: s['offlineStateBody'],
           retryLabel: s['retry'],
           onRetry: _load,
         );
       }
-      return ZErrorState(
+      return BizErrorState(
         key: const Key('activity-error'),
         title: s['loadFailedTitle'],
         message: s['loadFailedBody'],
@@ -178,71 +133,32 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
-          ActivityIdentityCard(specialist: widget.specialist, schedule: _schedule),
-          const SizedBox(height: ZSpace.sm),
-          _modeBar(s),
-          const SizedBox(height: ZSpace.sm),
+          TeamSegments(
+            labels: [s['activityWeek'], s['activityMonthMode']],
+            keys: [for (final mode in _ActivityMode.values) Key('activity-mode-${mode.name}')],
+            labelKeys: [for (final mode in _ActivityMode.values) Key('activity-mode-${mode.name}-label')],
+            selected: _mode.index,
+            onSelected: (i) => setState(() {
+              _mode = _ActivityMode.values[i];
+              if (_mode == _ActivityMode.month) {
+                _month = DateTime(_selectedDay?.year ?? _month.year, _selectedDay?.month ?? _month.month);
+              }
+            }),
+          ),
+          const SizedBox(height: 12),
           if (_mode == _ActivityMode.month)
-            _monthSection(s)
-          else if (_mode == _ActivityMode.week)
-            _weekSection(s)
+            _monthSection(context, s)
           else
-            _listSection(s),
+            _weekSection(context, s),
         ],
       ),
     );
   }
 
-  Widget _modeBar(Strings s) {
-    final theme = Theme.of(context);
-    final track = theme.brightness == Brightness.dark ? BizColors.brandPanelDark : BizColors.brandTrack;
-    Widget segment(_ActivityMode mode, String label) {
-      final selected = _mode == mode;
-      return Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Material(
-            color: selected ? BizColors.brand : track,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              key: Key('activity-mode-${mode.name}'),
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => setState(() {
-                _mode = mode;
-                if (mode == _ActivityMode.month) {
-                  _month = DateTime(_selectedDay?.year ?? _month.year, _selectedDay?.month ?? _month.month);
-                }
-              }),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(
-                  label,
-                  key: Key('activity-mode-${mode.name}-label'),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: selected ? Colors.white : theme.textTheme.bodyMedium?.color,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        segment(_ActivityMode.week, s['activityWeek']),
-        segment(_ActivityMode.month, s['activityMonthMode']),
-        segment(_ActivityMode.list, s['activityList']),
-      ],
-    );
-  }
-
   Widget _periodNav(
+    BuildContext context,
     Strings s, {
     required String labelKey,
     required String label,
@@ -251,43 +167,30 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     required VoidCallback onPrev,
     required VoidCallback onNext,
   }) {
-    final theme = Theme.of(context);
-    Widget arrow(String k, IconData icon, String tooltip, VoidCallback onPressed) => DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: IconButton(
-        key: Key(k),
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: Icon(icon),
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
-      ),
-    );
+    Widget arrow(String k, IconData icon, String tooltip, VoidCallback onPressed) =>
+        IconButton(key: Key(k), tooltip: tooltip, onPressed: onPressed, icon: Icon(icon));
     return Row(
       children: [
         arrow(prevKey, Icons.chevron_left, s['back'], onPrev),
         Expanded(
-          child: Text(
-            label,
-            key: Key(labelKey),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
+          child: Text(label, key: Key(labelKey), textAlign: TextAlign.center, style: ZV31Text.label.copyWith(color: ZV31.of(context).ink)),
         ),
         arrow(nextKey, Icons.chevron_right, s['nextPeriod'], onNext),
       ],
     );
   }
 
-  void _selectDay(DateTime day) => setState(() => _selectedDay = day);
+  void _selectDay(DateTime day) => setState(() {
+    _day = day;
+    _selectedDay = day;
+  });
 
-  Widget _monthSection(Strings s) {
+  Widget _monthSection(BuildContext context, Strings s) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _periodNav(
+          context,
           s,
           labelKey: 'activity-month-label',
           label: monthLabel(s.lang, _month),
@@ -304,7 +207,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
                 child: Text(
                   day,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
+                  style: ZV31Text.micro.copyWith(color: ZV31.of(context).inkMuted),
                 ),
               ),
           ],
@@ -312,59 +215,20 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
         const SizedBox(height: ZSpace.xs),
         ActivityMonthGrid(month: _month, selectedDay: _selectedDay, byDay: _byDay ?? const {}, onSelect: _selectDay),
         const SizedBox(height: ZSpace.md),
-        _selectedDaySection(s),
+        _selectedDaySection(context, s),
       ],
     );
   }
 
-  Widget _weekSection(Strings s) {
-    final day = _selectedDay ?? _weekStart;
+  Widget _weekSection(BuildContext context, Strings s) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _periodNav(
-          s,
-          labelKey: 'activity-week-label',
-          label: weekLabel(s.lang, _weekStart),
-          prevKey: 'activity-prev-week',
-          nextKey: 'activity-next-week',
-          onPrev: () => _shiftWeek(-1),
-          onNext: () => _shiftWeek(1),
-        ),
-        const SizedBox(height: ZSpace.sm),
-        if (_grid)
-          ActivityWeekGrid(
-            weekStart: _weekStart,
-            selectedDay: _selectedDay,
-            ordersOf: _dayOrders,
-            isWorking: (d) => _windowFor(d) != null,
-            onSelect: (d) => setState(() {
-              _selectedDay = d;
-              _grid = false;
-            }),
-            onOpen: _openOrder,
-          )
-        else ...[
-          ActivityWeekStrip(weekStart: _weekStart, selectedDay: _selectedDay, isWorking: (d) => _windowFor(d) != null, onSelect: _selectDay),
-          const SizedBox(height: ZSpace.sm),
-          ActivityDay(title: _dayTitle(s.lang, day), orders: _dayOrders(day), window: _windowFor(day), onOpen: _openOrder),
-        ],
+        ActivityDayStrip(selectedDay: _day, onSelect: _selectDay),
+        const SizedBox(height: 8),
+        ActivityDay(orders: _dayOrders(_day), onOpen: _openOrder),
       ],
     );
-  }
-
-  String _dayTitle(String lang, DateTime day) {
-    final weekdays = switch (lang) {
-      'kk' => weekdaysFullKk,
-      'en' => weekdaysFullEn,
-      _ => weekdaysFullRu,
-    };
-    final months = switch (lang) {
-      'kk' => monthsFullKk,
-      'en' => monthsFullEn,
-      _ => monthsFullRu,
-    };
-    return '${weekdays[day.weekday - 1]}, ${day.day} ${months[day.month - 1]}';
   }
 
   Future<void> _openOrder(Order order) async {
@@ -376,109 +240,26 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     if (mounted) await _load();
   }
 
-  Widget _listSection(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    var any = false;
-    final children = <Widget>[
-      _periodNav(
-        s,
-        labelKey: 'activity-week-label',
-        label: weekLabel(s.lang, _weekStart),
-        prevKey: 'activity-prev-week',
-        nextKey: 'activity-next-week',
-        onPrev: () => _shiftWeek(-1),
-        onNext: () => _shiftWeek(1),
-      ),
-      const SizedBox(height: ZSpace.md),
-    ];
-    for (var i = 0; i < 7; i++) {
-      final day = _weekStart.add(Duration(days: i));
-      final orders = _dayOrders(day);
-      if (orders.isNotEmpty) any = true;
-      children.add(Text(_dayTitle(s.lang, day), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)));
-      children.add(const SizedBox(height: ZSpace.xs));
-      if (orders.isEmpty) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: Text(s['employeeActivityEmptyDay'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-          ),
-        );
-      } else {
-        for (final order in orders) {
-          children.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: _orderCard(s, order),
-            ),
-          );
-        }
-      }
-    }
-    if (!any) {
-      children.add(
-        Text(
-          s['employeeActivityEmptyDay'],
-          key: const Key('activity-empty-day'),
-          style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-        ),
-      );
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
-  }
-
-  Widget _orderCard(Strings s, Order order) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    return ZCard(
-      key: Key('activity-order-${order.id}'),
-      onTap: () => _openOrder(order),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.xs,
-            children: [
-              if (order.orderNumber.isNotEmpty)
-                Text('№ ${order.orderNumber}', style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-              Text(order.serviceTitle, style: theme.textTheme.titleMedium),
-              ZStatusBadge(kind: kindOf(order.status), label: statusLabel(s, order.status)),
-            ],
-          ),
-          const SizedBox(height: ZSpace.xs),
-          Text(formatWhen(s.lang, order.slot), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-        ],
-      ),
-    );
-  }
-
-  Widget _selectedDaySection(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
+  Widget _selectedDaySection(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
     final day = _selectedDay;
     if (day == null || day.month != _month.month || day.year != _month.year) return const SizedBox.shrink();
     final orders = _dayOrders(day);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(formatDay(s.lang, day), style: theme.textTheme.titleMedium),
-        const SizedBox(height: ZSpace.sm),
+        Text(formatDay(s.lang, day), style: ZV31Text.subtitle.copyWith(color: z.ink)),
         if (orders.isEmpty)
-          Text(
-            s['employeeActivityEmptyDay'],
-            key: const Key('activity-empty-day'),
-            style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              s['employeeActivityEmptyDay'],
+              key: const Key('activity-empty-day'),
+              style: ZV31Text.caption.copyWith(color: z.inkMuted),
+            ),
           )
         else
-          for (final order in orders)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: _orderCard(s, order),
-            ),
+          for (final order in orders) ActivityOrderRow(order: order, onTap: () => _openOrder(order)),
       ],
     );
   }

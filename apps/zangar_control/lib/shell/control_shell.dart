@@ -1,47 +1,46 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 import '../applications/applications_api.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
 import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
+import '../registry/shard_registry_api.dart';
 import '../account/account_security_api.dart';
 import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
+import 'nested_body.dart';
 import 'section_stack.dart';
 import 'section_back.dart';
 import 'unsaved_guard.dart';
-import '../ui/blocked_screen.dart';
-import '../ui/analytics_screen.dart';
-import '../ui/geography_screen.dart';
-import '../ui/home/home_management_screen.dart';
-import '../ui/marketing_screen.dart';
-import '../ui/business_screen.dart';
-import '../ui/finance_screen.dart';
-import '../ui/catalog_screen.dart';
 import '../admin/access.dart';
-import '../ui/admins/admins_screen.dart';
-import '../ui/clients_screen.dart';
-import '../ui/orders_screen.dart';
-import '../ui/reviews_screen.dart';
-import '../ui/specialists_screen.dart';
+import '../admin/access_scope.dart';
+import '../security_trust/trust_models.dart' show TrustPerm;
 import '../ui/strings.dart';
 import 'app_settings.dart';
-import 'overview_screen.dart';
+import '../ui/localization/today_loc.dart';
+import '../flags/platform_flags.dart';
+import 'control_domain.dart';
 import 'control_section.dart';
-import 'disputes_support_section.dart';
-import 'profile_screen.dart';
-import '../ui/control_palette.dart';
+import 'control_sidebar.dart';
+import 'control_phone_bar.dart';
+import 'control_phone_nav.dart';
+import 'phone_sub_page.dart';
+import 'control_top_bar.dart';
+import 'overview_stats.dart' show almatyWallNow;
+import 'control_backends.dart';
+import '../notifications/control_notifications_api.dart';
+import 'shell_layout.dart';
+import 'shell_page.dart';
+import 'header_brand.dart';
+import 'home_services_backends.dart';
+import 'home_services_router.dart';
+import 'platform_page.dart';
 
-/// Deep-violet sidebar measured from the canonical references (#402577 family),
-/// primary accent #7939E4. Kept app-local: shared-package tokens stay untouched.
-const _sidebarTop = Color(0xFF412778);
-const _sidebarBottom = Color(0xFF3A1660);
-const _accent = controlViolet;
-
-class ControlShell extends StatefulWidget {
+class ControlShell extends StatefulWidget implements HomeServicesBackends {
   const ControlShell({
     super.key,
     required this.api,
@@ -55,35 +54,59 @@ class ControlShell extends StatefulWidget {
     this.accountSecurity,
     this.access,
     this.home,
+    this.registry,
     required this.settings,
     required this.onSignOut,
+    this.flags, this.domains = const [],
   });
+  @override
   final DisputesApi api;
+  @override
   final PartnersApi partners;
+  @override
   final SupportApi support;
 
   /// Order list and history; the section is shown only when the app provides it.
+  @override
   final ControlOrdersApi? orders;
 
   /// Services, categories and clients; shown inside the directory when the app provides it.
+  @override
   final CatalogApi? catalog;
+  @override
   final ApplicationsApi? applications;
 
   /// Reviews moderation queue; the section shows an honest blocked state when absent.
+  @override
   final ReviewsApi? reviews;
 
   /// Home banners; the marketing section shows an honest blocked state when absent.
+  @override
   final BannersApi? banners;
 
   /// Client Home management; the section shows an honest blocked state when absent.
+  @override
   final HomeManagementApi? home;
 
+  /// Read-only shard registry; the section exists only for an operator whose profile is loaded.
+  final ShardRegistryApi? registry;
+
   /// Own-account sessions/credentials in settings; the card is skipped when absent.
+  @override
   final AccountSecurityApi? accountSecurity;
 
+  @override
   final ControlAccess? access; // `GET /control/me`: hides Administrators and the client card without permission
+  @override
   final AppSettings settings;
+  @override
   final VoidCallback onSignOut;
+
+  /// Platform feature flags; null or unavailable hides the section.
+  final PlatformFlags? flags;
+
+  /// Other business directions; empty (or none available) keeps the console Home Services only.
+  final List<ControlDomain> domains;
 
   @override
   State<ControlShell> createState() => _ControlShellState();
@@ -92,31 +115,73 @@ class ControlShell extends StatefulWidget {
 class _ControlShellState extends State<ControlShell> {
   final GlobalKey<ScaffoldState> _compactScaffoldKey =
       GlobalKey<ScaffoldState>();
-  /// Navigator of each section's content area (wide layout); one key per section so state is never shared.
-  final Map<ControlSection, GlobalKey<NavigatorState>> _nestedKeys = {};
-  GlobalKey<NavigatorState> _nestedKey(ControlSection section) => _nestedKeys.putIfAbsent(section, GlobalKey<NavigatorState>.new);
+  /// Navigator of each section's content area; one key per direction and section so state is never shared.
+  final Map<(ControlDomain?, ControlSection), GlobalKey<NavigatorState>> _nestedKeys = {};
+  GlobalKey<NavigatorState> _nestedKey(ControlSection section) => _nestedKeys.putIfAbsent((_domain, section), GlobalKey<NavigatorState>.new);
+  final Map<(ControlDomain?, ControlSection), ValueNotifier<NestedPage>> _details = {};
+  ValueNotifier<NestedPage> _detail(ControlSection section) => _details.putIfAbsent((_domain, section), () => ValueNotifier(NestedPage.none));
+  final _subPages = PhoneSubPages();
+
+  /// What each section's open page puts into the desktop top bar.
+  final _pages = ShellPages();
   ControlSection _section = ControlSection.overview;
+  ControlDomain? _domain; // null = Home Services
   bool _collapsed = false;
   int _disputesSegment = 0; // 0 = disputes, 1 = support
   final _homeDraft = SectionDraftGuard();
 
   /// Leaving an unsaved Home layout asks first: a section left for long is rebuilt and would lose the draft.
+  Future<bool> _mayLeave(bool leaving) async {
+    if (_domain != null || _section != ControlSection.homeScreen || !leaving || !_homeDraft.dirty) return true;
+    if (await confirmDiscard(context) != true || !mounted) return false;
+    _homeDraft.discard?.call();
+    return true;
+  }
+
   Future<void> _select(ControlSection section) async {
-    if (_section == ControlSection.homeScreen && section != _section && _homeDraft.dirty) {
-      if (await confirmDiscard(context) != true || !mounted) return;
-      _homeDraft.discard?.call();
-    }
+    if (!await _mayLeave(section != _section)) return;
     setState(() => _section = section);
   }
 
-  Future<void> _onBack(bool didPop, Object? result) => handleSectionBack(
+  /// The tab of the open section returns to its root, asking an unsaved editor first.
+  Future<void> _tap(ControlSection section) async {
+    if (section != _section) return _select(section);
+    final navigator = _nestedKey(section).currentState;
+    while (navigator != null && _detail(section).value != NestedPage.none) {
+      if (!await navigator.maybePop()) return;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  Future<void> _selectDomain(ControlDomain? domain) async {
+    if (domain == _domain || !await _mayLeave(true)) return;
+    setState(() => _domain = domain);
+  }
+
+  @override
+  void dispose() {
+    _subPages.dispose();
+    _pages.dispose();
+    for (final detail in _details.values) {
+      detail.dispose();
+    }
+    super.dispose();
+  }
+
+  /// A part with a back bar of its own is left first.
+  Future<void> _onBack(bool didPop, Object? result) => _subPages.back(
+    _section,
     didPop: didPop,
     scaffold: _compactScaffoldKey.currentState,
-    nested: _nestedKey(_section).currentState,
-    atHome: _section == ControlSection.overview,
-    goHome: () {
-      if (mounted) _select(ControlSection.overview);
-    },
+    otherwise: () => handleSectionBack(
+      didPop: didPop,
+      scaffold: _compactScaffoldKey.currentState,
+      nested: _nestedKey(_section).currentState,
+      atHome: _section == _destinations.first,
+      goHome: () {
+        if (mounted) _select(_destinations.first);
+      },
+    ),
   );
 
   void _openDisputesSupport(int segment) => setState(() {
@@ -124,412 +189,176 @@ class _ControlShellState extends State<ControlShell> {
     _disputesSegment = segment;
   });
 
-  bool _isVisible(ControlSection section) => section.isVisible(
-    hasOrders: widget.orders != null,
-    hasCatalog: widget.catalog != null,
-    showAdmins: widget.access?.showAdmins ?? true,
-  );
+  /// Fails closed: hidden until an active operator's permissions are known. Whether this operator may read the
+  /// registry is decided by the registry service itself; its refusal is shown on the screen.
+  bool get _showInfrastructure => widget.registry != null && (widget.access?.can(Perm.ordersRead) ?? false);
 
-  String _label(Strings s, ControlSection section) => s[section.labelKey];
+  bool _isVisible(ControlSection section) => section == ControlSection.flags
+      ? widget.flags?.available ?? false
+      : section == ControlSection.infrastructure
+      ? _showInfrastructure
+      : _domain != null
+      ? section == ControlSection.settings || _domain!.covers(section)
+      : _permits(section) && section.isVisible(
+          hasOrders: widget.orders != null,
+          hasCatalog: widget.catalog != null,
+          showAdmins: widget.access?.showAdmins ?? true,
+          hasCompanyQueue: widget.applications != null && (widget.access?.can(Perm.partnersManage) ?? true),
+          hasSpecialistQueue: ControlBackends.maybeOf(context)?.specialistRequests != null,
+          hasAudit: widget.access?.admin != null && widget.access!.can(Perm.auditRead),
+          hasNotifications: widget.orders is ControlNotificationsApi,
+          hasSecurity: widget.accountSecurity != null,
+          showTrust: ControlBackends.maybeOf(context)?.trust != null && (widget.access?.can(TrustPerm.read) ?? false),
+          showRestrictions: ControlBackends.maybeOf(context)?.restrictions != null &&
+              ((widget.access?.can(Perm.clientsBlock) ?? false) || (widget.access?.can(Perm.catalogWrite) ?? false)),
+        );
 
-  Widget _blocked(Strings s, ControlSection section, IconData icon, String bodyKey) =>
-      BlockedScreen(icon: icon, title: _label(s, section), body: s[bodyKey]);
+  /// Applied once the permissions are known: while they load, or after a failed load (shown with a retry), the menu
+  /// stays whole and the server answers for each section.
+  bool _permits(ControlSection section) {
+    final access = widget.access;
+    final needed = section.readPermissions;
+    return access?.me == null || needed.isEmpty || needed.any(access!.can);
+  }
 
-  Widget _body(Strings s, [ControlSection? only]) => switch (only ?? _section) {
-    ControlSection.overview => OverviewScreen(
-      disputes: widget.api,
-      support: widget.support,
-      orders: widget.orders,
-      partners: widget.partners,
-      catalog: widget.catalog,
-      onDisputes: () => _openDisputesSupport(0),
-      onSupport: () => _openDisputesSupport(1),
-      onOrders: () => _select(ControlSection.orders),
-    ),
-    ControlSection.clients => ClientsScreen(
-      key: const Key('section-clients'),
-      api: widget.catalog!,
-      access: widget.access,
-      onGoHome: () => _select(ControlSection.overview),
-      onGoSettings: () => _select(ControlSection.settings),
-    ),
-    ControlSection.business => BusinessScreen(
-      key: const Key('section-business'),
-      orders: widget.orders,
-      partners: widget.partners,
-      applications: widget.applications,
-      onGoHome: () => _select(ControlSection.overview),
-      onGoSettings: () => _select(ControlSection.settings),
-    ),
-    ControlSection.specialists => SpecialistsScreen(
-      key: const Key('section-specialists'),
-      api: widget.partners,
-      orders: widget.orders,
-      onGoHome: () => _select(ControlSection.overview),
-      onGoSettings: () => _select(ControlSection.settings),
-    ),
-    ControlSection.orders => OrdersScreen(
-      key: const Key('section-orders'),
-      api: widget.orders!,
-    ),
-    ControlSection.catalog => CatalogScreen(
-      key: const Key('section-catalog'),
-      catalog: widget.catalog!, access: widget.access,
-    ),
-    ControlSection.homeScreen => widget.home != null && widget.catalog != null
-        ? HomeManagementScreen(
-            key: const Key('section-home-screen'),
-            api: widget.home!,
-            catalog: widget.catalog!,
-            banners: widget.banners,
-            guard: _homeDraft,
-            onGoHome: () => _select(ControlSection.overview),
-            onGoSettings: () => _select(ControlSection.settings),
-          )
-        : _blocked(s, ControlSection.homeScreen, Icons.dashboard_customize_outlined, 'blockedHomeScreen'),
-    ControlSection.finance => widget.orders != null
-        ? FinanceScreen(
-            key: const Key('section-finance'),
-            api: widget.orders!,
-            onGoHome: () => _select(ControlSection.overview),
-            onGoSettings: () => _select(ControlSection.settings),
-          )
-        : _blocked(
-            s,
-            ControlSection.finance,
-            Icons.account_balance_wallet_outlined,
-            'blockedFinance',
-          ),
-    ControlSection.disputesSupport => DisputesSupportSection(
-      key: const Key('section-disputes-support'),
-      disputes: widget.api,
-      support: widget.support,
-      segment: _disputesSegment,
+  /// The sidebar order does not follow the enum: `overview` is always first, where Back ends.
+  List<ControlSection> get _destinations => ControlSection.values.where(_isVisible).toList();
+
+  bool get _covered => _domain != null && _section != ControlSection.settings && _section != ControlSection.flags &&
+      _section != ControlSection.infrastructure;
+
+  String _label(Strings s, ControlSection section) => s[_domain?.labelKey(section) ?? section.labelKey];
+
+  /// Section titles of the V3.1 frames; the joint disputes and support entry is named after what it shows.
+  String _title(Strings s) {
+    if (_covered) return s[_domain!.titleKey(_section)];
+    // The frame names the queue after what is in it.
+    if (_section == ControlSection.moderation) return s['tabBusiness'];
+    if (_section != ControlSection.disputesSupport) return s[_section.labelKey];
+    final support = _disputesSegment == 1 && AccessScope.can(context, Perm.disputesResolve);
+    return todayText(s, support ? 'support' : 'disputes');
+  }
+
+  Widget? _bell() => _isVisible(ControlSection.notifications)
+      ? NotificationsBell(
+          key: const Key('header-bell'),
+          feed: widget.orders is ControlNotificationsApi ? widget.orders! as ControlNotificationsApi : null,
+          readAgain: _section,
+          onPressed: () => _select(ControlSection.notifications),
+        )
+      : null;
+
+  String? _dateLine() => _section == ControlSection.overview
+      ? MaterialLocalizations.of(context).formatFullDate(almatyWallNow(DateTime.now()))
+      : null;
+
+  Widget _body(Strings s, ControlSection section) {
+    // Platform-wide: the same screens in every direction.
+    if (section == ControlSection.flags || section == ControlSection.infrastructure) {
+      return PlatformPage(
+        section: section,
+        flags: widget.flags,
+        registry: _showInfrastructure ? widget.registry : null,
+        canChange: widget.access?.can(Perm.adminsManage) ?? false,
+      );
+    }
+    final domain = _domain;
+    if (domain != null && section != ControlSection.settings) {
+      return domain.covers(section) ? domain.body(section, go: _select) : const SizedBox.shrink();
+    }
+    return HomeServicesRouter(
+      shell: widget,
+      go: _select,
+      openDisputes: _openDisputesSupport,
+      disputesSegment: _disputesSegment,
       onSegment: (v) => setState(() => _disputesSegment = v),
-      onGoHome: () => _select(ControlSection.overview),
-      onGoSettings: () => _select(ControlSection.settings),
-    ),
-    ControlSection.reviews =>
-      widget.reviews == null
-          ? _blocked(s, ControlSection.reviews, Icons.star_outline, 'blockedReviews')
-          : ReviewsScreen(
-              key: const Key('section-reviews'),
-              api: widget.reviews!,
-              onGoHome: () => _select(ControlSection.overview),
-              onGoSettings: () => _select(ControlSection.settings),
-            ),
-    ControlSection.marketing => widget.banners != null
-        ? MarketingScreen(
-            key: const Key('section-marketing'),
-            api: widget.banners!,
-            onGoHome: () => _select(ControlSection.overview),
-            onGoSettings: () => _select(ControlSection.settings),
-          )
-        : _blocked(
-            s,
-            ControlSection.marketing,
-            Icons.campaign_outlined,
-            'blockedMarketing',
-          ),
-    ControlSection.analytics => widget.orders != null
-        ? AnalyticsScreen(
-            key: const Key('section-analytics'),
-            api: widget.orders!,
-            catalog: widget.catalog,
-            partners: widget.partners, access: widget.access,
-            onGoHome: () => _select(ControlSection.overview),
-            onGoSettings: () => _select(ControlSection.settings),
-          )
-        : _blocked(
-            s,
-            ControlSection.analytics,
-            Icons.analytics_outlined,
-            'blockedAnalytics',
-          ),
-    ControlSection.geography => widget.catalog != null
-        ? GeographyScreen(
-            key: const Key('section-geography'),
-            api: widget.catalog!, access: widget.access,
-            onGoHome: () => _select(ControlSection.overview),
-            onGoSettings: () => _select(ControlSection.settings),
-          )
-        : _blocked(
-            s,
-            ControlSection.geography,
-            Icons.place_outlined,
-            'blockedGeography',
-          ),
-    ControlSection.admins => widget.access?.showAdmins == true
-        ? AdminsScreen(key: const Key('section-admins'), access: widget.access!)
-        : _blocked(s, ControlSection.admins, Icons.admin_panel_settings_outlined, 'blockedAdmins'),
-    ControlSection.settings => ProfileScreen(
-      settings: widget.settings,
-      onSignOut: widget.onSignOut,
-      catalog: widget.catalog,
-      orders: widget.orders,
-      accountSecurity: widget.accountSecurity,
-    ),
-  };
+      homeDraft: _homeDraft,
+    ).build(s, section);
+  }
 
-  Widget _sidebar(
-    Strings s, {
-    required bool collapsed,
-    VoidCallback? onToggleCollapse,
-    bool popOnSelect = false,
-  }) {
-    final destinations = ControlSection.values.where(_isVisible).toList();
-    return Container(
-      key: const Key('control-sidebar'),
-      width: collapsed ? 76 : 252,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_sidebarTop, _sidebarBottom],
-        ),
-      ),
-      child: SafeArea(
-        right: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                collapsed ? 14 : 18,
-                18,
-                collapsed ? 14 : 18,
-                20,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: CustomPaint(
-                      painter: ZangarMarkPainter(Colors.white),
-                      size: const Size(38, 38),
-                    ),
-                  ),
-                  if (!collapsed) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ZANGAR',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
-                                ),
-                          ),
-                          Text(
-                            'Control',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: Colors.white70),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.symmetric(horizontal: collapsed ? 10 : 12),
-                children: [
-                  for (final d in destinations)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: InkWell(
-                        key: Key(d.key),
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          // The drawer closes first, so a discard question is not popped instead of it.
-                          if (popOnSelect) Navigator.of(context).pop();
-                          _select(d);
-                        },
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: collapsed ? 10 : 12,
-                            vertical: 11,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _section == d
-                                ? _accent
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                _section == d ? d.selectedIcon : d.icon,
-                                size: 21,
-                                color: _section == d
-                                    ? Colors.white
-                                    : Colors.white70,
-                              ),
-                              if (!collapsed) ...[
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    s[d.labelKey],
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(
-                                          color: _section == d
-                                              ? Colors.white
-                                              : Colors.white70,
-                                          fontWeight: _section == d
-                                              ? FontWeight.w600
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (onToggleCollapse != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                child: InkWell(
-                  key: const Key('sidebar-collapse'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: onToggleCollapse,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          collapsed
-                              ? Icons.keyboard_double_arrow_right
-                              : Icons.keyboard_double_arrow_left,
-                          size: 20,
-                          color: Colors.white70,
-                        ),
-                        if (!collapsed) ...[
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              s['navCollapse'],
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(color: Colors.white70),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+  Widget _sidebar(Strings s, {required bool collapsed, VoidCallback? onToggleCollapse, bool popOnSelect = false, double width = 256, Widget? header}) =>
+      ControlSidebar(
+        // Indicators are a section of their own only where Today does not carry them.
+        destinations: [for (final d in _destinations) if (popOnSelect || d != ControlSection.indicators) d],
+        width: width,
+        header: header,
+        selected: _section,
+        label: (d) => _label(s, d),
+        onSelect: _select,
+        collapsed: collapsed,
+        onToggleCollapse: onToggleCollapse,
+        popOnSelect: popOnSelect,
+      );
+
+  /// Permissions that failed to load hide guarded sections and actions; say so and let the operator ask again.
+  Widget _withAccessState(Strings s, Widget sections) {
+    final access = widget.access;
+    return Column(
+      children: [
+        if (access != null && access.error != null)
+          MaterialBanner(
+            key: const Key('access-failed'),
+            content: Text(s['accessFailed']),
+            actions: [
+              TextButton(key: const Key('access-retry'), onPressed: access.loading ? null : access.load, child: Text(s['retry'])),
+            ],
+          ),
+        Expanded(key: const ValueKey('sections'), child: sections),
+      ],
     );
   }
 
-  Widget _header(Strings s, {required bool showAdminChip}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.6),
-          ),
+  Widget _header(Strings s, List<ControlDomain> domains) =>
+      ValueListenableBuilder(valueListenable: _pages.of(_nestedKey(_section)), builder: (context, page, _) => _topBar(s, domains, page));
+
+  Widget _topBar(Strings s, List<ControlDomain> domains, ShellPageEntry? page) => ControlTopBar(
+    page: page,
+    title: _title(s),
+    subtitle: _dateLine(),
+    domains: domains,
+    selected: _domain,
+    onSelectDomain: _selectDomain,
+    onAccount: () => _select(ControlSection.settings),
+    onToggleTheme: () => widget.settings.setTheme(
+      Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+    ),
+    bell: _bell(),
+  );
+
+  /// The tabs before «Ещё» with the section each opens; the queue tab stands for any of the queues.
+  List<(ControlSection, ControlPhoneTab)> _tabs(Strings s) {
+    final domain = _domain;
+    final tabs = <(ControlSection, ControlPhoneTab)>[];
+    for (final d in domain?.primaryMobile ?? ControlSection.primaryMobile) {
+      final queue = domain == null && d == ControlSection.problems;
+      final target = queue ? ControlSection.queues.where(_isVisible).firstOrNull : (_isVisible(d) ? d : null);
+      if (target == null) continue;
+      tabs.add((
+        target,
+        ControlPhoneTab(
+          key: Key(queue ? 'tab-queues' : d.key),
+          glyph: controlTabGlyph(d, beauty: domain != null),
+          label: queue ? s['navQueues'] : s.nav(domain?.labelKey(d) ?? d.labelKey),
+          active: queue ? ControlSection.queues.contains(_section) : _section == d,
         ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _label(s, _section),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              // Screens that draw their own page heading get the section as
-              // a quiet breadcrumb (as in the references) instead of a second
-              // big title.
-              style: _section.hasOwnHeading
-                  ? Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: ZangarColors.of(context).muted,
-                      )
-                  : Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          IconButton(
-            key: const Key('theme-toggle'),
-            tooltip: isDark ? 'Light' : 'Dark',
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-            onPressed: () => widget.settings.setTheme(
-              isDark ? ThemeMode.light : ThemeMode.dark,
-            ),
-          ),
-          if (showAdminChip)
-            InkWell(
-              key: const Key('admin-chip'),
-              borderRadius: BorderRadius.circular(24),
-              onTap: () => _select(ControlSection.settings),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 15,
-                      backgroundColor: _accent,
-                      child: const Text(
-                        'A',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      s['adminTitle'],
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const Icon(Icons.expand_more, size: 18),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
+      ));
+    }
+    return tabs;
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(canPop: false, onPopInvokedWithResult: _onBack, child: _layout(context));
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([...widget.domains, ?widget.flags]),
+        builder: (context, _) {
+          final available = [for (final d in widget.domains) if (d.available) d];
+          // A direction that disappeared (sign-out, revoked access) falls back to Home Services.
+          if (_domain != null && !available.contains(_domain)) _domain = null;
+          if (!_isVisible(_section)) _section = _destinations.first;
+          return PopScope(canPop: false, onPopInvokedWithResult: _onBack, child: _layout(context, available));
+        },
+      );
 
-  Widget _layout(BuildContext context) {
+  Widget _layout(BuildContext context, List<ControlDomain> domains) {
     final s = Strings.of(context);
     return LayoutBuilder(
       builder: (context, bounds) {
@@ -550,8 +379,8 @@ class _ControlShellState extends State<ControlShell> {
                 Expanded(
                   child: Column(
                     children: [
-                      _header(s, showAdminChip: true),
-                      Expanded(child: SectionStack(current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => _body(s, ControlSection.values[i]))),
+                      _header(s, domains),
+                      Expanded(child: _withAccessState(s, ShellPageSlot(pages: _pages, child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))))),
                     ],
                   ),
                 ),
@@ -559,56 +388,50 @@ class _ControlShellState extends State<ControlShell> {
             ),
           );
         }
-        final primary = ControlSection.primaryMobile.where(_isVisible).toList();
-        final primaryIndex = primary.indexOf(_section);
-        return Scaffold(
+        final tabs = _tabs(s);
+        final active = tabs.indexWhere((t) => t.$2.active);
+        final drawerWidth = math.min(300.0, MediaQuery.sizeOf(context).width * 0.85);
+        return ListenableBuilder(
+          listenable: Listenable.merge([_subPages.of(_section), _detail(_section)]),
+          builder: (context, _) => Scaffold(
           key: _compactScaffoldKey,
-          appBar: AppBar(
-            title: Text(_label(s, _section)),
-            actions: [
-              IconButton(
-                key: const Key('theme-toggle-compact'),
-                icon: Icon(
-                  Theme.of(context).brightness == Brightness.dark
-                      ? Icons.light_mode_outlined
-                      : Icons.dark_mode_outlined,
-                ),
-                onPressed: () => widget.settings.setTheme(
-                  Theme.of(context).brightness == Brightness.dark
-                      ? ThemeMode.light
-                      : ThemeMode.dark,
-                ),
-              ),
-            ],
-          ),
+          // A pushed page brings its own bar and keeps the bottom tabs.
+          appBar: _detail(_section).value != NestedPage.none
+              ? null
+              : phoneShellBar(context, _subPages.of(_section).value, controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell())),
           drawer: Drawer(
-            child: _sidebar(s, collapsed: false, popOnSelect: true),
+            width: drawerWidth,
+            child: _sidebar(
+              s,
+              collapsed: false,
+              popOnSelect: true,
+              width: drawerWidth,
+              header: domains.isEmpty
+                  ? null
+                  : DomainSwitch(
+                      domains: domains,
+                      selected: _domain,
+                      onSelect: (domain) {
+                        _compactScaffoldKey.currentState?.closeDrawer();
+                        _selectDomain(domain);
+                      },
+                    ),
+            ),
           ),
-          body: SectionStack(current: _section.index, count: ControlSection.values.length, build: (i) => _body(s, ControlSection.values[i])),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: primaryIndex >= 0 ? primaryIndex : primary.length,
-            onDestinationSelected: (index) {
-              if (index < primary.length) {
-                _select(primary[index]);
+          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), detail: (i) => _detail(ControlSection.values[i]), build: (i) => PhoneSubPageSlot(page: _subPages.of(ControlSection.values[i]), child: ShellTitle(child: _body(s, ControlSection.values[i]))))),
+          bottomNavigationBar: shellTabs(_detail(_section).value, ControlPhoneNav(
+            tabs: [
+              for (final (_, tab) in tabs) tab,
+              ControlPhoneTab(key: const Key('tab-more'), glyph: null, label: s['tabMore'], active: active < 0),
+            ],
+            onSelected: (index) {
+              if (index < tabs.length) {
+                _tap(tabs[index].$1);
               } else {
                 _compactScaffoldKey.currentState?.openDrawer();
               }
             },
-            destinations: [
-              for (final d in primary)
-                NavigationDestination(
-                  key: Key(d.key),
-                  icon: Icon(d.icon),
-                  selectedIcon: Icon(d.selectedIcon),
-                  label: s.nav(d.labelKey),
-                ),
-              NavigationDestination(
-                key: const Key('tab-more'),
-                icon: const Icon(Icons.menu),
-                selectedIcon: const Icon(Icons.menu),
-                label: s['tabMore'],
-              ),
-            ],
+          )),
           ),
         );
       },

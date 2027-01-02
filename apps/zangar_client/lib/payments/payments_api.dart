@@ -61,6 +61,13 @@ abstract interface class PaymentsApi {
   Future<PaymentDetail> rejectReturn(String intentId, String returnId, String reason);
 }
 
+/// Promo code of one order. The discount and what is left to pay are always the server's answer.
+abstract interface class PromoApi {
+  Future<void> applyPromo(String orderId, String code, String idempotencyKey);
+
+  Future<void> removePromo(String orderId);
+}
+
 /// Honest fallback when no payments backend is wired in this environment.
 class NotConnectedPaymentsApi implements PaymentsApi {
   const NotConnectedPaymentsApi();

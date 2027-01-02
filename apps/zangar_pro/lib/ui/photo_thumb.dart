@@ -12,6 +12,9 @@ class PhotoThumb extends StatelessWidget {
   @visibleForTesting
   static ImageProvider Function(String url) provider = NetworkImage.new;
 
+  /// The image behind a view URL, for screens that show it larger.
+  static ImageProvider image(String url) => provider(url);
+
   final Future<String> Function() load;
   final double size;
 

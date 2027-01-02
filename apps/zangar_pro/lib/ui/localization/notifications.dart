@@ -23,12 +23,14 @@ const notificationsRu = <String, String>{
   'ntf_dispute_opened': 'Открыт спор',
   'ntf_dispute_decided': 'Спор рассмотрен',
   'ntf_generic': 'Заказ обновлён',
-  'historyEmptyTitle': 'История заказов пуста',
-  'historyEmptyBody': 'Здесь будут отображаться ваши завершённые и отменённые заказы.',
-  'ntfAll': 'Все',
-  'ntfSystem': 'Система',
+  'historyEmptyTitle': 'История пуста',
+  'historyEmptyBody': 'Выполненные и отменённые заказы появятся здесь.',
   'ntfEmptyTitle': 'Нет уведомлений',
-  'ntfEmptyBody': 'Здесь будут важные обновления по вашим заказам и работе',
+  'ntfEmptyBody': 'Новых событий пока нет.',
+  'ntfMarkRead': 'Отметить прочитанными',
+  'ntfJustNow': 'только что',
+  'ntfMinAgo': '{n} мин назад',
+  'ntfHoursAgo': '{n} ч назад',
 };
 
 const notificationsKk = <String, String>{
@@ -56,13 +58,14 @@ const notificationsKk = <String, String>{
   'ntf_dispute_opened': 'Дау ашылды',
   'ntf_dispute_decided': 'Дау қаралды',
   'ntf_generic': 'Тапсырыс жаңартылды',
-  'historyEmptyTitle': 'Тапсырыстар тарихы бос',
+  'historyEmptyTitle': 'Тарих бос',
   'historyEmptyBody': 'Аяқталған және болдырылмаған тапсырыстарыңыз осында көрсетіледі.',
-  'ntfAll': 'Барлығы',
-  'ntfSystem': 'Жүйе',
   'ntfEmptyTitle': 'Хабарландырулар жоқ',
-  'ntfEmptyBody':
-      'Мұнда тапсырыстарыңыз бен жұмысыңыз туралы маңызды жаңартулар болады',
+  'ntfEmptyBody': 'Әзірге жаңа оқиға жоқ.',
+  'ntfMarkRead': 'Оқылды деп белгілеу',
+  'ntfJustNow': 'жаңа ғана',
+  'ntfMinAgo': '{n} мин бұрын',
+  'ntfHoursAgo': '{n} сағ бұрын',
 };
 
 const notificationsEn = <String, String>{
@@ -90,11 +93,12 @@ const notificationsEn = <String, String>{
   'ntf_dispute_opened': 'Dispute opened',
   'ntf_dispute_decided': 'Dispute decided',
   'ntf_generic': 'Order updated',
-  'historyEmptyTitle': 'No order history yet',
+  'historyEmptyTitle': 'No history yet',
   'historyEmptyBody': 'Your completed and cancelled jobs will appear here.',
-  'ntfAll': 'All',
-  'ntfSystem': 'System',
   'ntfEmptyTitle': 'No notifications',
-  'ntfEmptyBody':
-      'Important updates about your orders and work will appear here',
+  'ntfEmptyBody': 'No new events yet.',
+  'ntfMarkRead': 'Mark all as read',
+  'ntfJustNow': 'just now',
+  'ntfMinAgo': '{n} min ago',
+  'ntfHoursAgo': '{n} h ago',
 };

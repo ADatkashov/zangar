@@ -96,9 +96,15 @@ class OrderPayment {
     this.canConfirm = false,
     this.methods = const [],
     this.payment,
+    this.discountTenge = 0,
+    this.promoCode,
   });
 
   final String mode;
+
+  /// Company-funded promo discount already taken off [amountTenge]: collect [amountTenge], not the price.
+  final int discountTenge;
+  final String? promoCode;
 
   /// Server-computed; null while the order has no final amount.
   final int? amountTenge;
@@ -138,5 +144,7 @@ class OrderPayment {
     payment: j['payment'] == null
         ? null
         : Payment.fromJson(j['payment'] as Map<String, dynamic>),
+    discountTenge: (j['discountTenge'] as num?)?.toInt() ?? 0,
+    promoCode: j['promoCode'] as String?,
   );
 }

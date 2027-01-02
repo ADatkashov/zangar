@@ -1,5 +1,6 @@
 package com.zangar.beauty.partner.api.business;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.partner.application.BusinessScheduleService;
 import com.zangar.beauty.partner.application.ScheduleWrite;
 import com.zangar.beauty.partner.domain.ScheduleDay;
@@ -12,6 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@Routed(Routed.By.MEMBER)
 public class BusinessScheduleController {
     private final BusinessScheduleService schedules;
 

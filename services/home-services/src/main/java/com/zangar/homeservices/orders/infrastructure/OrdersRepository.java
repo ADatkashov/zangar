@@ -1,5 +1,6 @@
 package com.zangar.homeservices.orders.infrastructure;
 
+import com.zangar.homeservices.shared.OrderAmount;
 import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.orders.application.OrderDtos.*;
 import java.math.BigDecimal;
@@ -34,11 +35,11 @@ public class OrdersRepository {
 
     /** Raw row of an order: everything a card needs plus what the detail adds. Presentation (image URLs, names) is done by the service. */
     public record Row(UUID id, String orderNumber, String status, UUID offerId, String title, String category, String imageKey, OffsetDateTime slot,
-               int slotMinutes, String street, String apartment, String priceType, Integer priceFrom, String currency, int approvedTotal,
-               int approvedCount, OffsetDateTime createdAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt, String cancelReason,
+               int slotMinutes, String street, String apartment, String priceType, Integer priceFrom, String currency, Integer agreedAmount,
+               OffsetDateTime createdAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt, String cancelReason,
                int version, UUID specialistId, String specialistName, Integer reviewRating, Boolean reviewPublished, String note, boolean urgent,
                boolean materialsNeeded, String entrance, String floor, String addressComment, OffsetDateTime sortKey,
-               OffsetDateTime decisionDeadline, boolean autoDeclined) {}
+               OffsetDateTime decisionDeadline, boolean autoDeclined, String paymentState, int unreadChatMessages, int discountTenge) {}
 
     private static String select(String l) {
         return """
@@ -47,8 +48,8 @@ public class OrdersRepository {
                        CASE WHEN :l = 'kk' THEN c.title_kk WHEN :l = 'en' THEN c.title_en ELSE c.title_ru END AS category,
                        coalesce((SELECT i.image_key FROM service_offer_image i WHERE i.offer_id = o.id AND i.available ORDER BY i.sort_order, i.id LIMIT 1), o.image_key) AS image_key,
                        b.slot_start, b.slot_minutes, b.street, b.apartment, b.price_type, b.price_from, b.currency,
-                       (SELECT coalesce(sum(e.amount_tenge), 0) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved') AS approved_total,
-                       (SELECT count(*) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved') AS approved_count,
+                       """ + OrderAmount.SQL + """
+                        AS agreed_amount,
                        b.created_at,
                        (SELECT max(ev.created_at) FROM booking_event ev WHERE ev.booking_id = b.id AND ev.action = 'complete' AND ev.to_status = 'completed') AS completed_at,
                        (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status IN ('cancelled', 'declined') ORDER BY ev.id DESC LIMIT 1) AS cancelled_at,
@@ -56,7 +57,13 @@ public class OrdersRepository {
                        b.version, b.specialist_id, sp.name AS specialist_name, r.rating, r.published,
                        b.note, b.urgent, b.materials_needed, b.entrance, b.floor, b.address_comment, b.created_at AS sort_key,
                        b.decision_deadline_at,
-                       EXISTS (SELECT 1 FROM booking_event ev WHERE ev.booking_id = b.id AND ev.action = 'auto_decline') AS auto_declined
+                       EXISTS (SELECT 1 FROM booking_event ev WHERE ev.booking_id = b.id AND ev.action = 'auto_decline') AS auto_declined,
+                       (SELECT pi.status FROM payment_intent pi WHERE pi.order_id = b.id AND pi.mode = 'direct'
+                        ORDER BY (pi.confirmed_at IS NOT NULL OR pi.status = 'succeeded') DESC, pi.created_at DESC LIMIT 1) AS payment_state,
+                       coalesce((SELECT d.discount_tenge FROM order_promo_discount(b.id) d), 0) AS promo_discount,
+                       (SELECT count(*) FROM order_chat_message m WHERE m.booking_id = b.id AND m.author_role = 'specialist'
+                        AND m.seq > coalesce((SELECT rc.read_seq FROM order_chat_receipt rc
+                                              WHERE rc.booking_id = b.id AND rc.subject = b.consumer_subject), 0)) AS unread_chat
                 FROM booking_request b
                 JOIN service_offer o ON o.id = b.offer_id
                 LEFT JOIN service_category c ON c.id = o.category_id
@@ -68,13 +75,14 @@ public class OrdersRepository {
         return new Row(rs.getObject("id", UUID.class), rs.getString("order_number"), rs.getString("status"), rs.getObject("offer_id", UUID.class),
                 rs.getString("title"), rs.getString("category"), rs.getString("image_key"), rs.getObject("slot_start", OffsetDateTime.class),
                 rs.getInt("slot_minutes"), rs.getString("street"), rs.getString("apartment"), rs.getString("price_type"),
-                (Integer) rs.getObject("price_from"), rs.getString("currency"), rs.getInt("approved_total"), rs.getInt("approved_count"),
+                (Integer) rs.getObject("price_from"), rs.getString("currency"), rs.getObject("agreed_amount") == null ? null : ((Number) rs.getObject("agreed_amount")).intValue(),
                 rs.getObject("created_at", OffsetDateTime.class), rs.getObject("completed_at", OffsetDateTime.class),
                 rs.getObject("cancelled_at", OffsetDateTime.class), rs.getString("cancel_reason"), rs.getInt("version"),
                 rs.getObject("specialist_id", UUID.class), rs.getString("specialist_name"), (Integer) rs.getObject("rating"),
                 (Boolean) rs.getObject("published"), rs.getString("note"), rs.getBoolean("urgent"), rs.getBoolean("materials_needed"),
                 rs.getString("entrance"), rs.getString("floor"), rs.getString("address_comment"), rs.getObject("sort_key", OffsetDateTime.class),
-                rs.getObject("decision_deadline_at", OffsetDateTime.class), rs.getBoolean("auto_declined"));
+                rs.getObject("decision_deadline_at", OffsetDateTime.class), rs.getBoolean("auto_declined"),
+                rs.getString("payment_state"), rs.getInt("unread_chat"), rs.getInt("promo_discount"));
     }
 
     /** Escapes LIKE wildcards of a user's search text. */

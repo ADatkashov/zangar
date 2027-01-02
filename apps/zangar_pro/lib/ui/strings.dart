@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'localization/income.dart';
 import 'localization/a11y.dart';
 import 'localization/account.dart';
 import 'localization/dashboard.dart';
@@ -10,6 +11,8 @@ import 'localization/estimates.dart';
 import 'localization/support.dart';
 import 'localization/schedule.dart';
 import 'localization/sharing.dart';
+import 'localization/time_off.dart';
+import 'localization/work_report.dart';
 import 'localization/job_list.dart';
 import 'localization/job_actions.dart';
 import 'localization/customer.dart';
@@ -45,6 +48,7 @@ class Strings {
       ...dashboardRu,
       ...notificationsRu,
       ...paymentRu,
+      ...incomeRu,
       ...evidenceRu,
       ...estimatesRu,
       ...supportRu,
@@ -55,12 +59,15 @@ class Strings {
       ...commonRu,
       ...a11yRu,
       ...sharingRu,
+      ...timeOffRu,
+      ...workReportRu,
     },
     'kk': {
       ...accountKk,
       ...dashboardKk,
       ...notificationsKk,
       ...paymentKk,
+      ...incomeKk,
       ...evidenceKk,
       ...estimatesKk,
       ...supportKk,
@@ -71,12 +78,15 @@ class Strings {
       ...commonKk,
       ...a11yKk,
       ...sharingKk,
+      ...timeOffKk,
+      ...workReportKk,
     },
     'en': {
       ...accountEn,
       ...dashboardEn,
       ...notificationsEn,
       ...paymentEn,
+      ...incomeEn,
       ...evidenceEn,
       ...estimatesEn,
       ...supportEn,
@@ -87,6 +97,8 @@ class Strings {
       ...commonEn,
       ...a11yEn,
       ...sharingEn,
+      ...timeOffEn,
+      ...workReportEn,
     },
   };
 }

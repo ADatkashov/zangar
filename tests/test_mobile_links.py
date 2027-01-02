@@ -48,6 +48,29 @@ class MobileLinks(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     prepare(root, root, role, host, *args)
 
+    def test_the_deep_link_host_is_added_to_the_client_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app = Path("apps/zangar_client")
+            for part in ("android/app/build.gradle.kts", "android/app/src/main/AndroidManifest.xml",
+                         "ios/Runner/Runner.entitlements", "lib/verified_link_host.dart"):
+                (root / app / part).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / app / part, root / app / part)
+            args = ["client.example.test", "kz.zangar.zangar_client", ":".join(["AB"] * 32), "A123456789", "test.example.client"]
+            with self.assertRaises(ValueError):
+                prepare(root, root, "business", *args, link_host="go.example.test")
+            with self.assertRaises(ValueError):
+                prepare(root, root, "client", *args, link_host="https://go.example.test")
+            prepare(root, root, "client", *args, link_host="go.example.test")
+            info = plistlib.loads((root / app / "ios/Runner/Runner.entitlements").read_bytes())
+            self.assertEqual(info["com.apple.developer.associated-domains"],
+                             ["applinks:client.example.test", "applinks:go.example.test"])
+            manifest = ElementTree.parse(root / app / "android/app/src/main/AndroidManifest.xml")
+            links = [d for d in manifest.findall("./application/activity/intent-filter/data")
+                     if d.get(NS + "host") == "go.example.test"]
+            self.assertEqual([d.get(NS + "pathPrefix") for d in links], ["/l/"])
+            self.assertIn("deepLinkHost = 'go.example.test';", (root / app / "lib/verified_link_host.dart").read_text())
+
     def test_launcher_target_and_localization(self):
         for role in ("client", "business", "pro"):
             app = ROOT / "apps" / f"zangar_{role}"

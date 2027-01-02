@@ -46,7 +46,8 @@ public class ClientDirectPayments {
         if (!order.consumer().equals(consumer)) throw notFound("booking_not_found", "Booking request not found");
         String blocked = order.blockedReason();
         return new Options(modes.mode(), orderId, order.amount(), "KZT", blocked == null, blocked, order.partnerName(),
-                modes.direct() ? settings.enabledMethods(order.partnerId()) : List.of());
+                modes.direct() ? settings.enabledMethods(order.partnerId()) : List.of(),
+                order.gross(), order.discount(), order.promoCode(), order.promoCodes() && !order.paid());
     }
 
     @Transactional(readOnly = true)

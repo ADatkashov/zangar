@@ -40,7 +40,7 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
         UUID offer = UUID.fromString(body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
                 .content("""
-                        {"city":"almaty","title":"Сантехник PW","summary":"Сантехник на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"almaty","title":"Сантехник PW","summary":"Сантехник на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}"""))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
         return new Team(biz, pro, client, partner, spec, offer);
@@ -60,6 +60,7 @@ class ProWorkspaceApiTest extends IntegrationBase {
     }
 
     private void proAct(Team t, String action, UUID id) throws Exception {
+        if (action.equals("complete")) JobFlow.agreePrice(mvc, t.pro(), t.client(), id);
         mvc.perform(post("/api/v1/pro/jobs/" + id + "/" + action).with(BookingApiTest.as(t.pro(), "pro"))).andExpect(status().isOk());
     }
 
@@ -130,11 +131,11 @@ class ProWorkspaceApiTest extends IntegrationBase {
         // only Control may restrict (ref 8, ADR-011); the employing partner cannot
         mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
                         .with(BookingApiTest.as(t.business(), "business")).contentType("application/json")
-                        .content("{\"restricted\":true}"))
+                        .content("{\"restricted\":true,\"reason\":\"test\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
                         .with(BookingApiTest.control()).contentType("application/json")
-                        .content("{\"restricted\":true}"))
+                        .content("{\"restricted\":true,\"reason\":\"test\"}"))
                 .andExpect(status().isNoContent());
         // working endpoints answer the dedicated code (deactivation still wins over restriction)
         mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(t.pro(), "pro")))
@@ -143,6 +144,8 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
         mvc.perform(put("/api/v1/pro/availability").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
                         .content("{\"available\":true}"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
+        mvc.perform(get("/api/v1/pro/jobs/" + UUID.randomUUID() + "/payment").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
         // support stays available while restricted (the ref-8 screen's CTA must not dead-end)
         UUID sid = UUID.randomUUID();
@@ -159,11 +162,11 @@ class ProWorkspaceApiTest extends IntegrationBase {
         // unknown specialist is a clean 404; lifting the restriction restores access
         mvc.perform(put("/api/v1/control/specialists/" + UUID.randomUUID() + "/restriction")
                         .with(BookingApiTest.control()).contentType("application/json")
-                        .content("{\"restricted\":true}"))
+                        .content("{\"restricted\":true,\"reason\":\"test\"}"))
                 .andExpect(status().isNotFound());
         mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
                         .with(BookingApiTest.control()).contentType("application/json")
-                        .content("{\"restricted\":false}"))
+                        .content("{\"restricted\":false,\"reason\":\"test\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk());
@@ -210,6 +213,10 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[0].acceptedAt").isNotEmpty())
                 .andExpect(jsonPath("$[0].enRouteAt").isNotEmpty())
                 .andExpect(jsonPath("$[0].arrivedAt").isNotEmpty());
+        // a closed job gives no new connection to the customer
+        proAct(t, "complete", id);
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
     }
 
     private static final String LINES = """
@@ -328,10 +335,26 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.bookingId").value(id.toString()));
         mvc.perform(get("/api/v1/control/booking-requests/" + id + "/events").with(BookingApiTest.control()))
                 .andExpect(jsonPath("$[?(@.action=='problem_reported')]").isNotEmpty());
+        // the company sees what its specialist asked for, without any subject
+        mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/events").with(BookingApiTest.as(t.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.action=='reschedule_requested')].requestedSlot").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.action=='problem_reported')].problemReason").value("materials"))
+                .andExpect(jsonPath("$[?(@.action=='problem_reported')].requestedSlot").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())));
         // attaching a foreign job to a support request is indistinguishable from a missing one
         mvc.perform(put("/api/v1/pro/support-requests/" + UUID.randomUUID()).with(BookingApiTest.as(other.pro(), "pro")).contentType("application/json")
                 .content("{\"category\":\"order\",\"bookingId\":\"" + id + "\",\"message\":\"Чужой заказ\"}"))
                 .andExpect(status().isNotFound());
+        // QA-0022: a send repeated after a lost answer returns the same unanswered request and records nothing twice
+        String[] sends = new String[2];
+        for (int i = 0; i < 2; i++) {
+            sends[i] = com.jayway.jsonpath.JsonPath.read(mvc.perform(post("/api/v1/pro/jobs/" + id + "/problem").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
+                            .content("{\"reason\":\"materials\",\"comment\":\"Повтор после обрыва связи\"}"))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8), "$.id");
+        }
+        org.assertj.core.api.Assertions.assertThat(sends[1]).isEqualTo(sends[0]);
+        mvc.perform(get("/api/v1/control/booking-requests/" + id + "/events").with(BookingApiTest.control()))
+                .andExpect(jsonPath("$[?(@.action=='problem_reported')]", org.hamcrest.Matchers.hasSize(2)));
     }
 
     @Test void jobCarriesCustomerMapPointAndCompanyScheduleIsReadable() throws Exception {
@@ -362,7 +385,13 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.days.length()").value(2))
                 .andExpect(jsonPath("$.days[0].weekday").value(1))
                 .andExpect(jsonPath("$.days[0].start").value("09:00"))
-                .andExpect(jsonPath("$.days[1].end").value("19:00"));
+                .andExpect(jsonPath("$.days[1].end").value("19:00"))
+                .andExpect(jsonPath("$.ownDays.length()").value(0));
+        mvc.perform(put("/api/v1/partner/specialists/" + t.specialist() + "/schedule").with(BookingApiTest.as(t.business(), "business"))
+                        .contentType("application/json").content("{\"days\":[{\"weekday\":3,\"start\":\"12:00\",\"end\":\"16:00\"}]}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/pro/schedule").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(jsonPath("$.ownDays[0].weekday").value(3)).andExpect(jsonPath("$.ownDays[0].start").value("12:00"));
         // a specialist of a partner without a schedule sees the empty (every-day) schedule
         mvc.perform(get("/api/v1/pro/schedule").with(BookingApiTest.as(other.pro(), "pro")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.days.length()").value(0));

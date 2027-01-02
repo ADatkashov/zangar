@@ -38,7 +38,7 @@ class OrdersHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!compact)
+                if (!compact && !ShellTitle.above(context))
                   Text(
                     s['ordMonitorTitle'],
                     maxLines: 1,

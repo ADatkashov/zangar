@@ -1,5 +1,7 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
+import com.zangar.beauty.appointment.domain.ListLimits;
 import com.zangar.beauty.appointment.domain.ReviewInput;
 import com.zangar.beauty.appointment.domain.ReviewView;
 import com.zangar.beauty.web.Inputs;
@@ -12,9 +14,11 @@ import org.springframework.stereotype.Repository;
 /** Review storage; each read carries its own audience predicate. */
 @Repository
 public class ReviewRepository {
+    private final Shards shards;
     private final JdbcClient jdbc;
 
-    ReviewRepository(JdbcClient jdbc) {
+    ReviewRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
@@ -77,15 +81,39 @@ public class ReviewRepository {
                 .list();
     }
 
-    public List<ReviewView> listAll(Boolean published) {
-        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + """
-                        WHERE CAST(:published AS boolean) IS NULL OR r.published = :published
-                        ORDER BY r.created_at DESC, r.id LIMIT :limit
-                        """)
-                .param("limit", ListLimits.MAX_ROWS)
+    private static final String CONTROL_WHERE = """
+            WHERE (CAST(:published AS boolean) IS NULL OR r.published = :published)
+              AND (CAST(:city AS text) IS NULL OR a.city = :city)
+              AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
+            """;
+
+    public long count(Boolean published, String city) {
+        return jdbc.sql("SELECT count(*) " + ReviewRows.FROM + CONTROL_WHERE)
                 .param("published", published)
+                .param("city", city)
+                .param("elsewhere", shards.elsewhere())
+                .query(Long.class)
+                .single();
+    }
+
+    public List<ReviewView> listAll(Boolean published, String city, int limit, long offset) {
+        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + CONTROL_WHERE
+                        + "ORDER BY r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
+                .param("limit", limit)
+                .param("offset", offset)
+                .param("published", published)
+                .param("city", city)
+                .param("elsewhere", shards.elsewhere())
                 .query((rs, i) -> ReviewRows.map(rs))
                 .list();
+    }
+
+    /** The current publication state, locked until the transaction ends. */
+    public Optional<Boolean> lockPublished(UUID reviewId) {
+        return jdbc.sql("SELECT published FROM review WHERE id = :id FOR UPDATE")
+                .param("id", reviewId)
+                .query(Boolean.class)
+                .optional();
     }
 
     public int setPublished(UUID reviewId, boolean published) {

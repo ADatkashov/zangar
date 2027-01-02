@@ -6,6 +6,7 @@ import 'package:zangar_client/service_details/details_models.dart';
 import 'package:zangar_client/shell/scope.dart';
 
 import 'booking_test.dart' show FakeBackend, pause, signedIn;
+import 'support/shell_steps.dart';
 
 /// A 360x800 dp phone at 100/150/200% system text in RU, KK and EN: no framework exception on the main purchase path
 /// (home -> catalog -> service -> checkout details -> address -> confirmation) and every primary CTA can be scrolled on screen.
@@ -95,6 +96,7 @@ void main() {
         _clean(t, 'home scrolled $w');
         await t.drag(find.byKey(const Key('super-home')), const Offset(0, 4000));
         await t.pumpAndSettle();
+        await showOnHome(t, 'category-tile-k1');
         await _cta(t, 'category-tile-k1', 'home $w');
         _clean(t, 'catalog $w');
 
@@ -109,7 +111,7 @@ void main() {
         await _cta(t, 'checkout-time', 'checkout details $w');
         _clean(t, 'time sheet $w');
         await _cta(t, 'slot-14:00', 'time sheet $w');
-        await _cta(t, 'checkout-next', 'checkout details $w');
+        await _cta(t, 'checkout-address-row', 'checkout details $w');
 
         expect(find.byKey(const Key('checkout-address')), findsOneWidget, reason: 'address $w');
         await _cta(t, 'checkout-address-field', 'address $w');
@@ -120,11 +122,14 @@ void main() {
         await _cta(t, 'use-manual', 'address search $w');
         await _cta(t, 'checkout-next', 'address $w');
 
-        expect(find.byKey(const Key('checkout-confirm')), findsOneWidget, reason: 'confirm $w');
-        await t.drag(find.byKey(const Key('checkout-confirm')), const Offset(0, -3000));
+        await _cta(t, 'checkout-description-row', 'checkout details $w');
+        _clean(t, 'description $w');
+        await _cta(t, 'checkout-next', 'description $w');
+
+        await t.drag(find.byKey(const Key('checkout-details')), const Offset(0, -3000));
         await t.pumpAndSettle();
-        _clean(t, 'confirm scrolled $w');
-        await _cta(t, 'checkout-next', 'confirm $w');
+        _clean(t, 'checkout scrolled $w');
+        await _cta(t, 'checkout-next', 'checkout details $w');
 
         expect(find.byKey(const Key('order-placed')), findsOneWidget, reason: 'placed $w');
         await _cta(t, 'checkout-next', 'placed $w', tap: false);

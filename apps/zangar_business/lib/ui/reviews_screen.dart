@@ -1,12 +1,20 @@
-import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
+import 'company_reviews.dart';
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import '../orders/review_complaints_api.dart';
 import 'order_screen.dart';
+import 'price_format.dart';
+import 'review_complaint_sheet.dart';
 import 'strings.dart';
+import 'v31_company_kit.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
+import 'reviews_incomplete_notice.dart';
 
 /// Customer reviews of the company's completed orders.
 ///
@@ -15,6 +23,10 @@ import '../realtime/live_reload.dart';
 /// endpoint, so this screen reads the completed orders and then each
 /// order's review and aggregates exactly what the server returns - it
 /// never invents a rating, a count or an order.
+///
+/// A company may ask Control to check a review. The partner contract cannot
+/// read complaints back, so the answer to a filing is shown only until the
+/// screen is refreshed by hand or closed.
 class ReviewsScreen extends StatefulWidget {
   const ReviewsScreen({super.key, required this.api});
   final OrdersApi api;
@@ -23,12 +35,19 @@ class ReviewsScreen extends StatefulWidget {
   State<ReviewsScreen> createState() => _ReviewsScreenState();
 }
 
-typedef _ReviewRow = ({Order order, OrderReview review});
-
 class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsScreen> {
-  List<_ReviewRow>? _rows;
+  List<ReviewRow>? _rows;
   Object? _error;
   bool _loading = true;
+  /// Orders whose review could not be read: the list and the average then miss them.
+  int _unread = 0;
+  /// Only the newest load may answer: an older failure must not mark fresh data incomplete.
+  int _generation = 0;
+
+  late final _complaintsApi = reviewComplaintsOf(widget.api);
+
+  /// Server answers to complaints filed here, by review id.
+  final _complaints = <String, ComplaintAnswer>{};
 
   @override
   Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review};
@@ -43,36 +62,35 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    final generation = ++_generation;
+    // The last failure stays until a load succeeds, so a retry does not flash the empty state.
+    setState(() => _loading = true);
     try {
-      final orders = await widget.api.list();
-      final completed = orders.where((o) => o.status == OrderStatus.completed).toList();
-      final fetched = await Future.wait(completed.map((order) async {
-        try {
-          final feedback = await widget.api.feedback(order.id);
-          final review = feedback.review;
-          return review == null ? null : (order: order, review: review);
-        } catch (_) {
-          return null; // one unreadable order must not hide the others
-        }
-      }));
-      final rows = [for (final row in fetched) ?row]
-        ..sort((a, b) => b.review.createdAt.compareTo(a.review.createdAt));
-      if (!mounted) return;
+      final read = await readCompanyReviews(widget.api);
+      if (!mounted || generation != _generation) return;
       setState(() {
-        _rows = rows;
+        _error = null;
+        _rows = read.rows;
+        _unread = read.unread;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _error = e;
         _loading = false;
       });
     }
+  }
+
+  Future<void> _refresh() {
+    _complaints.clear();
+    return _load();
+  }
+
+  Future<void> _complain(OrderReview review) async {
+    final answer = await showReviewComplaint(context, api: _complaintsApi!, reviewId: review.id);
+    if (answer != null && mounted) setState(() => _complaints[review.id] = answer);
   }
 
   Future<void> _open(Order order) async {
@@ -83,28 +101,17 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _screen));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['reviewsTitle']),
-        actions: [
-          IconButton(
-            key: const Key('refresh-reviews'),
-            tooltip: s['refresh'],
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: _body(s),
-    );
+    return V31Page(title: s['hubReviews'], backLabel: s['back'], body: _body(context, s));
   }
 
-  Widget _body(Strings s) {
+  Widget _body(BuildContext context, Strings s) {
     if (_loading && _rows == null) {
       return ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.all(v31Gutter),
         children: [
           for (var i = 0; i < 3; i++)
             const Padding(
@@ -115,27 +122,13 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
       );
     }
     final error = _error;
-    if (error != null && _rows == null) {
-      if (isOfflineError(error)) {
-        return ZOfflineState(
-          key: const Key('reviews-offline'),
-          title: s['offlineTitle'],
-          message: s['offlineBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
-        );
-      }
-      return ZErrorState(
-        key: const Key('reviews-error'),
-        title: s['reviewsFailed'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
-    }
+    if (error != null && _rows == null) return ReviewsFailure(error: error, keyPrefix: 'reviews', onRetry: _load);
     final rows = _rows ?? const [];
+    // A failed refresh or an unreadable order leaves the list incomplete: say so.
+    final incomplete = _error != null || _unread > 0;
+    if (rows.isEmpty && incomplete) return ReviewsFailure(error: _error, keyPrefix: 'reviews', onRetry: _load);
     if (rows.isEmpty) {
-      return ZEmptyState(
+      return BizEmptyState(
         key: const Key('reviews-empty'),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],
@@ -143,78 +136,55 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
         onAction: _load,
       );
     }
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final total = rows.fold<int>(0, (sum, row) => sum + row.review.rating);
-    final average = (total / rows.length * 10).round() / 10;
     return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(ZSpace.md),
-        itemCount: rows.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            return ZCard(
-              key: const Key('reviews-average'),
-              child: Row(
-                children: [
-                  Icon(Icons.star, color: colors.primary),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s['reviewsAverage'], style: theme.textTheme.titleMedium),
-                        Text(
-                          '$average / 5 · ${rows.length}',
-                          key: const Key('reviews-average-value'),
-                          style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
-          final row = rows[i - 1];
-          final review = row.review;
-          return ZCard(
-            key: Key('review-card-${row.order.id}'),
-            onTap: () => _open(row.order),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (row.order.orderNumber.isNotEmpty)
-                  Text(
-                    '№ ${row.order.orderNumber}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                  ),
-                Text(row.order.serviceTitle, style: theme.textTheme.titleMedium),
-                const SizedBox(height: ZSpace.xs),
-                Row(
-                  children: [
-                    for (var star = 1; star <= 5; star++)
-                      Icon(star <= review.rating ? Icons.star : Icons.star_border, size: 20, color: colors.primary),
-                    const SizedBox(width: ZSpace.sm),
-                    Text('${review.rating} / 5'),
-                  ],
-                ),
-                if (review.comment.isNotEmpty) ...[
-                  const SizedBox(height: ZSpace.xs),
-                  Text(review.comment),
-                ],
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  formatWhen(s.lang, review.createdAt),
-                  style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                ),
-              ],
+      onRefresh: _refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(v31Gutter, 8, v31Gutter, 24),
+        children: [
+          V31Stat(
+            key: const Key('reviews-average'),
+            label: s['reviewsAverage'],
+            value: averageRating(s.lang, rows),
+            valueKey: const Key('reviews-average-value'),
+            hint: '${rows.length} ${pluralWord(s, 'reviewsCountWord', rows.length)}',
+          ),
+          const SizedBox(height: 8),
+          if (incomplete) ReviewsIncompleteNotice(onRetry: _load),
+          for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(), _row(context, s, row)],
+          const SizedBox(height: 16),
+          Center(
+            child: TextButton.icon(
+              key: const Key('refresh-reviews'),
+              onPressed: _loading ? null : _refresh,
+              icon: const Icon(Icons.refresh),
+              label: Text(s['refresh']),
             ),
-          );
-        },
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _row(BuildContext context, Strings s, ReviewRow row) {
+    final review = row.review;
+    final said = [?row.order.customerName, if (review.comment.isNotEmpty) review.comment].join(' · ');
+    return Column(
+      key: Key('review-card-${row.order.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ZV31ListRow(
+          title: '${s['reviewsRating'].replaceAll('{n}', '${review.rating}')} · ${row.order.serviceTitle}',
+          subtitle: said.isEmpty ? null : said,
+          onTap: () => _open(row.order),
+        ),
+        if (_complaintsApi != null && review.id.isNotEmpty && PartnerAccessScope.of(context).canComplainAboutReviews)
+          ReviewComplaintAction(
+            reviewId: review.id,
+            answer: _complaints[review.id],
+            onComplain: () => _complain(review),
+          ),
+      ],
     );
   }
 }

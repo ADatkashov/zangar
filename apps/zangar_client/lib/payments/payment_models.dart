@@ -29,6 +29,8 @@ class PaymentIntent {
     this.rejectionReason,
     this.partnerName,
     this.openReturns = 0,
+    this.discountTenge = 0,
+    this.promoCode,
   });
 
   final String id;
@@ -55,6 +57,10 @@ class PaymentIntent {
   final String? rejectionReason;
   final String? partnerName;
   final int openReturns;
+
+  /// Promo discount already taken off [amountTenge].
+  final int discountTenge;
+  final String? promoCode;
 
   bool get direct => mode != 'online';
   int get totalTenge => amountTenge;
@@ -83,6 +89,8 @@ class PaymentIntent {
         rejectionReason: j['rejectionReason'] as String?,
         partnerName: j['partnerName'] as String?,
         openReturns: _int(j['openReturns']),
+        discountTenge: _int(j['discountTenge']),
+        promoCode: j['promoCode'] as String?,
       );
 }
 
@@ -121,6 +129,10 @@ class PaymentOptions {
     required this.blockedReason,
     required this.partnerName,
     required this.methods,
+    this.grossTenge,
+    this.discountTenge = 0,
+    this.promoCode,
+    this.promoCodes = false,
   });
 
   final String mode;
@@ -134,6 +146,14 @@ class PaymentOptions {
   final String? partnerName;
   final List<PaymentMethodOption> methods;
 
+  /// The agreed price before the promo discount; [amountTenge] is what is left to pay.
+  final int? grossTenge;
+  final int discountTenge;
+  final String? promoCode;
+
+  /// A code can be entered or removed for this order.
+  final bool promoCodes;
+
   factory PaymentOptions.fromJson(Map<String, dynamic> j) => PaymentOptions(
         mode: j['mode'] as String? ?? 'direct',
         orderId: j['orderId'] as String,
@@ -146,6 +166,10 @@ class PaymentOptions {
           for (final m in (j['methods'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
             PaymentMethodOption(kind: m['kind'] as String, instructions: m['instructions'] as String?),
         ],
+        grossTenge: (j['grossTenge'] as num?)?.toInt(),
+        discountTenge: _int(j['discountTenge']),
+        promoCode: j['promoCode'] as String?,
+        promoCodes: j['promoCodes'] == true,
       );
 }
 

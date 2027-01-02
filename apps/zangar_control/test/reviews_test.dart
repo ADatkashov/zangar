@@ -10,6 +10,7 @@ class FakeReviews implements ReviewsApi {
   Object? listError;
   Object? detailError;
   final listCalls = <bool?>[];
+  final partnerCalls = <String?>[];
   final publishCalls = <String>[];
 
   @override
@@ -24,16 +25,19 @@ class FakeReviews implements ReviewsApi {
   @override
   Future<List<ControlReview>> list({
     bool? published,
+    ReviewState? state,
     String q = '',
     int? rating,
     DateTime? from,
     DateTime? to,
     String? offerId,
     String? specialistId,
+    String? partnerId,
     int limit = 200,
     int offset = 0,
   }) async {
     listCalls.add(published);
+    partnerCalls.add(partnerId);
     if (listError != null) throw listError!;
     return items
         .where(
@@ -90,7 +94,8 @@ ControlReview _review(String id, {required bool published}) => ControlReview(
 );
 
 Future<void> _pump(WidgetTester t, FakeReviews api) async {
-  t.view.physicalSize = const Size(800, 1600);
+  // 800 logical: the card list. The phone queue is covered by phone_queue_test.dart.
+  t.view.physicalSize = const Size(1600, 3200);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   t.platformDispatcher.localesTestValue = [const Locale('ru')];
@@ -135,14 +140,8 @@ void main() {
   testWidgets('moderation queue: publish from pending, unpublish from published', (t) async {
     final api = FakeReviews()..items = [_review('r1', published: false), _review('r2', published: true)];
     await _pump(t, api);
-    expect(api.listCalls, [null]);
-    expect(find.byKey(const Key('review-r1')), findsOneWidget);
-    expect(find.byKey(const Key('review-r2')), findsOneWidget);
-    expect(find.text('Качественно и быстро'), findsNWidgets(2));
-
-    await t.tap(find.byKey(const Key('reviews-filter-pending')));
-    await t.pumpAndSettle();
-    expect(api.listCalls, [null, false]);
+    // The queue opens on what waits for a decision.
+    expect(api.listCalls, everyElement(false));
     expect(find.byKey(const Key('review-r1')), findsOneWidget);
     expect(find.byKey(const Key('review-r2')), findsNothing);
 
@@ -153,14 +152,6 @@ void main() {
     expect(find.byKey(const Key('review-r1')), findsNothing);
     expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
 
-    await t.ensureVisible(find.byKey(const Key('reviews-filter-published')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('reviews-filter-published')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('review-unpublish-r1')), findsOneWidget);
-    await t.tap(find.byKey(const Key('review-unpublish-r1')));
-    await t.pumpAndSettle();
-    expect(api.publishCalls, ['r1:true', 'r1:false']);
   });
 
   testWidgets('card tap opens the review detail with order context', (t) async {
@@ -180,7 +171,21 @@ void main() {
     await t.tap(toggle);
     await t.pumpAndSettle();
     expect(api.publishCalls, ['r1:true']);
-    expect(find.byKey(const Key('review-unpublish-r1')), findsOneWidget);
+    // The published review leaves the queue of waiting ones.
+    expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
+  });
+
+  testWidgets('wide queue: the chip carries the count and clearing it shows every review', (t) async {
+    final api = FakeReviews()..items = [_review('r1', published: false), _review('r2', published: true)];
+    await _pump(t, api);
+    t.view.physicalSize = const Size(2880, 1800);
+    await t.pumpAndSettle();
+    expect(find.text('Не опубликованы · 1'), findsOneWidget);
+    expect(find.byKey(const Key('review-r2')), findsNothing);
+    await t.tap(find.byKey(const Key('reviews-filter-pending')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('review-r2')), findsOneWidget);
+    expect(find.text('Не опубликованы'), findsOneWidget);
   });
 
   testWidgets('failed detail is retryable, publication stays unavailable', (t) async {

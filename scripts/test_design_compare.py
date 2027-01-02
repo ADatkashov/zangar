@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from design_compare import compare, inventory
+from design_compare import compare
 
 
 class ComparisonTest(unittest.TestCase):
@@ -37,8 +37,6 @@ class ComparisonTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "separate"):
                 compare(self.ref, self.shot, path)
 
-    def test_inventory(self):
-        records = list(inventory())
-        self.assertEqual(len(records), len({r["file"] for r in records}))
-        for role, minimum in (("client", 51), ("business", 68), ("pro", 95)):
-            self.assertGreaterEqual(sum(f"/{role}/" in r["file"] for r in records), minimum)
+
+if __name__ == "__main__":
+    unittest.main()

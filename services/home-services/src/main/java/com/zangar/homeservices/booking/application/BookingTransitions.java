@@ -47,6 +47,8 @@ public class BookingTransitions {
 
     public void move(BookingScope scope, UUID id, String role, String actor, String action, Set<String> from,
                       String to, UUID specialist, String conflictMessage, String detail) {
+        repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound); // never lock a row outside the scope
+        repo.lockForTransition(id);
         String before = repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
         if (!repo.transition(scope, id, from, to, specialist)) {
             // lost a race or wrong state: re-read to report the truth, never to retry silently
@@ -59,13 +61,17 @@ public class BookingTransitions {
 
     public void rescheduleTo(BookingScope scope, UUID id, String role, String actor, OffsetDateTime requested, String reasonCode) {
         repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
+        repo.lockForTransition(id);
         expiry.expireIfDue(id);
         String before = repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
+        // A repeated request: the order already stands at that time, so no second move, event or push.
+        if (BookingLifecycle.RESCHEDULABLE.contains(before) && repo.startsAt(id, requested.toInstant())) return;
         Offer offer = repo.offerForReschedule(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = requested.toInstant();
         availability.requireAvailable(offer, slot, id);
         availability.requireLeadTime(role, slot);
+        availability.requireAssignedSpecialistFree(id, slot, offer.slotMinutes());
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
         String to = before.equals("accepted") ? "assigned" : before;
         try {

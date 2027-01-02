@@ -44,7 +44,7 @@ void main() {
   }
 
   testWidgets(
-    'splash exposes the brand to screen readers and shows a progress indicator',
+    'splash exposes the brand to screen readers and shows the loading dots',
     (t) async {
       await _pump(
         t,
@@ -53,35 +53,18 @@ void main() {
         mode: ThemeMode.light,
       );
       expect(find.bySemanticsLabel('ZANGAR PRO'), findsWidgets);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byKey(const Key('splash-loading')), findsOneWidget);
+      expect(find.text('Specialist app'), findsOneWidget); // no delegates here, so the default language
     },
   );
 
-  testWidgets('wordmark stays readable on the dark ground', (t) async {
-    await _pump(
-      t,
-      size: const Size(400, 800),
-      textScale: 1,
-      mode: ThemeMode.dark,
-    );
-    final text = t.widget<Text>(find.text('ZANGAR'));
-    final bg = t
-        .widget<Scaffold>(find.byKey(const Key('splash')))
-        .backgroundColor;
-    expect(bg, isNull); // theme ground
-    expect(text.style!.color!.computeLuminance(), greaterThan(0.6));
-  });
-
-  testWidgets('splash uses the reference cream ground in light theme', (
-    t,
-  ) async {
-    await _pump(
-      t,
-      size: const Size(400, 800),
-      textScale: 1,
-      mode: ThemeMode.light,
-    );
-    final scaffold = t.widget<Scaffold>(find.byKey(const Key('splash')));
-    expect(scaffold.backgroundColor, const Color(0xFFFBF6F0));
-  });
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('splash keeps the violet ground of frame 127:203712 and a readable wordmark: $mode', (t) async {
+      await _pump(t, size: const Size(400, 800), textScale: 1, mode: mode);
+      final scaffold = t.widget<Scaffold>(find.byKey(const Key('splash')));
+      expect(scaffold.backgroundColor, const Color(0xFF1B0462));
+      final text = t.widget<Text>(find.text('ZANGAR'));
+      expect(text.style!.color!.computeLuminance(), greaterThan(0.6));
+    });
+  }
 }

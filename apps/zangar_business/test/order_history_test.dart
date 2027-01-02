@@ -5,6 +5,7 @@ import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart' show FakeApi, pump;
+import 'service_fixtures.dart';
 import 'support/order_fixture.dart';
 
 void main() {
@@ -27,10 +28,50 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('review-card-done1')), findsOneWidget);
     expect(find.byKey(const Key('review-card-done2')), findsOneWidget);
-    expect(find.text('4.0 / 5 · 2'), findsOneWidget);
+    // BZ-V3-121: the average and the count are two lines of one card.
+    expect(find.text('4,0'), findsOneWidget);
+    expect(find.text('2 отзыва'), findsOneWidget);
     expect(find.text('Отлично'), findsOneWidget);
     expect(api.calls, contains('feedback:done1'));
     expect(api.calls, isNot(contains('feedback:new')));
+  });
+
+  testWidgets('hub: the services and reviews rows carry server figures', (t) async {
+    final api = FakeApi([
+      namedOrder(OrderStatus.completed, 'done1', 'Электрик'),
+      namedOrder(OrderStatus.completed, 'done2', 'Сантехник'),
+    ]);
+    api.feedbackById['done1'] = OrderFeedback(review: OrderReview(rating: 5, comment: '', createdAt: DateTime(2026, 12, 9)));
+    api.feedbackById['done2'] = OrderFeedback(review: OrderReview(rating: 4, comment: '', createdAt: DateTime(2026, 12, 10)));
+    // Hidden and archived offers are not active; one under moderation is listed among the active ones.
+    final services = FakeServices([
+      offer(),
+      offer(id: 'o2'),
+      offer(id: 'o3', active: false),
+      offer(id: 'o4', archived: true),
+    ]);
+    await pump(t, api, openQueue: false, size: const Size(400, 1200), services: services, appScope: true);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await t.pumpAndSettle();
+    expect(find.text('2 активные'), findsOneWidget);
+    expect(find.text('4,5 · 2 отзыва'), findsOneWidget);
+  });
+
+  testWidgets('hub: unreadable or absent figures leave the rows without a subtitle', (t) async {
+    final api = FakeApi([
+      namedOrder(OrderStatus.completed, 'done1', 'Электрик'),
+      namedOrder(OrderStatus.completed, 'done2', 'Сантехник'),
+    ]);
+    api.feedbackById['done1'] = OrderFeedback(review: OrderReview(rating: 5, comment: '', createdAt: DateTime(2026, 12, 9)));
+    api.feedbackFailIds.add('done2'); // a partial average would pass for the whole one
+    final services = FakeServices()..listError = Exception('down');
+    await pump(t, api, openQueue: false, size: const Size(400, 1200), services: services, appScope: true);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('open-services')), findsOneWidget);
+    expect(find.byKey(const Key('open-reviews')), findsOneWidget);
+    expect(find.textContaining('активн'), findsNothing);
+    expect(find.textContaining('отзыв', findRichText: true), findsNothing);
   });
 
   testWidgets('reviews: honest empty state when the server returns no reviews', (t) async {
@@ -67,15 +108,14 @@ void main() {
       ),
     ];
     await pump(t, api, size: const Size(400, 1400));
-    expect(find.text('8 000 ₸'), findsOneWidget); // queue card price line, grouped like formatPrice
+    expect(find.textContaining('8 000 ₸'), findsOneWidget); // list row details, grouped like formatPrice
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-price')), findsOneWidget);
-    expect(find.byKey(const Key('order-cancelled-by')), findsOneWidget);
+    expect(find.byKey(const Key('order-cancelled-card')), findsOneWidget);
     expect(find.text('Отменён клиентом'), findsWidgets);
-    expect(find.text('Хронология заказа'), findsOneWidget); // ref 30: inline on a cancelled order
+    expect(find.text('Ход заказа'), findsOneWidget); // BZ-V3-058: inline on a cancelled order
     expect(find.byKey(const Key('history-timeline-0')), findsOneWidget);
-    expect(find.textContaining('Клиент'), findsWidgets);
     expect(api.calls, contains('events:cx'));
   });
 
@@ -93,34 +133,36 @@ void main() {
       ),
     ]);
     await pump(t, api, size: const Size(400, 1400));
-    // queue card: live countdown on the pending card, structured category on the cancelled card
+    // list: minutes left on the pending row, structured category on the cancelled row
     expect(find.byKey(const Key('order-decision-deadline-fresh')), findsOneWidget);
-    expect(find.textContaining('Остаётся'), findsWidgets);
+    expect(find.text('24 мин'), findsOneWidget);
     expect(find.byKey(const Key('order-cancel-category-cx2')), findsOneWidget);
     expect(find.text('Причина отмены: Изменились планы'), findsWidgets);
-    // pending opens the incoming screen (ref 17); its map button leads to the detail with the same countdown
+    // pending opens the incoming screen (ref 17); its title leads to the detail with the same countdown
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('incoming-deadline')), findsOneWidget);
-    await t.tap(find.byKey(const Key('incoming-open-map')));
+    await t.tap(find.byKey(const Key('incoming-details')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-decision-deadline')), findsOneWidget);
     await t.tap(
-      find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')),
-    ); // detail -> incoming pops itself -> queue
+      find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)),
+    ); // detail -> back to the decision, which still waits
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
+    expect(await t.binding.handlePopRoute(), isTrue);
     await t.pumpAndSettle();
     await t.tap(find.text('Сантехник'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-cancel-category')), findsOneWidget);
-    // ref-30 card: the title and the structured category value are separate rows
-    expect(find.text('Причина отмены'), findsOneWidget);
-    expect(find.text('Изменились планы'), findsOneWidget);
+    // BZ-V3-058 card: one «Причина» label over who cancelled and the category.
+    expect(find.text('Причина'), findsOneWidget);
+    expect(find.text('Отменён клиентом: Изменились планы'), findsOneWidget);
   });
 
   testWidgets('order detail shows the masked customer name and honest mock call dialog', (t) async {
     final api = FakeApi([namedOrder(OrderStatus.confirmed, 'call1', 'Электрик', number: 'Z-100042', customerName: 'Айгерим Н.')]);
     await pump(t, api, size: const Size(400, 1400));
-    expect(find.text('Айгерим Н.'), findsWidgets); // queue card fact
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-customer')), findsOneWidget);
@@ -129,9 +171,9 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('requestCall:call1'));
     expect(find.byKey(const Key('call-session-dialog')), findsOneWidget);
-    expect(find.textContaining('mock'), findsWidgets);
-    expect(find.textContaining('тестовый режим'), findsWidgets);
-    await t.tap(find.text('Закрыть'));
+    expect(find.text('Звонок в тестовом режиме'), findsOneWidget);
+    expect(find.textContaining('Звонок не соединится'), findsOneWidget);
+    await t.tap(find.text('Понятно'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('call-session-dialog')), findsNothing);
   });
@@ -142,7 +184,7 @@ void main() {
     double? seenLng;
     Order withPoint(double? lat, double? lng) => Order(
       id: 'm1',
-      status: OrderStatus.confirmed,
+      status: OrderStatus.completed,
       serviceTitle: 'Электрик',
       slot: DateTime(2026, 12, 8, 10),
       street: 'Абая 10',

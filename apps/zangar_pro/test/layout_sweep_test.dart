@@ -8,7 +8,6 @@ import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
-import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/splash.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
@@ -27,8 +26,10 @@ import 'package:zangar_pro/ui/sign_in_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
 import 'package:zangar_design/zangar_design.dart' show CityTime, Feed, FeedItem;
 
+import 'support/job_steps.dart';
 import 'support/capture_fixtures.dart';
 import 'support/dark_surface_scan.dart';
+import 'support/pushed.dart' show tapLineKind;
 import 'support/fake_jobs.dart' as ui show FakeApi;
 
 /// Layout / accessibility sweep over the main Pro screens: every screen is
@@ -207,12 +208,12 @@ final _screens = <_Screen>[
     'sign-in',
     () => SignInScreen(
       auth: ProAuth(session: _session()),
-      settings: AppSettings(),
     ),
   ),
   _Screen('home', () => shell(_richApi())),
   _Screen('orders', () => shell(_richApi()), _tab('tab-orders')),
   _Screen('schedule', () => shell(_richApi()), _tab('tab-schedule')),
+  _Screen('income', () => shell(_richApi()), _tab('tab-income')),
   _Screen('profile', () => shell(_richApi()), _tab('tab-profile')),
   _Screen(
     'account-waiting',
@@ -383,17 +384,10 @@ _Go _seq(List<_Go> steps) => (t) async {
 
 _Go _profileSub(String key) => _seq([_tab('tab-profile'), _open(key)]);
 
-_Go _tapKeys(List<String> keys) => (t) async {
-  for (final k in keys) {
-    await _open(k)(t);
-  }
-};
-
 Job _arrived() => _job(JobStatus.arrived);
 
 Widget _signInCode() => SignInScreen(
   auth: ProAuth(session: _session()),
-  settings: AppSettings(),
   requestPhoneCode: (phone) async => NativePhoneChallenge(
     txn: 'txn',
     codeLength: 6,
@@ -430,7 +424,7 @@ Future<void> _editorWithLines(WidgetTester t) async {
     ('line-kind-material', 'Смеситель для кухни', '24900'),
   ]) {
     await _open('est-add-line')(t);
-    await t.tap(find.byKey(Key(kind)));
+    await tapLineKind(t, kind);
     await t.enterText(find.byKey(const Key('line-title')), title);
     await t.enterText(find.byKey(const Key('line-price')), price);
     await t.tap(find.byKey(const Key('line-save')));
@@ -469,33 +463,29 @@ final _extraScreens = <_Screen>[
       api: tripApi(),
       jobId: 'r',
       initialTitle: 'Ремонт смесителя на кухне',
-      orderNumber: 'ZP-01458',
-      job: _arrived(),
-      onCall: () {},
-      onDirections: () async {},
     ),
     _editorWithLines,
   ),
-  _Screen('estimate-line-new', () => const EstimateLineScreen(), _fillLine),
+  _Screen('estimate-line-new', () => const Scaffold(body: EstimateLineSheet()), _fillLine),
   _Screen(
     'estimate-line-edit',
-    () => const EstimateLineScreen(
-      initial: EstimateLine(
-        kind: EstimateLineKind.service,
-        title: 'Замена картриджа смесителя',
-        qty: 1,
-        unit: 'шт',
-        unitPriceTenge: 12000,
+    () => const Scaffold(
+      body: EstimateLineSheet(
+        initial: EstimateLine(
+          kind: EstimateLineKind.service,
+          title: 'Замена картриджа смесителя',
+          qty: 1,
+          unit: 'шт',
+          unitPriceTenge: 12000,
+        ),
       ),
-      orderTitle: 'Ремонт смесителя на кухне',
-      orderNumber: 'ZP-01458',
     ),
   ),
   _Screen(
     'estimate-preview',
     () => EstimatePreviewScreen(
       api: tripApi(),
-      job: _arrived(),
+      jobId: 'r',
       kind: EstimateKind.estimate,
       title: 'Замена и подключение смесителя',
       note: 'Предварительная оценка',
@@ -530,18 +520,30 @@ final _extraScreens = <_Screen>[
   _Screen(
     'photo-kind-after',
     () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
-    _open('photo-kind-after'),
+    _seq([_open('photo-kind-before'), (t) => t.ensureVisible(find.byKey(const Key('photos-after')))]),
   ),
   _Screen(
-    'completion-report',
+    'completion-review',
     () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
-    _tapKeys(['action-complete']),
+    openCompletion,
   ),
   _Screen(
-    'final-report',
+    'completion-review-photos',
     () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
-    _tapKeys(['action-complete', 'final-continue']),
+    _seq([openCompletion, _open('finish-photos')]),
   ),
+  for (final st in [null, EstimateStatus.proposed, EstimateStatus.rejected])
+    _Screen(
+      'completion-blocked-${st?.name ?? 'none'}',
+      () {
+        final api = _reportApi()..estimates_.clear();
+        if (st != null) {
+          api.estimates_.add(Estimate(id: 'e1', kind: EstimateKind.estimate, title: 'Ремонт смесителя', amountTenge: 61800, status: st, lines: _lines));
+        }
+        return JobScreen(job: _job(JobStatus.inProgress), api: api);
+      },
+      openCompletion,
+    ),
   _Screen(
     'decline',
     () => JobDeclineScreen(api: tripApi(), job: _job(JobStatus.assigned)),
@@ -574,11 +576,15 @@ final _extraScreens = <_Screen>[
     'profile-spec',
     'profile-security',
     'profile-company',
-    'profile-language',
-    'profile-theme',
     'profile-help',
   ])
     _Screen(k, () => shell(_richApi()), _profileSub(k)),
+  for (final k in const ['settings-language', 'settings-theme'])
+    _Screen(
+      'profile-${k.substring(9)}',
+      () => shell(_richApi()),
+      _seq([_profileSub('profile-app-settings'), _open(k)]),
+    ),
   _Screen('otp-code', _signInCode, _toCode),
 ];
 

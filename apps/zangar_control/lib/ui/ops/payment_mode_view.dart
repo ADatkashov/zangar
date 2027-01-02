@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../finance/finance_api.dart';
 import '../localization/loc.dart';
 import '../wired/failure.dart';
-import 'ops_parts.dart';
+import '../finance_v31.dart';
 
 /// Platform payment mode, read only (ref 029 shows editable settings; the contract has no write and the mode is owner-gated).
 class PaymentModeView extends StatefulWidget {
@@ -56,56 +56,74 @@ class _PaymentModeViewState extends State<PaymentModeView> {
               onAction: _load,
             );
     }
-    final muted = ZangarColors.of(context).muted;
+    final z = ZV31.of(context);
     final provider = info.provider ?? '';
+    Widget fact(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 16,
+        children: [
+          Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          Text(value, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+        ],
+      ),
+    );
+    Widget blocker(String b, String title) => Padding(
+      key: Key('pm-blocker-$b'),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+            child: Icon(Icons.block, size: 18, color: z.ink),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+          ),
+        ],
+      ),
+    );
     return ListView(
       key: const Key('pm-view'),
-      padding: const EdgeInsets.all(ZSpace.md),
+      padding: EdgeInsets.all(v31Gutter(context)),
       children: [
-        OpsColumns(
-          children: [
-            OpsCard(
+        Align(
+          alignment: AlignmentDirectional.topStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: V31Card(
               title: l['pay.pm.title'],
-              children: [
-                opsFact(context, l['pay.pm.mode'], l['pay.mode.${info.mode}']),
-                opsFact(context, l['pay.pm.provider'], provider.isEmpty ? l['pay.pm.noProvider'] : provider),
-                opsFact(context, l['pay.pm.commission'], percent(info.commissionBps)),
-                const SizedBox(height: ZSpace.xs),
-                if (info.mode == 'direct') ...[
-                  Text(l['pay.subtitle']),
-                  const SizedBox(height: ZSpace.xs),
-                ],
-                Text(l['pay.pm.readOnly'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted)),
-              ],
-            ),
-            OpsCard(
-              title: l['pay.pm.ready'],
-              children: [
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ZStatusBadge(
-                    key: const Key('pm-ready'),
-                    kind: info.onlineReady ? ZStatusKind.success : ZStatusKind.pending,
-                    label: l[info.onlineReady ? 'pay.pm.isReady' : 'pay.pm.notReady'],
-                  ),
-                ),
-                const SizedBox(height: ZSpace.xs),
-                for (final b in info.blockers)
-                  Padding(
-                    key: Key('pm-blocker-$b'),
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.block, size: 18, color: muted),
-                        const SizedBox(width: ZSpace.xs),
-                        Expanded(child: Text(l['pay.blocker.$b'] == 'pay.blocker.$b' ? b : l['pay.blocker.$b'])),
-                      ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  fact(l['pay.pm.mode'], l['pay.mode.${info.mode}']),
+                  fact(l['pay.pm.provider'], provider.isEmpty ? l['pay.pm.noProvider'] : provider),
+                  fact(l['pay.pm.commission'], percent(info.commissionBps)),
+                  const SizedBox(height: 8),
+                  Text(l['pay.pm.ready'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: ZV31StatusTag(
+                      key: const Key('pm-ready'),
+                      l[info.onlineReady ? 'pay.pm.isReady' : 'pay.pm.notReady'],
+                      tone: info.onlineReady ? ZV31Tone.success : ZV31Tone.warning,
                     ),
                   ),
-              ],
+                  for (final b in info.blockers)
+                    blocker(b, l['pay.blocker.$b'] == 'pay.blocker.$b' ? b : l['pay.blocker.$b']),
+                  const SizedBox(height: 8),
+                  if (info.mode == 'direct') ...[V31Note(l['pay.subtitle']), const SizedBox(height: 4)],
+                  V31Note(l['pay.pm.readOnly']),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ],
     );

@@ -7,12 +7,18 @@ import 'package:zangar_client/booking/models.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
+import 'support/stars.dart';
 
 /// Goldens of the three order-management screens (layout regression, not a pixel comparison with the mock-ups). Test data only; photos are
 /// not fetched. Regenerate with `flutter test --update-goldens test/orders_golden_test.dart`.
 void main() {
   Future<void> fonts(WidgetTester t) => t.runAsync(() async {
         await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+        final golos = FontLoader('packages/zangar_design/Golos Text');
+        for (final weight in ['400Regular', '500Medium', '600SemiBold', '700Bold']) {
+          golos.addFont(Future.value(ByteData.sublistView(File('../../packages/zangar_design/fonts/GolosText_$weight.ttf').readAsBytesSync())));
+        }
+        await golos.load();
         for (final name in ['Manrope', 'Inter']) {
           final bytes = File('../../packages/zangar_design/fonts/$name-Variable.ttf').readAsBytesSync();
           await (FontLoader('packages/zangar_design/$name')..addFont(Future.value(ByteData.sublistView(bytes)))).load();
@@ -64,7 +70,7 @@ void main() {
       await pause(t);
       await tapKey('orders-tab-completed');
       await tapKey('order-rate-c1');
-      await t.tap(find.byKey(const Key('star-4')));
+      await t.tap(star(4));
       await t.pump();
       await shot('review');
     });

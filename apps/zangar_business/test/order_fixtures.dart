@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/orders/orders_api.dart';
 import 'package:zangar_business/ui/home_shell.dart';
+import 'package:zangar_business/ui/orders_scope.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 Order order(OrderStatus s, {String id = 'o1', DateTime? slot, String? sp, String title = 'Электрик', String number = ''}) =>
@@ -30,7 +31,32 @@ const erlan = Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: tr
 const aida = Specialist(id: 'sp2', name: 'Аида', linked: false, active: true);
 
 /// Server stand-in applying the real partner transitions; tests can force a race.
-class FakeApi implements OrdersApi {
+class FakeApi implements OrdersApi, DisputeOpeningApi, SpecialistTimeOffApi {
+  List<DaysOff> daysOff = [];
+  int daysOffLoads = 0;
+  Object? daysOffError, addDaysOffError, removeDaysOffError;
+
+  @override
+  Future<List<DaysOff>> daysOffOf(String specialistId) async {
+    daysOffLoads++;
+    if (daysOffError != null) throw daysOffError!;
+    return List.of(daysOff);
+  }
+
+  @override
+  Future<void> addDaysOff(String specialistId, DateTime startsOn, DateTime endsOn) async {
+    calls.add('addDaysOff:$specialistId:${startsOn.toIso8601String().substring(0, 10)}:${endsOn.toIso8601String().substring(0, 10)}');
+    if (addDaysOffError != null) throw addDaysOffError!;
+    daysOff.add(DaysOff(id: 'off${daysOff.length + 1}', startsOn: startsOn, endsOn: endsOn));
+  }
+
+  @override
+  Future<void> removeDaysOff(String specialistId, String id) async {
+    calls.add('removeDaysOff:$specialistId:$id');
+    if (removeDaysOffError != null) throw removeDaysOffError!;
+    daysOff.removeWhere((d) => d.id == id);
+  }
+
   Feed feedData = const Feed(unread: 0, items: []);
   bool feedRead = false;
   List<WorkDay> days = const [];
@@ -257,6 +283,8 @@ class FakeApi implements OrdersApi {
   OrderFeedback feedbackData = const OrderFeedback();
   final Map<String, OrderFeedback> feedbackById = {};
   Object? feedbackError;
+  /// Orders whose review read fails while the others answer.
+  final Set<String> feedbackFailIds = {};
   final calls = <String>[];
 
   int listCalls = 0;
@@ -306,9 +334,9 @@ class FakeApi implements OrdersApi {
   void _put(Order o) => orders = [for (final x in orders) x.id == o.id ? o : x];
 
   @override
-  Future<Order> act(String id, OrderAction a, {String? declineReason, String? declineComment}) async {
+  Future<Order> act(String id, OrderAction a, {String? declineReason}) async {
     calls.add(
-      declineReason != null ? '${a.name}:$id:$declineReason${declineComment != null ? ':$declineComment' : ''}' : '${a.name}:$id',
+      declineReason != null ? '${a.name}:$id:$declineReason' : '${a.name}:$id',
     );
     if (gate != null) await gate!.future;
     final o = orders.firstWhere((x) => x.id == id);
@@ -347,7 +375,26 @@ class FakeApi implements OrdersApi {
   Future<OrderFeedback> feedback(String id) async {
     calls.add('feedback:$id');
     if (feedbackError != null) throw feedbackError!;
+    if (feedbackFailIds.contains(id)) throw const OrdersApiException(500, 'internal');
     return feedbackById[id] ?? feedbackData;
+  }
+
+  Object? openDisputeError;
+
+  @override
+  Future<OrderDispute> openDispute(String id, {required String reason, required String description}) async {
+    calls.add('openDispute:$id:$reason:$description');
+    if (openDisputeError != null) throw openDisputeError!;
+    final dispute = OrderDispute(
+      id: 'new-dispute',
+      reason: reason,
+      description: description,
+      status: DisputeStatus.open,
+      createdAt: DateTime(2026, 12, 30, 15),
+      openedBy: 'business',
+    );
+    feedbackById[id] = OrderFeedback(disputes: [dispute, ...(feedbackById[id] ?? feedbackData).disputes]);
+    return dispute;
   }
 
   List<OrderEvent> eventData = const [];
@@ -480,6 +527,9 @@ Future<void> pump(
   String lang = 'ru',
   Brightness brightness = Brightness.light,
   bool openQueue = true,
+  FakeServices? services,
+  /// Provides the orders API above the shell as the app does, which the hub's figures need.
+  bool appScope = false,
 }) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
@@ -500,7 +550,8 @@ Future<void> pump(
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       localeResolutionCallback: (l, supported) =>
           supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-      home: HomeShell(key: ObjectKey(api), api: api, services: FakeServices(), onSignOut: () {}),
+      builder: (context, child) => appScope ? OrdersScope(api: api, child: child!) : child!,
+      home: HomeShell(key: ObjectKey(api), api: api, services: services ?? FakeServices(), onSignOut: () {}),
     ),
   );
   await t.pumpAndSettle();

@@ -111,9 +111,11 @@ class _OrderInlinePhotosState extends State<OrderInlinePhotos> with LiveReload<O
               ? const ZSkeleton(height: 84)
               : photos.isEmpty
               ? Text(s['photosEmpty'], style: t.bodyMedium?.copyWith(color: z.muted))
-              : Row(
+              : Wrap(
+                  spacing: ZSpace.sm,
+                  runSpacing: ZSpace.sm,
                   children: [
-                    for (final photo in photos.take(3)) ...[thumb(photo), const SizedBox(width: ZSpace.sm)],
+                    for (final photo in photos.take(3)) thumb(photo),
                     if (photos.length > 3)
                       Material(
                         color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,

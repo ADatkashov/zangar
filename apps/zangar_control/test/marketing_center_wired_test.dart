@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/marketing/marketing_center_api.dart';
+import 'package:zangar_control/admin/access.dart';
+import 'package:zangar_control/admin/access_scope.dart';
 import 'package:zangar_control/ui/marketing_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -93,7 +95,7 @@ class FakeCenter implements MarketingCenterApi {
   }
 }
 
-Future<void> _pump(WidgetTester t, FakeCenter c, {Size size = const Size(1100, 1800)}) async {
+Future<void> _pump(WidgetTester t, FakeCenter c, {Size size = const Size(1100, 1800), Set<String>? perms}) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -103,23 +105,30 @@ Future<void> _pump(WidgetTester t, FakeCenter c, {Size size = const Size(1100, 1
     theme: zangarLightTheme(),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: MarketingScreen(api: FakeBanners(), center: c),
+    home: perms == null
+        ? MarketingScreen(api: FakeBanners(), center: c)
+        : AccessScope(
+            access: ControlAccess()..me = (subject: 'op', role: 'test', bootstrap: false, permissions: perms),
+            child: MarketingScreen(api: FakeBanners(), center: c),
+          ),
   ));
   await t.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('dashboard: server KPIs, deltas only with a previous period, unavailable metrics listed', (t) async {
+  testWidgets('dashboard: server KPIs, sources, banners and the unavailable note, as frame 127:249481 draws them', (t) async {
     await _pump(t, FakeCenter());
     expect(find.byKey(const Key('mc-kpi-impressions')), findsOneWidget);
-    expect(find.textContaining('+20.0%'), findsOneWidget); // impressions 1000 -> 1200
-    expect(find.textContaining('11.1%'), findsOneWidget); // conversion, no delta (previous null)
+    expect(find.textContaining('+20.0%'), findsNothing);
+    expect(find.textContaining('11.1%'), findsOneWidget); // conversion
     expect(find.byKey(const Key('mc-banner-b1')), findsOneWidget);
     expect(find.byKey(const Key('mc-src-banner')), findsOneWidget);
-    expect(find.textContaining('60.0%'), findsOneWidget);
-    expect(find.textContaining('banner_orders: attribution_not_collected'), findsOneWidget);
-    await t.tap(find.byKey(const Key('mc-metric-clicks')));
-    await t.pump();
+    expect(find.textContaining('60.0%'), findsNothing);
+    expect(find.byKey(const Key('mc-unavailable')), findsOneWidget);
+    expect(find.textContaining('attribution_not_collected'), findsNothing);
+    expect(find.byKey(const Key('mc-metric-clicks')), findsNothing);
+    expect(find.byKey(const Key('mc-activities')), findsNothing);
+    expect(find.byKey(const Key('mkt-refresh')), findsNothing);
   });
 
   testWidgets('dashboard failure shows Retry', (t) async {
@@ -153,6 +162,10 @@ void main() {
     await t.tap(find.byKey(const Key('mkt-tab-3')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('mk-row-c1')), findsOneWidget);
+    // Frame 127:249545: the table only.
+    for (final k in ['mk-search', 'mk-st-all', 'mk-kpi-total', 'mkt-refresh']) {
+      expect(find.byKey(Key(k)), findsNothing, reason: k);
+    }
     expect(find.textContaining('820 000 ₸'), findsWidgets);
     expect(find.byKey(const Key('mk-note')), findsOneWidget);
   });
@@ -170,8 +183,11 @@ void main() {
     expect(c.queries.last, 'mailings:email');
   });
 
-  testWidgets('banners tab keeps the banner manager', (t) async {
-    await _pump(t, FakeCenter());
+  testWidgets('banners stay in Marketing only for an operator without the Home screen', (t) async {
+    await _pump(t, FakeCenter(), perms: {'ORDERS_READ', 'MARKETING_READ', 'MARKETING_WRITE'});
+    expect(find.byKey(const Key('mkt-tab-1')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await _pump(t, FakeCenter(), perms: {'MARKETING_READ', 'MARKETING_WRITE'});
     await t.tap(find.byKey(const Key('mkt-tab-1')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('mkt-create')), findsOneWidget);

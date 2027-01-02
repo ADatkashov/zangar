@@ -55,4 +55,5 @@ apply(from = rootDir.resolve("../../../scripts/android/release-signing.gradle"))
 // sits next to this file. Without it the build still works and push stays disabled (the apps keep polling).
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }

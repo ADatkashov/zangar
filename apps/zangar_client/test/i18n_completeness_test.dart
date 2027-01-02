@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_client/account/strings_account.dart';
+import 'package:zangar_client/beauty/strings_visit.dart';
+import 'package:zangar_client/beauty/strings_beauty.dart';
+import 'package:zangar_client/beauty/strings_promo.dart';
 import 'package:zangar_client/checkout/strings_checkout.dart';
 import 'package:zangar_client/disputes/strings_threads.dart';
 import 'package:zangar_client/favorites/strings_favorites.dart';
@@ -14,6 +17,7 @@ import 'package:zangar_client/service_details/strings_details.dart';
 import 'package:zangar_client/shell/strings_shell.dart';
 import 'package:zangar_client/ui/strings_booking.dart';
 import 'package:zangar_client/ui/strings_design.dart';
+import 'package:zangar_client/verticals/strings_verticals.dart';
 
 typedef Table = Map<String, Map<String, String>>;
 
@@ -21,6 +25,9 @@ typedef Table = Map<String, Map<String, String>>;
 /// the public tables are imported AND parsed, which cross-checks the parser itself.
 const _publicTables = <String, Table>{
   'lib/account/strings_account.dart': accountStrings,
+  'lib/beauty/strings_beauty.dart': beautyStrings,
+  'lib/beauty/strings_visit.dart': beautyVisitStrings,
+  'lib/beauty/strings_promo.dart': beautyPromoStrings,
   'lib/checkout/strings_checkout.dart': checkoutStrings,
   'lib/disputes/strings_threads.dart': threadsStrings,
   'lib/favorites/strings_favorites.dart': favoritesStrings,
@@ -33,6 +40,7 @@ const _publicTables = <String, Table>{
   'lib/shell/strings_shell.dart': shellStrings,
   'lib/ui/strings_booking.dart': bookingStrings,
   'lib/ui/strings_design.dart': designStrings,
+  'lib/verticals/strings_verticals.dart': verticalStrings,
 };
 
 const _langs = ['ru', 'kk', 'en'];
@@ -50,6 +58,7 @@ const _kkSameAsRuAllowed = <String>{
   'Смета',
   'Профиль',
   'Позиция',
+  'Промокод',
   'Аккаунт',
   'Алматы',
   'Passkey (биометрия)',

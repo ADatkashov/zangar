@@ -1,5 +1,8 @@
 package com.zangar.homeservices.security;
 
+import com.zangar.homeservices.shared.SecurityEvents;
+import com.zangar.homeservices.web.RequestAction;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import com.zangar.homeservices.onboarding.application.BusinessEntitlements;
 import com.zangar.homeservices.web.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
@@ -40,20 +43,33 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper, BusinessEntitlements entitlements,
-                              @Value("${zangar.security.api-docs-public:true}") boolean apiDocsPublic) throws Exception {
+                              @Value("${zangar.security.api-docs-public:true}") boolean apiDocsPublic, SecurityEvents events) throws Exception {
+        AccessDeniedHandler forbidden = (req, res, ex) -> {
+            events.record(new SecurityEvents.Event(SecurityEvents.Type.ACCESS_DENIED, null, RequestAction.of(req), null, null, "forbidden", null));
+            write(mapper, res, 403, "forbidden", "Access denied");
+        };
         http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> {
                 a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
                 // OpenAPI docs are public on DEV (deploy verification reads them); PROD must set
                 // ZANGAR_API_DOCS_PUBLIC=false so the schema is authenticated-only (audit P2-7).
+                a.requestMatchers("/actuator/**").denyAll();
                 if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
                 a
                 // Guest mode: public catalog reads are anonymous (GET only). A valid consumer token still
                 // personalizes them (favourite flags, profile city); personal endpoints stay authenticated.
                 .requestMatchers(org.springframework.http.HttpMethod.GET,
                         "/api/v1/me/home", "/api/v1/me/home/sections/*", "/api/v1/me/catalog/**", "/api/v1/me/geo/**",
-                        "/api/v1/services", "/api/v1/services/*", "/api/v1/categories").permitAll()
+                        "/api/v1/services", "/api/v1/services/*", "/api/v1/categories", "/api/v1/verticals").permitAll()
+                // Marketing deep links: resolved and counted before anyone has signed in; no personal data.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/links/*").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/links/*/events").permitAll()
+                // The landing page of a link and the app association files: a browser or the OS asks, never signed in.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/l/*",
+                        "/.well-known/assetlinks.json", "/.well-known/apple-app-site-association").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/l/*",
+                        "/.well-known/assetlinks.json", "/.well-known/apple-app-site-association").permitAll()
                 // Signed PSP webhooks: no JWT exists for a provider callback; HMAC verification inside
                 // the handler is the authentication. Permitted for this path only.
                 .requestMatchers("/api/v1/payments/webhooks/**").permitAll()
@@ -67,10 +83,10 @@ public class SecurityConfig {
             })
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter(entitlements)))
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
-                .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")))
+                .accessDeniedHandler(forbidden))
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
-                .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")));
+                .accessDeniedHandler(forbidden));
         return http.build();
     }
 
@@ -81,7 +97,8 @@ public class SecurityConfig {
                           @Value("${zangar.security.allowed-clients:}") List<String> allowedClients) {
         // Only RS256 is accepted (Nimbus default for JWK-set decoders); "none" and HMAC tokens are rejected.
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
-                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256).build();
+                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256)
+                .restOperations(KeyClient.bounded()).build();
         decoder.setJwtValidator(validator(issuer, audience, allowedClients));
         return decoder;
     }

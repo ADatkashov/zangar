@@ -13,10 +13,19 @@ abstract final class Perm {
   static const clientsAddressesRead = 'CLIENTS_ADDRESSES_READ';
   static const clientsBlock = 'CLIENTS_BLOCK';
   static const catalogWrite = 'CATALOG_WRITE';
+  static const partnersManage = 'PARTNERS_MANAGE';
   static const analyticsRead = 'ANALYTICS_READ';
   static const ordersRead = 'ORDERS_READ';
   static const disputesResolve = 'DISPUTES_RESOLVE';
+  static const financeRead = 'FINANCE_READ';
   static const financeWrite = 'FINANCE_WRITE';
+  static const chatReview = 'CHAT_REVIEW';
+  static const marketingRead = 'MARKETING_READ';
+  static const marketingWrite = 'MARKETING_WRITE';
+  static const marketingApprove = 'MARKETING_APPROVE';
+  static const marketingBudget = 'MARKETING_BUDGET';
+  static const marketingSpendConfirm = 'MARKETING_SPEND_CONFIRM';
+  static const partnerLeads = 'PARTNER_LEADS';
 }
 
 /// The signed-in operator's role and permissions, loaded once after sign-in. Until loaded (or when the call fails)

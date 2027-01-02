@@ -58,7 +58,9 @@ NotificationDetails foregroundDetails(String? channel, [String language = 'ru', 
 
 /// The real Firebase (Android FCM, iOS FCM over APNs) implementation. Mock transports exist only in tests.
 class FirebaseTransport implements LocalizedPushTransport {
-  FirebaseTransport({FlutterLocalNotificationsPlugin? local}) : _local = local ?? FlutterLocalNotificationsPlugin();
+  final Future<void> Function()? onFirebaseReady;
+
+  FirebaseTransport({FlutterLocalNotificationsPlugin? local, this.onFirebaseReady}) : _local = local ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _local;
   final _opened = StreamController<PushMessage>.broadcast();
@@ -88,13 +90,12 @@ class FirebaseTransport implements LocalizedPushTransport {
       // PushService then stays disabled and the app keeps polling.
       await Firebase.initializeApp();
     }
+    final ready = onFirebaseReady;
+    if (ready != null) unawaited(ready());
     await _local.initialize(
       settings: pushInitializationSettings,
       onDidReceiveNotificationResponse: (r) {
-        final payload = r.payload;
-        if (payload == null) return;
-        final data = (jsonDecode(payload) as Map<String, dynamic>);
-        final m = PushMessage.fromData(data);
+        final m = messageFromPayload(r.payload);
         if (m != null) _opened.add(m);
       },
     );
@@ -149,7 +150,10 @@ class FirebaseTransport implements LocalizedPushTransport {
   @override
   Future<PushMessage?> launchMessage() async {
     final m = await _fm.getInitialMessage();
-    return m == null ? null : _map(m);
+    if (m != null) return _map(m);
+    // A tap on a notification the app showed itself, after the app was closed, is only known to the local plugin.
+    final local = await _local.getNotificationAppLaunchDetails();
+    return local?.didNotificationLaunchApp ?? false ? messageFromPayload(local!.notificationResponse?.payload) : null;
   }
 
   @override
@@ -181,5 +185,16 @@ class StreamGroupLike {
       subs.clear();
     };
     return c.stream;
+  }
+}
+
+/// The message a local notification carries in its payload; null for anything that is not one of ours.
+PushMessage? messageFromPayload(String? payload) {
+  if (payload == null) return null;
+  try {
+    final data = jsonDecode(payload);
+    return data is Map<String, dynamic> ? PushMessage.fromData(data) : null;
+  } on FormatException {
+    return null;
   }
 }

@@ -5,8 +5,9 @@ import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import 'amount_format.dart';
 import 'localization/wire_strings.dart';
-import 'order_parts.dart';
+import 'localization/orders_v31_loc.dart';
 import 'order_presentation.dart';
+import 'order_v31.dart';
 import 'strings.dart';
 import 'control_palette.dart';
 
@@ -43,254 +44,182 @@ extension OrderRowView on OrderRowDto {
   }
 }
 
-/// Second line under the visit time (ref-164): problem, waiting for a specialist, or time left. Nothing is invented:
-/// only the slot, the status and the server's problem flag are read.
-String? orderTimeHint(WireStrings w, OrderRowDto row, DateTime now) {
-  if (row.problem) return w['ordNeedsAttention'];
-  const open = {'pending', 'confirmed', 'assigned', 'accepted'};
-  if (!open.contains(row.status)) return null;
-  if (row.specialistName == null) return w['ordAwaiting'];
-  final left = row.slot.difference(now);
-  if (left.isNegative || left.inHours >= 24) return null;
-  final h = left.inHours;
-  final m = left.inMinutes % 60;
-  return w.count('ordStartsIn', h == 0 ? '$m ${w['ordMinShort']}' : '$h ${w['ordHourShort']} $m ${w['ordMinShort']}');
-}
-
-String _slotLabel(DateTime t) {
-  String p(int n) => n.toString().padLeft(2, '0');
-  return '${p(t.day)}.${p(t.month)} ${p(t.hour)}:${p(t.minute)}';
-}
-
-/// Red marker of a problem order, with the reason (open dispute / overdue) as tooltip and as text for screen readers.
-class OrderProblemMark extends StatelessWidget {
-  const OrderProblemMark({super.key, required this.row});
-  final OrderRowDto row;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!row.problem) return const SizedBox.shrink();
-    final w = WireStrings.of(context);
-    final z = ZangarColors.of(context);
-    final reason = row.problemReason == null ? w['ordProblem'] : w.wire('ordProblemReason', row.problemReason!);
-    return Tooltip(
-      message: reason,
-      child: Semantics(
-        label: reason,
-        child: Icon(Icons.warning_amber_rounded, key: Key('order-problem-${row.id}'), size: 18, color: z.danger),
-      ),
-    );
-  }
-}
-
 String orderClientLabel(WireStrings w, OrderRowDto row) => row.clientName ?? w['ordClientNone'];
 
-/// Narrow layout: one card per order with the client and the problem marker.
-class OrderRowsCards extends StatelessWidget {
-  const OrderRowsCards({super.key, required this.rows, required this.onOpen});
-  final List<OrderRowDto> rows;
-  final void Function(OrderRowDto row) onOpen;
+/// The status column of a row: the status tag, with the problem tag above it when the server flags the order.
+class OrderRowStatus extends StatelessWidget {
+  const OrderRowStatus({super.key, required this.row});
+  final OrderRowDto row;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ListView(
-      key: const Key('orders-list'),
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xl),
+    final reason = !row.problem
+        ? null
+        : row.problemReason == null
+        ? w['ordProblem']
+        : w.wire('ordProblemReason', row.problemReason!);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
       children: [
-        for (final o in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: ZCard(
-              key: Key('order-${o.id}'),
-              onTap: () => onOpen(o),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: ZSpace.sm,
-                    runSpacing: ZSpace.xs,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(child: Text(o.serviceTitle, style: t.titleMedium)),
-                          if (o.problem) ...[const SizedBox(width: 6), OrderProblemMark(row: o)],
-                        ],
-                      ),
-                      ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
-                    ],
-                  ),
-                  const SizedBox(height: ZSpace.xs),
-                  Text(
-                    '${(o.orderNumber ?? '').isEmpty ? o.partnerName : '${o.orderNumber} · ${o.partnerName}'} · ${_slotLabel(o.slot)}',
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                  Text(
-                    '${w['ordThClient']}: ${orderClientLabel(w, o)}',
-                    key: Key('order-client-${o.id}'),
-                    style: t.bodyMedium?.copyWith(color: o.clientName == null ? z.muted : null),
-                  ),
-                  if (o.address.isNotEmpty) Text(o.address, style: t.bodyMedium?.copyWith(color: z.muted)),
-                  Text(o.priceLabel, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                ],
-              ),
+        // One tag, as the frames draw it: a problem order says so instead of its status.
+        if (reason != null)
+          Tooltip(
+            message: reason,
+            child: Semantics(
+              label: reason,
+              child: ZV31StatusTag(orderV31Text(context, 'problem'), key: Key('order-problem-${row.id}'), tone: ZV31Tone.warning),
             ),
           ),
+        if (reason == null) ZV31StatusTag(orderStatusLabel(s, row.status), tone: orderTone(row.status)),
       ],
     );
   }
 }
 
-/// Wide layout (from 960 px): the reference table with the Client column and a problem marker beside the number.
-class OrderRowsTable extends StatelessWidget {
-  const OrderRowsTable({super.key, required this.rows, required this.onOpen});
+String _visitTime(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String _visitDay(DateTime t) => '${t.day.toString().padLeft(2, '0')}.${t.month.toString().padLeft(2, '0')}';
+
+/// The visit time of a phone row: the clock today, with the date on any other day.
+String _when(DateTime slot) {
+  final now = CityTime.now();
+  final today = slot.year == now.year && slot.month == now.month && slot.day == now.day;
+  return today ? _visitTime(slot) : '${_visitDay(slot)} ${_visitTime(slot)}';
+}
+
+/// Narrow layout (Figma 127:246322): one grouped card, a row per order with the price and a chevron.
+class OrderRowsCards extends StatelessWidget {
+  const OrderRowsCards({super.key, required this.rows, required this.onOpen, this.footer});
+
+  /// Scrolls after the rows.
+  final Widget? footer;
   final List<OrderRowDto> rows;
+  final void Function(OrderRowDto row) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    return ListView(
+      key: const Key('orders-list'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: [
+        OrderCard31(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            for (final o in rows)
+              InkWell(
+                key: Key('order-${o.id}'),
+                onTap: () => onOpen(o),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(o.serviceTitle, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                            Text('${(o.orderNumber ?? '').isEmpty ? '' : '№${o.orderNumber} · '}${o.partnerName} · ${_when(o.slot)}', style: muted),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(o.priceLabel, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                      ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        ?footer,
+      ],
+    );
+  }
+}
+
+/// Wide layout: the table of Figma 127:246210 — order, client, visit, status, sum. [selected] is the row shown in the
+/// side panel.
+class OrderRowsTable extends StatelessWidget {
+  const OrderRowsTable({super.key, required this.rows, required this.onOpen, this.selected});
+  final List<OrderRowDto> rows;
+  final String? selected;
   final void Function(OrderRowDto row) onOpen;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    Widget cell(String text, int flex, {TextAlign align = TextAlign.start, FontWeight? weight, Color? color}) => Expanded(
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    Widget cell(int flex, List<Widget> children) => Expanded(
       flex: flex,
-      child: Text(
-        text,
-        textAlign: align,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: t.bodyMedium?.copyWith(fontWeight: weight, color: color),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
       ),
     );
-    Widget head(String text, int flex, {TextAlign align = TextAlign.start}) => Expanded(
-      flex: flex,
-      child: Text(text, textAlign: align, style: t.bodySmall?.copyWith(color: z.muted, fontWeight: FontWeight.w600)),
-    );
+    Widget line(String text, TextStyle style, {Key? key}) => Text(text, key: key, style: style);
     return ListView(
       key: const Key('orders-list'),
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xl),
+      padding: const EdgeInsets.only(bottom: 8),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.sm),
-          child: Row(
-            children: [
-              head(s['ordersThNumber'], 15),
-              head(s['ordersThService'], 22),
-              head(w['ordThClient'], 16),
-              head(s['ordersThCompany'], 16),
-              head(s['ordersThAddress'], 24),
-              head(s['ordersThSpecialist'], 18),
-              head(s['ordersThStatus'], 18),
-              head(s['ordersThTime'], 17),
-              head(s['ordersThSum'], 12, align: TextAlign.right),
-              const SizedBox(width: 28),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final o in rows)
-          InkWell(
-            key: Key('order-${o.id}'),
-            onTap: () => onOpen(o),
-            child: Container(
-              color: o.problem ? z.danger.withValues(alpha: 0.05) : null,
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
+        OrderCard31(
+          padding: EdgeInsets.zero,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              decoration: BoxDecoration(
+                color: z.surfaceAlt,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(z.radiusCard)),
+              ),
               child: Row(
                 children: [
-                  Expanded(
-                    flex: 15,
-                    child: Row(
-                      children: [
-                        if (o.problem) ...[OrderProblemMark(row: o), const SizedBox(width: 4)],
-                        Flexible(
-                          child: Text(
-                            (o.orderNumber ?? '').isEmpty ? '—' : o.orderNumber!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  cell(o.serviceTitle, 22),
-                  Expanded(
-                    flex: 16,
-                    child: Text(
-                      orderClientLabel(w, o),
-                      key: Key('order-client-${o.id}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodyMedium?.copyWith(color: o.clientName == null ? z.muted : null),
-                    ),
-                  ),
-                  cell(o.partnerName, 16),
-                  Expanded(
-                    flex: 24,
-                    child: Row(
-                      children: [
-                        Icon(Icons.location_on_outlined, size: 15, color: z.muted),
-                        const SizedBox(width: 4),
-                        Expanded(child: Text(o.address.isEmpty ? '—' : o.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 18,
-                    child: Row(
-                      children: [
-                        OrderInitialAvatar(name: o.specialistName, radius: 13, fontSize: 11),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(o.specialistName ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
-                              if (o.specialistRating != null) SpecialistRating(rating: o.specialistRating!),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 18,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 17,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_slotLabel(o.slot), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
-                        if (orderTimeHint(w, o, CityTime.now()) case final hint?)
-                          Text(
-                            hint,
-                            key: Key('order-hint-${o.id}'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.bodySmall?.copyWith(color: o.problem ? z.danger : z.muted),
-                          ),
-                      ],
-                    ),
-                  ),
-                  cell(o.priceLabel, 12, align: TextAlign.right, weight: FontWeight.w600),
-                  SizedBox(width: 28, child: Icon(Icons.chevron_right, size: 18, color: z.muted)),
+                  for (final (label, flex) in [
+                    (orderV31Text(context, 'order'), 30),
+                    (w['ordThClient'], 19),
+                    (orderV31Text(context, 'visit'), 16),
+                    (s['ordersThStatus'], 23),
+                    (s['ordersThSum'], 15),
+                  ])
+                    cell(flex, [line(label, ZV31Text.captionStrong.copyWith(color: z.inkMuted))]),
                 ],
               ),
             ),
-          ),
-        const Divider(height: 1),
+            for (final o in rows) ...[
+              Divider(height: 1, color: z.divider),
+              Semantics(
+                selected: o.id == selected,
+                child: Material(
+                  color: o.id == selected ? z.primarySoft : Colors.transparent,
+                  child: InkWell(
+                    key: Key('order-${o.id}'),
+                    onTap: () => onOpen(o),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Row(
+                        children: [
+                          cell(30, [
+                            line(o.serviceTitle, ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                            line('${(o.orderNumber ?? '').isEmpty ? '' : '№${o.orderNumber} · '}${o.partnerName}', muted),
+                          ]),
+                          cell(19, [line(orderClientLabel(w, o), ZV31Text.body.copyWith(color: z.ink), key: Key('order-client-${o.id}'))]),
+                          cell(16, [line(_visitDay(o.slot), ZV31Text.bodyStrong.copyWith(color: z.ink)), line(_visitTime(o.slot), muted)]),
+                          cell(23, [OrderRowStatus(row: o)]),
+                          cell(15, [line(o.priceLabel, ZV31Text.body.copyWith(color: z.ink))]),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }

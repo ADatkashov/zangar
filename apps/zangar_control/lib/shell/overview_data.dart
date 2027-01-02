@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' show SynchronousFuture;
 
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
-import '../disputes/models.dart' show ControlApiException;
+import '../disputes/models.dart' show ControlApiException, Dispute;
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../support/support_api.dart';
@@ -17,8 +17,9 @@ class OverviewData {
     required this.partnersApi,
     required this.catalogApi,
   }) {
-    disputes = _openDisputesCount();
-    support = _count(() => supportApi.list(status: 'open'));
+    disputeList = _fetch(disputesApi.list);
+    supportList = _fetch(() => supportApi.list(status: 'open'));
+    _countQueues();
     orders = _fetch(ordersApi?.list);
     summary = _loadSummary();
     clients = summary.then<String?>((value) async {
@@ -50,8 +51,9 @@ class OverviewData {
     try {
       final next = OverviewData._(disputesApi, supportApi, ordersApi, partnersApi, catalogApi);
       next.summary = SynchronousFuture(await summary ?? await previous.summary);
-      next.disputes = SynchronousFuture(await disputes ?? await previous.disputes);
-      next.support = SynchronousFuture(await support ?? await previous.support);
+      next.disputeList = SynchronousFuture(await disputeList ?? await previous.disputeList);
+      next.supportList = SynchronousFuture(await supportList ?? await previous.supportList);
+      next._countQueues();
       next.orders = SynchronousFuture(await orders ?? await previous.orders);
       next.clients = SynchronousFuture(await clients ?? await previous.clients);
       next.partners = SynchronousFuture(await partners ?? await previous.partners);
@@ -67,6 +69,9 @@ class OverviewData {
   final PartnersApi? partnersApi;
   final CatalogApi? catalogApi;
 
+  /// Every dispute and the open support requests; the counts below are read from them.
+  late final Future<List<Dispute>?> disputeList;
+  late final Future<List<SupportRequest>?> supportList;
   late final Future<int?> disputes;
   late final Future<int?> support;
   late final Future<List<ControlOrder>?> orders;
@@ -74,13 +79,9 @@ class OverviewData {
   late final Future<String?> partners;
   late final Future<DashboardSummary?> summary;
 
-  Future<int?> _openDisputesCount() async {
-    try {
-      final all = await disputesApi.list();
-      return all.where((d) => d.isOpen).length;
-    } catch (_) {
-      return null;
-    }
+  void _countQueues() {
+    disputes = disputeList.then((all) => all?.where((d) => d.isOpen).length);
+    support = supportList.then((all) => all?.length);
   }
 
   Future<DashboardSummary?> _loadSummary() async {
@@ -132,9 +133,7 @@ class OverviewData {
     }
   }
 
-  Future<List<ControlOrder>?> _fetch(
-    Future<List<ControlOrder>> Function()? fetch,
-  ) async {
+  Future<List<T>?> _fetch<T>(Future<List<T>> Function()? fetch) async {
     if (fetch == null) return null;
     try {
       return await fetch();

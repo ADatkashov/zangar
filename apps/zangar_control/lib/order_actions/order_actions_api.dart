@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
+import 'order_chat_api.dart';
 import '../net/control_timeouts.dart';
 
 /// Operator actions on an order (slots 044, 045, 046; ADR-018) over `/api/v1/control/booking-requests/{id}`.
@@ -81,7 +82,7 @@ CommunicationFeed parseCommunicationFeed(Map<String, dynamic> j) => (
   truncated: j['truncated'] as bool? ?? false,
 );
 
-class HttpOrderActionsApi implements OrderActionsApi {
+class HttpOrderActionsApi implements OrderActionsApi, OrderChatReviewApi {
   HttpOrderActionsApi({
     required this.baseUrl,
     required this.send,
@@ -146,6 +147,19 @@ class HttpOrderActionsApi implements OrderActionsApi {
       body: {'slot': CityTime.toWire(slot), 'reason': reason.trim()},
     ),
   );
+
+  @override
+  Future<OrderChatPage> chat(String orderId, {int? before}) async {
+    final uri = Uri.parse(
+      '$baseUrl/api/v1/control/orders/${Uri.encodeComponent(orderId)}/chat',
+    ).replace(queryParameters: before == null ? null : {'before': '$before'});
+    final json = await controlJson(
+      send,
+      timeout,
+      () => http.Request('GET', uri)..headers['Accept'] = 'application/json',
+    );
+    return parseOrderChat(json! as Map<String, dynamic>);
+  }
 
   @override
   Future<CommunicationFeed> communications(String orderId) async =>

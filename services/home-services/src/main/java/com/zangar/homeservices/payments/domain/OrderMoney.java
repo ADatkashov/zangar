@@ -4,7 +4,13 @@ import java.util.UUID;
 
 /** The server-side money facts of one order. Clients never supply an amount. */
 public record OrderMoney(UUID orderId, String orderNumber, String consumer, UUID partnerId, String partnerName, UUID specialistId,
-                  String status, boolean confirmed, Integer amount, boolean paid) {
+                  String status, boolean confirmed, Integer amount, boolean paid, int discount, String promoCode,
+                  boolean promoCodes) {
+
+    /** The agreed order value before the discount; {@code amount} is what the customer pays. */
+    public Integer gross() {
+        return amount == null ? null : amount + discount;
+    }
 
     /** {@code null} when the order can be paid now. */
     public String blockedReason() {

@@ -22,7 +22,7 @@ public final class ControlOrderDtos {
      * ignored so every tab keeps its number. "Today" is the Asia/Almaty calendar day.
      */
     public record OrderSummary(long all, long created, long assigned, long inWork, long completed, long cancelled, long problems,
-                        long completedToday, long cancelledToday) {}
+                        long completedToday, long cancelledToday, long scheduled) {}
 
     /** What the list does not spread: the customer's note and the specialist's review aggregate (audited read). */
     public record OrderDetails(UUID id, String note, String clientName, String clientSubject, UUID specialistId,

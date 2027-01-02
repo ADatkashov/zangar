@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../v31_layout.dart';
+
 import 'home_icons.dart';
 import 'home_tokens.dart';
 
@@ -37,7 +39,7 @@ class ZSectionHeader extends StatelessWidget {
               onTap: onAction,
               borderRadius: BorderRadius.circular(u(12)),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
+                constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: u(6), vertical: u(10)),
                   child: Row(
@@ -89,12 +91,14 @@ class ZCategoryTile extends StatelessWidget {
               children: [
                 ZCategoryIcon(iconKey: iconKey, size: u(82)),
                 SizedBox(height: u(6)),
-                Text(
-                  main,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: zHomeText(size: u(24), weight: FontWeight.w800, color: c.ink, height: 1.12),
+                ZV31WholeWords(
+                  child: Text(
+                    main,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: zHomeText(size: u(24), weight: FontWeight.w800, color: c.ink, height: 1.12),
+                  ),
                 ),
                 if (note != null)
                   FittedBox(

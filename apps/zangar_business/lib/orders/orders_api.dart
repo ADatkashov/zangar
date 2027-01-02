@@ -6,16 +6,18 @@ import 'package:zangar_design/zangar_design.dart' show CityTime, Feed;
 import '../config.dart';
 import 'models.dart';
 
+part 'orders_disputes.dart';
+part 'orders_time_off.dart';
+
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
 typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
 
 /// The partner's decline choice (B3): a reason code from the server taxonomy plus an optional comment.
-typedef DeclineChoice = ({String reason, String? comment});
 
 abstract class OrdersApi {
   Future<List<Order>> list();
   Future<List<Specialist>> specialists();
-  Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment});
+  Future<Order> act(String id, OrderAction action, {String? declineReason});
 
   /// Aggregates of one own specialist (completed/live orders, published reviews); 404 for another tenant's.
   Future<SpecialistStats> specialistStats(String specialistId);
@@ -105,8 +107,11 @@ abstract class OrdersApi {
   Future<CallSession> requestCall(String orderId);
 }
 
+/// The parts of the contract kept in their own files.
+abstract class _HttpParts with _HttpDisputes, _HttpTimeOff {}
+
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
-class HttpOrdersApi implements OrdersApi {
+class HttpOrdersApi extends _HttpParts implements OrdersApi {
   Future<Map<String,dynamic>> report(String from,String to) async {
     final path = Uri(path: '/api/v1/partner/finance/report', queryParameters: {'from':from,'to':to});
     return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;
@@ -118,6 +123,7 @@ class HttpOrdersApi implements OrdersApi {
   final AuthorizedSend send;
   final Duration timeout; // Render Free may need about a minute to wake up
 
+  @override
   Future<Object?> _json(http.BaseRequest Function() build, {Set<int> ok = const {200}}) async {
     final res = await send(build).timeout(timeout);
     if (ok.contains(res.statusCode)) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
@@ -135,6 +141,7 @@ class HttpOrdersApi implements OrdersApi {
     throw OrdersApiException(res.statusCode, code, cid);
   }
 
+  @override
   http.Request _req(String method, String path) => http.Request(method, Uri.parse('$baseUrl$path'))..headers['Accept'] = 'application/json';
 
   @override
@@ -255,14 +262,11 @@ class HttpOrdersApi implements OrdersApi {
         ..body = jsonEncode({'days': [for (final d in days) {'weekday': d.weekday, 'start': d.start, 'end': d.end}]})));
 
   @override
-  Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment}) async {
+  Future<Order> act(String id, OrderAction action, {String? declineReason}) async {
     final req = _req('POST', '/api/v1/partner/booking-requests/$id/${action.name}');
-    if (action == OrderAction.decline && (declineReason != null || declineComment != null)) {
-      final payload = <String, String>{};
-      if (declineReason != null) payload['reason'] = declineReason;
-      if (declineComment != null) payload['comment'] = declineComment;
+    if (action == OrderAction.decline && declineReason != null) {
       req.headers['Content-Type'] = 'application/json';
-      req.body = jsonEncode(payload);
+      req.body = jsonEncode({'reason': declineReason});
     }
     final body = await _json(() => req);
     return _order(body as Map<String, dynamic>);
@@ -281,22 +285,13 @@ class HttpOrdersApi implements OrdersApi {
     OrderReview? review;
     try {
       final j = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/review')) as Map<String, dynamic>;
-      review = OrderReview(rating: (j['rating'] as num).toInt(), comment: (j['comment'] as String?) ?? '', createdAt: _wall(j['createdAt'] as String));
+      review = OrderReview(id: (j['id'] as String?) ?? '', rating: (j['rating'] as num).toInt(), comment: (j['comment'] as String?) ?? '', createdAt: _wall(j['createdAt'] as String));
     } on OrdersApiException catch (e) {
       if (!(e.status == 404 && e.code == 'review_not_found')) rethrow; // no review yet is a normal state
     }
     final body = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/disputes'));
     return OrderFeedback(review: review, disputes: [
-      for (final j in body as List<dynamic>)
-        OrderDispute(
-          id: (j as Map<String, dynamic>)['id'] as String? ?? '',
-          reason: j['reason'] as String? ?? 'other',
-          description: (j['description'] as String?) ?? '',
-          status: _disputeStatus(j['status'] as String?),
-          resolution: j['resolution'] as String?,
-          createdAt: _wall(j['createdAt'] as String),
-          resolvedAt: j['resolvedAt'] == null ? null : _wall(j['resolvedAt'] as String),
-        ),
+      for (final j in body as List<dynamic>) _dispute(j as Map<String, dynamic>),
     ]);
   }
 
@@ -314,13 +309,6 @@ class HttpOrdersApi implements OrdersApi {
         ),
     ];
   }
-
-  static DisputeStatus _disputeStatus(String? s) => switch (s) {
-        'resolved' => DisputeStatus.resolved,
-        'rejected' => DisputeStatus.rejected,
-        'cancelled' => DisputeStatus.cancelled,
-        _ => DisputeStatus.open,
-      };
 
   @override
   Future<List<PartnerDisputeItem>> partnerDisputes({String? status}) async {
@@ -420,7 +408,7 @@ class HttpOrdersApi implements OrdersApi {
     return TeamStats(
       activeEmployees: (j['activeEmployees'] as num).toInt(),
       completedOrders: (j['completedOrders'] as num).toInt(),
-      revenueTenge: (j['revenueTenge'] as num).toInt(),
+      revenueTenge: (j['revenueTenge'] as num?)?.toInt(),
       ratingAvg: (j['ratingAvg'] as num?)?.toDouble(),
       dailyCompleted: [for (final v in (j['dailyCompleted'] as List)) (v as num).toInt()],
       employees: [

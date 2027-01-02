@@ -1,23 +1,28 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_workspaces/zangar_workspaces.dart';
 
-import '../config.dart';
+import '../access/partner_access.dart';
 import '../orders/models.dart';
-import '../ui/biz_chrome.dart';
-import '../ui/biz_colors.dart';
-import '../ui/strings.dart';
-import 'app_settings.dart';
-import 'company_profile.dart';
-import 'ref_card.dart';
-import 'schedule_format.dart';
-import 'security_screen.dart';
 import '../realtime/live_reload.dart';
-import '../ui/support_dialog.dart';
-import 'package:flutter/foundation.dart' show SynchronousFuture;
+import '../services/services_api.dart';
+import '../ui/orders_scope.dart';
+import '../ui/price_format.dart';
+import '../ui/strings.dart';
+import '../ui/team_stats_screen.dart';
+import '../ui/v31_company_kit.dart';
+import '../ui/v31_work_theme.dart';
+import 'app_settings.dart';
+import 'app_settings_screen.dart';
 import 'company_load_error.dart';
+import 'company_profile.dart';
+import 'company_screen.dart';
+import 'hub_figures.dart';
+import 'hub_reviews_row.dart';
+import 'workspace_switch_button.dart';
 
-/// Company profile hub (reference 64), theme, language, help and sign-out.
+/// V3.1 «Бизнес» (BZ-V3-110): the company, its money at a glance and the way to everything about it.
 /// Shows no tokens and no personal data.
 ///
 /// The hub is fed by the partner profile (falling back to the onboarding application);
@@ -29,14 +34,23 @@ class ProfileScreen extends StatefulWidget {
     required this.onSignOut,
     this.companyLoader,
     this.scheduleLoader,
+    this.onOpenServices,
     this.onOpenReviews,
     this.onOpenDisputes,
     this.onOpenNotifications,
     this.onOpenPayments,
+    this.onOpenMarketing,
     this.onEditCompany,
+    this.services,
   });
   final AppSettings settings;
   final VoidCallback onSignOut;
+
+  /// Counts the active services under the row; null shows no count.
+  final ServicesApi? services;
+
+  /// Opens services and prices; null hides the row.
+  final VoidCallback? onOpenServices;
 
   /// Opens the customer-reviews screen; null hides the entry row (widget-test hosts without an orders API).
   final VoidCallback? onOpenReviews;
@@ -44,21 +58,24 @@ class ProfileScreen extends StatefulWidget {
   /// Opens the partner disputes list; null hides the entry row.
   final VoidCallback? onOpenDisputes;
 
-  /// Opens the notifications feed; null hides the entry row.
+  /// Opens the notifications feed; null hides the bell.
   final VoidCallback? onOpenNotifications;
 
   /// Opens payments and finance (OWNER/MANAGER); null hides the row.
   final VoidCallback? onOpenPayments;
 
+  /// Opens the company's marketing; null hides the row (the role sees neither figures nor codes).
+  final VoidCallback? onOpenMarketing;
+
   /// Opens the company edit form for the loaded profile; null keeps the honest
   /// "editing unavailable" note (hosts without an onboarding/partner API).
   final Future<bool> Function(CompanyProfile profile)? onEditCompany;
 
-  /// Loads the read-only company profile for a language. Null hides the hub
+  /// Loads the read-only company profile for a language. Null hides the company rows
   /// (hosts that have no onboarding API, e.g. older widget tests).
   final Future<CompanyProfile> Function(String lang)? companyLoader;
 
-  /// The partner's weekly working schedule for the «График работы» row; null hides the row.
+  /// The partner's weekly working schedule for the company screen; null hides the row.
   final Future<List<WorkDay>> Function()? scheduleLoader;
 
   @override
@@ -68,24 +85,54 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileScreen> {
   Future<CompanyProfile>? _future;
   String? _futureLang;
-  CompanyProfile? _loadedProfile;
-  Future<List<WorkDay>>? _scheduleFuture;
+  HubFigures _figures = const HubFigures();
+  bool _covered = false;
+  bool _requested = false;
+  int _revision = 0;
+  int _reviewsRevision = 0;
 
   @override
-  Set<String> get liveTopics => const {RealtimeTopics.application, RealtimeTopics.membership, RealtimeTopics.availability};
+  Set<String> get liveTopics => const {
+    RealtimeTopics.application,
+    RealtimeTopics.membership,
+    RealtimeTopics.availability,
+    RealtimeTopics.payment,
+    RealtimeTopics.order,
+    RealtimeTopics.chat,
+  };
 
   /// The hub is replaced only by a successful answer, without the loading skeleton.
   @override
   Future<void> liveReload() async {
+    final figures = _loadFigures();
     final lang = _futureLang;
-    if (lang == null || widget.companyLoader == null) return;
-    final profile = await widget.companyLoader!(lang);
-    final week = await widget.scheduleLoader?.call();
-    if (!mounted || lang != _futureLang) return;
-    setState(() {
-      _future = SynchronousFuture(profile);
-      if (week != null) _scheduleFuture = SynchronousFuture(week);
-    });
+    if (lang != null && widget.companyLoader != null) {
+      final profile = await widget.companyLoader!(lang);
+      if (!mounted || lang != _futureLang) return;
+      setState(() {
+        _future = SynchronousFuture(profile);
+      });
+    }
+    await figures;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The figures are read again when a screen opened from the hub closes.
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!_requested || (current && _covered)) _loadFigures();
+    if (current && _covered) _reviewsRevision++;
+    _requested = true;
+    _covered = !current;
+  }
+
+  Future<void> _loadFigures() async {
+    final api = OrdersScope.maybeOf(context);
+    if (api == null) return;
+    final revision = ++_revision;
+    final figures = await HubFigures.load(api, payments: PartnerAccessScope.of(context).canHandlePayments && widget.onOpenPayments != null, now: DateTime.now(), services: widget.services);
+    if (mounted && revision == _revision) setState(() => _figures = figures);
   }
 
   Future<CompanyProfile> _loadFor(String lang) {
@@ -96,481 +143,163 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
     return _future!;
   }
 
-  Future<List<WorkDay>> _schedule() => _scheduleFuture ??= widget.scheduleLoader!();
-
   void _retry() => setState(() {
     _future = null;
     _futureLang = null;
-    _loadedProfile = null;
-    _scheduleFuture = null;
   });
 
-  Future<void> _editCompany() async {
-    final profile = _loadedProfile;
-    if (profile == null || widget.onEditCompany == null) return;
-    final changed = await widget.onEditCompany!(profile);
-    if (changed && mounted) _retry();
-  }
+  void _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  void _openCompany() => _push(CompanyScreen(
+    loader: widget.companyLoader!,
+    scheduleLoader: widget.scheduleLoader,
+    onEdit: widget.onEditCompany == null
+        ? null
+        : (profile) async {
+            final changed = await widget.onEditCompany!(profile);
+            if (changed && mounted) _retry();
+            return changed;
+          },
+  ));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
     return Scaffold(
-      body: Column(
-        children: [
-          _header(s),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: widget.settings,
-              builder: (context, _) => ListView(
+      body: Column(children: [
+        _header(context, s),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                _retry();
+                _reviewsRevision++;
+                await _loadFigures();
+              },
+              child: ListView(
                 key: const Key('profile'),
-                padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(v31Gutter, 0, v31Gutter, 24),
                 children: [
-                  if (widget.companyLoader != null) ...[
-                    _companyHub(s),
-                    const SizedBox(height: ZSpace.lg),
-                  ],
-                  _groupCard(s),
-                  const SizedBox(height: ZSpace.lg),
-                  Text(s['theme'], style: t.titleMedium),
-                  const SizedBox(height: ZSpace.sm),
-                  SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text(s['themeSystem'], key: const Key('theme-system')),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text(s['themeLight'], key: const Key('theme-light')),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text(s['themeDark'], key: const Key('theme-dark')),
-                      ),
-                    ],
-                    selected: {widget.settings.themeMode},
-                    onSelectionChanged: (v) => widget.settings.setTheme(v.first),
-                  ),
-                  const SizedBox(height: ZSpace.lg),
-                  Text(s['language'], style: t.titleMedium),
-                  const SizedBox(height: ZSpace.sm),
-                  SegmentedButton<String>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: 'kk',
-                        label: Text('Қазақша', key: Key('set-lang-kk')),
-                      ),
-                      ButtonSegment(
-                        value: 'ru',
-                        label: Text('Русский', key: Key('set-lang-ru')),
-                      ),
-                      ButtonSegment(
-                        value: 'en',
-                        label: Text('English', key: Key('set-lang-en')),
-                      ),
-                    ],
-                    selected: {s.lang},
-                    onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
-                  ),
-                  const SizedBox(height: ZSpace.lg),
-                  const NavigatorCard(accent: BizColors.brand),
-                  const SizedBox(height: ZSpace.lg),
-                  FilledButton(
-                    key: const Key('sign-out'),
-                    onPressed: widget.onSignOut,
-                    child: Text(s['signOut']),
-                  ),
-                  const SizedBox(height: ZSpace.lg),
-                  if (AppConfig.environmentLabel.isNotEmpty)
-                    Text(
-                      '${s['environment']}: ${AppConfig.environmentLabel}',
-                      style: t.bodySmall,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Violet reference header: shared brand lockup, centered title, overflow menu (edit).
-  Widget _header(Strings s) {
-    final canEdit = widget.onEditCompany != null && _loadedProfile != null;
-    return BizHeader(
-      title: s['companyTitle'],
-      trailing: [
-        PopupMenuButton<String>(
-          key: const Key('company-menu'),
-          tooltip: s['companyEdit'],
-          icon: const Icon(Icons.more_horiz, color: Colors.white),
-          enabled: canEdit,
-          onSelected: (_) => _editCompany(),
-          itemBuilder: (context) => [PopupMenuItem(value: 'edit', child: Text(s['companyEdit']))],
-        ),
-      ],
-    );
-  }
-
-  Widget _companyHub(Strings s) {
-    return FutureBuilder<CompanyProfile>(
-      future: _loadFor(s.lang),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          _loadedProfile = snapshot.data;
-          return _companyCard(s, snapshot.data!);
-        }
-        if (snapshot.hasError) return CompanyLoadError(onRetry: _retry);
-        return const ZSkeleton(key: Key('company-loading'), height: 180);
-      },
-    );
-  }
-
-  Widget _companyCard(Strings s, CompanyProfile profile) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final title = profile.tradeName ?? profile.legalName ?? s['account'];
-    final canEdit = widget.onEditCompany != null;
-    final hasStatus = profile.status.isNotEmpty;
-
-    Widget section(String heading, List<(IconData, String, String?)> rows) {
-      final visible = [for (final r in rows) if (r.$3 != null) r];
-      if (visible.isEmpty) return const SizedBox.shrink();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: ZSpace.md),
-          RefCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.xs),
-                  child: Text(heading, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                ),
-                for (var i = 0; i < visible.length; i++) ...[
-                  if (i > 0) Divider(height: 1, indent: ZSpace.md, endIndent: ZSpace.md, color: z.outline.withValues(alpha: 0.6)),
-                  InkWell(
-                    onTap: canEdit ? _editCompany : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
-                      child: Row(
-                        children: [
-                          Icon(visible[i].$1, color: BizColors.brand, size: 26),
-                          const SizedBox(width: ZSpace.md),
-                          Flexible(
-                            flex: 0,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 170),
-                              child: Text(visible[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge),
-                            ),
-                          ),
-                          const SizedBox(width: ZSpace.sm),
-                          Expanded(
-                            child: Text(
-                              visible[i].$3!,
-                              key: Key('company-row-${visible[i].$2}'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.end,
-                              style: t.bodyLarge,
-                            ),
-                          ),
-                          if (canEdit) ...[
-                            const SizedBox(width: ZSpace.xs),
-                            const Icon(Icons.chevron_right, color: BizColors.brand, size: 24),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: ZSpace.xs),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      key: const Key('company-hub'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RefCard(
-          padding: EdgeInsets.zero,
-          child: InkWell(
-            key: const Key('company-edit'),
-            onTap: canEdit ? _editCompany : null,
-            borderRadius: BorderRadius.circular(20),
-            child: Padding(
-              padding: const EdgeInsets.all(ZSpace.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Icon(Icons.apartment_rounded, color: BizColors.brand, size: 48),
-                  ),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          key: const Key('company-trade-name'),
-                          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        if (profile.legalName != null && profile.legalName != profile.tradeName)
-                          Text(
-                            profile.legalName!,
-                            key: const Key('company-legal-name'),
-                            style: t.bodyMedium?.copyWith(color: z.muted),
-                          ),
-                        if (hasStatus) ...[
-                          const SizedBox(height: ZSpace.xs),
-                          _statusPill(s, profile.status),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (canEdit) Icon(Icons.chevron_right, color: z.muted),
+                  const WorkspaceSegments(padding: EdgeInsets.only(bottom: 16)),
+                  if (widget.companyLoader != null) _company(context, s),
+                  ..._stats(context, s),
+                  ..._rows(context, s),
+                  const WorkspaceSwitchButton(),
                 ],
               ),
             ),
           ),
         ),
-        if (profile.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: ZSpace.md),
-            child: RefCard(
-              child: Text(
-                s['companyEmpty'],
-                key: const Key('company-empty'),
-                style: t.bodyMedium?.copyWith(color: z.muted),
-              ),
-            ),
-          )
-        else ...[
-          section(s['companyInfoTitle'], [
-            (Icons.calendar_month_outlined, s['companySector'], profile.sector),
-            (Icons.grid_view_outlined, s['companyDescription'], profile.description),
-            (Icons.location_on_outlined, s['companyCity'], profile.city),
-          ]),
-          section(s['companyContactsTitle'], [
-            (Icons.phone_outlined, s['companyPhone'], profile.phone),
-            (Icons.chat_outlined, s['companyWhatsapp'], profile.whatsapp),
-          ]),
-          section(s['companyAddressTitle'], [
-            (Icons.place_outlined, s['address'], profile.address),
-          ]),
-          if (widget.scheduleLoader != null) _scheduleSection(s, canEdit),
-        ],
-        if (!canEdit)
-          Padding(
-            padding: const EdgeInsets.only(top: ZSpace.sm),
-            child: Text(
-              s['companyEditBlocked'],
-              key: const Key('company-edit-blocked'),
-              style: t.bodySmall?.copyWith(color: z.muted),
-            ),
-          ),
-      ],
+      ]),
     );
   }
 
-  Widget _statusPill(Strings s, String status) {
-    final active = status == 'ACTIVE';
-    return Container(
-      key: const Key('company-status'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: active ? BizColors.successSurface : ZangarColors.of(context).skeleton,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            active ? Icons.check_circle : Icons.info_outline,
-            size: 13,
-            color: active ? BizColors.success : ZangarColors.of(context).muted,
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              active ? s['companyStatusActive'] : status,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: active ? BizColors.success : ZangarColors.of(context).muted,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+  Widget _header(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(v31Gutter, 12, 8, 12),
+        child: Row(children: [
+          Expanded(child: Semantics(header: true, child: Text(s['hubTitle'], style: ZV31Text.headline.copyWith(color: z.ink)))),
+          Semantics(
+            // The identifier is a test hook for the DEV capture: a tooltip is not readable there.
+            identifier: 'open-app-settings',
+            child: IconButton(
+              key: const Key('open-app-settings'),
+              tooltip: s['settingsTitle'],
+              onPressed: () => _push(AppSettingsScreen(settings: widget.settings, onSignOut: widget.onSignOut)),
+              icon: Icon(Icons.wb_sunny_outlined, color: z.ink),
             ),
           ),
-        ],
+          if (widget.onOpenNotifications != null)
+            ZV31IconButton(
+              key: const Key('open-notifications'),
+              glyph: ZV31Glyph.bell,
+              label: s['notificationsTitle'],
+              badge: _figures.unread,
+              onPressed: widget.onOpenNotifications,
+            ),
+        ]),
       ),
     );
   }
 
-  /// «График работы» row from the partner schedule; failures hide the row (the address
-  /// section above still renders).
-  Widget _scheduleSection(Strings s, bool canEdit) {
-    final t = Theme.of(context).textTheme;
-    return FutureBuilder<List<WorkDay>>(
-      future: _schedule(),
-      builder: (context, snapshot) {
-        final days = snapshot.data;
-        if (days == null || days.isEmpty) return const SizedBox.shrink();
-        final value = formatSchedule(s, days);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: ZSpace.md),
-            RefCard(
-              padding: EdgeInsets.zero,
-              child: InkWell(
-                onTap: canEdit ? _editCompany : null,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_month_outlined, color: BizColors.brand, size: 26),
-                      const SizedBox(width: ZSpace.sm),
-                      Flexible(
-                        flex: 0,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 150),
-                          child: Text(s['scheduleTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge),
-                        ),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(
-                        child: Text(
-                          value,
-                          key: const Key('company-row-schedule'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: t.bodyLarge,
-                        ),
-                      ),
-                      if (canEdit) ...[
-                        const SizedBox(width: ZSpace.xs),
-                        const Icon(Icons.chevron_right, color: BizColors.brand, size: 24),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+  Widget _company(BuildContext context, Strings s) => FutureBuilder<CompanyProfile>(
+    future: _loadFor(s.lang),
+    builder: (context, snapshot) {
+      final profile = snapshot.data;
+      if (profile != null) {
+        final title = profile.tradeName ?? profile.legalName ?? s['account'];
+        final subtitle = [
+          ?profile.city,
+          if (profile.status == 'ACTIVE') s['hubCompanyChecked'] else if (profile.status.isNotEmpty) profile.status,
+        ].join(' · ');
+        return ZV31ListRow(
+          key: const Key('company-hub'),
+          title: title,
+          subtitle: subtitle.isEmpty ? null : subtitle,
+          leading: V31Avatar(title),
+          onTap: _openCompany,
         );
-      },
-    );
+      }
+      if (snapshot.hasError) return CompanyLoadError(onRetry: _retry);
+      return const ZSkeleton(key: Key('company-loading'), height: 66);
+    },
+  );
+
+  List<Widget> _stats(BuildContext context, Strings s) {
+    final awaiting = _figures.awaiting;
+    final received = _figures.received;
+    if (awaiting == null || received == null) return const [];
+    return [
+      const SizedBox(height: 12),
+      V31StatPair(
+        V31Stat(
+          key: const Key('hub-awaiting'),
+          label: s['hubAwaiting'],
+          value: '$awaiting',
+          hint: pluralWord(s, 'hubPayments', awaiting),
+          valueColor: awaiting > 0 ? ZV31.of(context).warningFg : null,
+          onTap: widget.onOpenPayments,
+        ),
+        V31Stat(
+          key: const Key('hub-received'),
+          label: s['hubPaid'],
+          value: formatPrice(received),
+          hint: s['hubForMonth'].replaceAll('{m}', s['hubMonths'].split(',')[DateTime.now().month - 1]),
+          onTap: widget.onOpenPayments,
+        ),
+      ),
+      const SizedBox(height: 4),
+    ];
   }
 
-  /// Account / notifications / reviews / disputes / support rows in one reference card.
-  Widget _groupCard(Strings s) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+  List<Widget> _rows(BuildContext context, Strings s) {
+    final api = OrdersScope.maybeOf(context);
+    final open = _figures.openDisputes ?? 0;
     final rows = <Widget>[];
-    void addRow(Widget row) {
-      if (rows.isNotEmpty) rows.add(Divider(height: 1, indent: 56, color: z.outline.withValues(alpha: 0.6)));
-      rows.add(row);
+    void add(String key, IconData icon, String title, VoidCallback? onTap, [String? subtitle]) {
+      if (onTap == null) return;
+      rows.add(ZV31ListRow(key: Key(key), title: title, subtitle: subtitle, leading: V31Tile(icon), onTap: onTap));
     }
 
-    Widget row({
-      required Key key,
-      required IconData icon,
-      required String title,
-      String? subtitle,
-      VoidCallback? onTap,
-      Key? titleKey,
-    }) =>
-        InkWell(
-          key: key,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-            child: Row(
-              children: [
-                Icon(icon, color: BizColors.brand, size: 22),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, key: titleKey, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                      if (subtitle != null) Text(subtitle, style: t.bodySmall?.copyWith(color: z.muted)),
-                    ],
-                  ),
-                ),
-                if (onTap != null) Icon(Icons.chevron_right, color: z.muted, size: 18),
-              ],
-            ),
-          ),
-        );
-
-    addRow(row(
-      key: const Key('account-row'),
-      icon: Icons.person_outline,
-      title: s['account'],
-      subtitle: s['signedInBody'],
-      titleKey: const Key('account'),
-    ));
-    if (widget.onOpenNotifications != null) {
-      addRow(row(
-        key: const Key('open-notifications'),
-        icon: Icons.notifications_outlined,
-        title: s['notificationsTitle'],
-        subtitle: s['notificationsRowSub'],
-        onTap: widget.onOpenNotifications,
-      ));
-    }
-    if (PushSettingsScreen.available()) {
-      addRow(row(
-        key: const Key('open-notification-settings'),
-        icon: Icons.tune,
-        title: pushSettingsTitle(s.lang),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
-      ));
-    }
-    for (final (key, icon, title, onTap) in [
-      ('open-payments', Icons.payments_outlined, 'payHubTitle', widget.onOpenPayments),
-      ('open-reviews', Icons.star_outline, 'reviewsTitle', widget.onOpenReviews),
-      ('open-disputes', Icons.gavel_outlined, 'disputesTitle', widget.onOpenDisputes),
-      ('open-security', Icons.shield_outlined, 'securityTitle', securityOpener(context)),
-    ]) {
-      if (onTap != null) addRow(row(key: Key(key), icon: icon, title: s[title], onTap: onTap));
-    }
-    addRow(row(
-      key: const Key('open-support'),
-      icon: Icons.support_agent_outlined,
-      title: s['supportTitle'],
-      subtitle: s['supportRowSub'],
-      onTap: () => showSupportDialog(context),
-    ));
-
-    return RefCard(
-      padding: EdgeInsets.zero,
-      child: Column(children: rows),
-    );
+    add('open-payments', Icons.account_balance_wallet_outlined, s['payHubTitle'], widget.onOpenPayments);
+    add('hub-team-stats', Icons.bar_chart, s['hubTeamAnalytics'], api == null ? null : () => _push(TeamStatsScreen(api: api)));
+    final active = _figures.activeServices;
+    add('open-services', Icons.build_outlined, s['svcTitle'], widget.onOpenServices,
+        active == null ? null : '$active ${pluralWord(s, 'hubActive', active)}');
+    final openReviews = widget.onOpenReviews;
+    if (openReviews != null) rows.add(HubReviewsRow(key: const Key('hub-reviews'), api: api, revision: _reviewsRevision, onTap: openReviews));
+    add('open-disputes', Icons.verified_user_outlined, s['disputesTitle'], widget.onOpenDisputes,
+        open > 0 ? '$open ${pluralWord(s, 'hubOpen', open)}' : null);
+    add('open-company', Icons.apartment_outlined, s['companyTitle'], widget.companyLoader == null ? null : _openCompany);
+    add('open-marketing', Icons.campaign_outlined, s['mktTitle'], widget.onOpenMarketing);
+    return [for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(), row]];
   }
 }

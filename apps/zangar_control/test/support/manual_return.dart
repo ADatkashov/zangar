@@ -1,6 +1,6 @@
 part of '../ops_screens_test.dart';
 
-PaymentReturn manualReturn({String id = 'r1', String state = 'sent', String? disputeId}) => (
+PaymentReturn manualReturn({String id = 'r1', String state = 'sent', String? disputeId, String? requestedByName}) => (
   id: id,
   intentId: 'p1',
   orderId: 'o1',
@@ -16,4 +16,7 @@ PaymentReturn manualReturn({String id = 'r1', String state = 'sent', String? dis
   closedByRole: null,
   closeNote: null,
   disputeId: disputeId,
+  partnerName: 'Чисто Дом',
+  serviceTitle: 'Уборка',
+  requestedByName: requestedByName,
 );

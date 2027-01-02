@@ -10,6 +10,8 @@ import 'navigation_test.dart' show systemBack;
 import 'orders_fakes.dart';
 import 'orders_test.dart' show tapKey;
 import 'support.dart' show nativeSignIn;
+import 'support/shell_steps.dart';
+import 'support/stars.dart';
 
 /// Navigation completion criteria of the Client app (docs/production/client/NAVIGATION_MAP.md): per-tab state, Back from
 /// nested screens, the unsaved-changes warning, post-auth resume and "no duplicate screens".
@@ -38,7 +40,7 @@ void main() {
       await signedIn(t, b, openServices: false, orders: orders, size: const Size(400, 800));
 
       // Catalog: choose a category, type a query, scroll the (long) result list.
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.tap(find.byKey(const Key('catalog-filter-k1')));
       await pause(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Услуга');
@@ -54,7 +56,7 @@ void main() {
       await _tabTo(t, 'tab-requests');
       await tapKey(t, 'orders-tab-completed');
       final ordersList = find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical).last;
-      t.state<ScrollableState>(find.descendant(of: ordersList, matching: find.byType(Scrollable)).first).position.jumpTo(250);
+      t.state<ScrollableState>(find.descendant(of: ordersList, matching: find.byType(Scrollable)).first).position.jumpTo(400);
       await t.pump();
       final ordersOffset = _offset(t, ordersList);
       expect(ordersOffset, greaterThan(100));
@@ -62,7 +64,7 @@ void main() {
       // Round trip through Profile and Home.
       await _tabTo(t, 'tab-profile');
       await _tabTo(t, 'tab-home');
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       expect((t.widget(find.byKey(const Key('catalog-search'))) as TextField).controller!.text, 'Услуга');
       expect(_offset(t, catalog), catalogOffset);
       expect(find.textContaining('Услуга ').evaluate().length, shownBefore);
@@ -75,14 +77,16 @@ void main() {
       expect(orders.lastTab, OrdersTab.completed);
     });
 
-    testWidgets('Back from the catalog returns to the tab it came from and the catalog keeps its query', (t) async {
+    testWidgets('Back from the catalog returns to the hub, then Home, and the catalog keeps its query', (t) async {
       await signedIn(t, FakeBackend(services: [for (var i = 0; i < 4; i++) _svc(i)]), openServices: false);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Услуга 2');
       await pause(t);
       expect(await systemBack(t), isFalse);
+      expect(find.byKey(const Key('services-hub')), findsOneWidget);
+      expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('super-home')), findsOneWidget);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       expect((t.widget(find.byKey(const Key('catalog-search'))) as TextField).controller!.text, 'Услуга 2');
     });
   });
@@ -91,7 +95,7 @@ void main() {
     testWidgets('catalog -> service details -> checkout -> address: Back x3 returns to the catalog with filter and query intact', (t) async {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.tap(find.byKey(const Key('catalog-filter-k1')));
       await pause(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Электр');
@@ -102,27 +106,31 @@ void main() {
       expect(find.byKey(const Key('checkout-details')), findsOneWidget);
       await tapKey(t, 'checkout-time');
       await tapKey(t, 'slot-14:00');
+      await tapKey(t, 'checkout-description-row');
       await t.enterText(find.byKey(const Key('checkout-description')).first, 'Не работает розетка');
       await tapKey(t, 'checkout-next');
+      await tapKey(t, 'checkout-address-row');
       expect(find.byKey(const Key('checkout-address')), findsOneWidget);
 
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('checkout-details')), findsOneWidget);
-      // The draft is kept by the shared checkout controller: nothing typed on the step is lost by going back.
-      expect(find.text('Не работает розетка'), findsOneWidget);
+      // The draft is kept by the shared checkout controller: nothing typed on a page is lost by going back.
+      expect(find.textContaining('Не работает розетка'), findsOneWidget);
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('service-details')), findsOneWidget);
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('catalog')), findsOneWidget);
       expect((t.widget(find.byKey(const Key('catalog-search'))) as TextField).controller!.text, 'Электр');
       expect(find.byKey(const Key('service-el')), findsOneWidget);
-      expect(await systemBack(t), isFalse); // catalog tab -> Home tab, still not an exit
+      expect(await systemBack(t), isFalse); // catalog -> the Services hub
+      expect(find.byKey(const Key('services-hub')), findsOneWidget);
+      expect(await systemBack(t), isFalse); // Services -> Home, still not an exit
       expect(find.byKey(const Key('super-home')), findsOneWidget);
     });
 
     testWidgets('catalog -> favourites: Back returns to the catalog with its query', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Электр');
       await pause(t);
       await tapKey(t, 'catalog-favorites-open');
@@ -171,7 +179,7 @@ void main() {
       expect(find.byKey(const Key('orders-title')), findsOneWidget);
 
       await tapKey(t, 'order-rate-c1');
-      await t.tap(find.byKey(const Key('star-4')));
+      await t.tap(star(4));
       await t.pump();
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('unsaved-dialog')), findsOneWidget);
@@ -231,13 +239,16 @@ void main() {
 
     testWidgets('checkout draft: deliberately NOT guarded - Back inside the flow keeps the draft and shows no dialog', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.tap(find.byKey(const Key('catalog-filter-k1')));
       await pause(t);
       await tapKey(t, 'service-el');
       await tapKey(t, 'order-button');
+      await tapKey(t, 'checkout-description-row');
       await t.enterText(find.byKey(const Key('checkout-description')).first, 'Черновик');
       await t.pump();
+      expect(await systemBack(t), isFalse);
+      expect(find.textContaining('Черновик'), findsOneWidget);
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('unsaved-dialog')), findsNothing);
       expect(find.byKey(const Key('service-details')), findsOneWidget);
@@ -247,7 +258,7 @@ void main() {
   group('4. post-auth return resumes the protected action', () {
     testWidgets('guest favourite: sign-in is asked, and after sign-in the same catalog (query kept) is shown', (t) async {
       final h = await bootGuest(t);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Электр');
       await pause(t);
       await tapKey(t, 'catalog-favorite-el');
@@ -265,16 +276,15 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('catalog-favorite-el')), matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
     });
 
-    testWidgets('guest orders tab: cancelling the sign-in returns to where the user was and nothing is resumed', (t) async {
+    testWidgets('guest orders tab: leaving the sign-in returns to the invitation and nothing is resumed', (t) async {
       final h = await bootGuest(t);
       await _tabTo(t, 'tab-requests');
-      await t.tap(find.byKey(const Key('auth-guard-login')));
+      await t.tap(find.byKey(const Key('guest-orders-login')));
       await pause(t);
       expect(await systemBack(t), isFalse);
       expect(h.controller.phase, isNot(SignInPhase.signedIn));
       expect(find.byKey(const Key('phone-field')), findsNothing);
-      expect(find.byKey(const Key('orders-title')), findsNothing);
-      expect(find.byKey(const Key('super-home')), findsOneWidget);
+      expect(find.byKey(const Key('guest-orders')), findsOneWidget);
     });
   });
 
@@ -282,7 +292,7 @@ void main() {
     testWidgets('a repeated tap on the same entry opens one screen: one Back returns to the origin', (t) async {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false, orders: FakeOrdersApi([completedOrder('c1')]));
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.tap(find.byKey(const Key('catalog-filter-k1')));
       await pause(t);
 
@@ -329,7 +339,7 @@ void main() {
       await step('order-button');
       await step('checkout-time');
       await step('slot-14:00');
-      await step('checkout-next');
+      await step('checkout-address-row');
       await step('checkout-address-field');
       await t.enterText(find.byKey(const Key('address-search')), 'ул. Абая 1');
       await t.pump(const Duration(milliseconds: 600));
@@ -340,7 +350,7 @@ void main() {
       await step('checkout-next'); // "Отслеживать заказ"
       expect(find.byKey(const Key('order-history')), findsOneWidget);
       expect(await systemBack(t), isFalse);
-      for (final k in ['checkout-details', 'checkout-address', 'checkout-confirm']) {
+      for (final k in ['checkout-details', 'checkout-address', 'checkout-description']) {
         expect(find.byKey(Key(k)), findsNothing, reason: '$k must not be re-entered by Back');
       }
     });

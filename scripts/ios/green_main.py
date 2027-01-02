@@ -47,6 +47,27 @@ def covering(runs, sha, pushed_at):
     return "failed"
 
 
+def diagnose(repo, workflow, sha, fetch=fetch_runs, jobs_of=None):
+    """Why --sha's run failed, for the log only; the verdict does not depend on it."""
+    runs = fetch(repo, workflow, sha)
+    if not runs:
+        return None
+    run = max(runs, key=lambda r: (r["run_number"], r["run_attempt"]))
+    if state([run]) != "failed":
+        return None
+    jobs = (jobs_of or fetch_jobs)(repo, run["id"])
+    broken = [j for j in jobs if j.get("conclusion") not in ("success", "skipped")]
+    if broken and all(not j.get("runner_id") and not j.get("steps") for j in broken):
+        return (f"{workflow} run {run['id']}: no runner was assigned, nothing was built (infrastructure). "
+                "iOS runner recovery re-runs it and then this gate.")
+    return f"{workflow} run {run['id']} failed: {', '.join(j['name'] for j in broken) or run['conclusion']}"
+
+
+def fetch_jobs(repo, run_id):
+    cmd = ["gh", "api", f"repos/{repo}/actions/runs/{run_id}/jobs?filter=latest&per_page=100"]
+    return json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)["jobs"]
+
+
 def superseded(runs, sha):
     ours = [r["run_number"] for r in runs if r["head_sha"] == sha]
     if not ours:
@@ -90,6 +111,14 @@ def main(argv=None):
     for name, value in states.items():
         print(f"{value:8} {name}")
     if not ok:
+        for name, value in states.items():
+            if value == "failed" and not name.startswith("latest "):
+                try:
+                    reason = diagnose(args.repo, name, args.sha)
+                except (subprocess.CalledProcessError, OSError, ValueError):
+                    reason = None
+                if reason:
+                    print(f"::notice::{reason}")
         print("::error::main is not green for this commit; nothing will be published")
         return 1
     publish = True

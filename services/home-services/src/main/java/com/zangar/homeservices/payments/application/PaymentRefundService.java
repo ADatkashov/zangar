@@ -8,7 +8,9 @@ import com.zangar.homeservices.payments.infrastructure.PaymentEventRepository;
 import com.zangar.homeservices.payments.infrastructure.PaymentIntentRepository;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import com.zangar.homeservices.payments.domain.OrderRefunded;
 import org.springframework.transaction.annotation.Transactional;
 import static com.zangar.homeservices.payments.domain.PaymentErrors.invalidState;
 import static com.zangar.homeservices.payments.domain.PaymentErrors.notFound;
@@ -21,8 +23,11 @@ public class PaymentRefundService {
     private final PaymentIntentRepository intents;
     private final PaymentEventRepository events;
 
+    private final ApplicationEventPublisher published;
+
     PaymentRefundService(PaymentProvider provider, SettlementLedger ledger, PaymentIntentRepository intents,
-                         PaymentEventRepository events) {
+                         PaymentEventRepository events, ApplicationEventPublisher published) {
+        this.published = published;
         this.provider = provider;
         this.ledger = ledger;
         this.intents = intents;
@@ -57,6 +62,7 @@ public class PaymentRefundService {
         intents.recordRefunded(intentId, refunded, PaymentLifecycle.statusAfterRefund(refunded, in.amount()));
         events.refunded(intentId, key, provider.id(), amount, amountTenge, actor, reason, disputeId);
         ledger.reverseSettlement(in, amount);
+        if (refunded == in.amount()) published.publishEvent(new OrderRefunded(in.orderId()));
         return intents.viewById(intentId);
     }
 }

@@ -53,7 +53,6 @@ class CatalogSearchController extends ChangeNotifier {
   final Map<SearchTab, _TabState> _tabs = {for (final t in SearchTab.values) t: _TabState()};
   int _seq = 0;
   bool _disposed = false;
-  bool favoriteFailed = false;
 
   List<CatalogService> get services => _services;
   List<CatalogMaster> get masters => _masters;
@@ -139,34 +138,6 @@ class CatalogSearchController extends ChangeNotifier {
     _reset(tab);
     await _load(tab, append: false);
   }
-
-  /// Another city: what every tab holds is stale, and the current one loads again from page zero.
-  Future<void> changeCity(String? slug) async {
-    city = slug;
-    SearchTab.values.forEach(_reset);
-    await reload();
-  }
-
-  /// Optimistic favourite toggle on a services-tab card; a refusal flips it back.
-  Future<void> toggleFavorite(String serviceId) async {
-    final i = _services.indexWhere((s) => s.id == serviceId);
-    if (i < 0) return;
-    final before = _services[i];
-    final next = before.withFavorite(!before.favorite);
-    _services[i] = next;
-    favoriteFailed = false;
-    _touch();
-    try {
-      await _api.setFavorite(serviceId, next.favorite);
-    } on Object {
-      final at = _services.indexWhere((s) => s.id == serviceId);
-      if (at >= 0) _services[at] = before;
-      favoriteFailed = true;
-      _touch();
-    }
-  }
-
-  void ackFavoriteFailure() => favoriteFailed = false;
 
   Future<void> _load(SearchTab t, {required bool append}) async {
     final st = _tabs[t]!;

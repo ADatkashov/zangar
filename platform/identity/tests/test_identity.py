@@ -199,7 +199,7 @@ class AuditRegressions(Base):
 
     def test_service_account_tokens_have_their_own_narrow_shape(self):
         """Client Credentials policy: a service token carries no user roles, is NOT accepted by user-facing audiences, and its
-        client is confidential. (No service client is declared yet: this temporary one is created and removed by the test.)"""
+        client is confidential. (This temporary client is created and removed by the test.)"""
         cid = "zangar-svc-audit-" + kc.secrets.token_hex(3)
         s, _ = adm("POST", "/clients", {"clientId": cid, "enabled": True, "publicClient": False, "serviceAccountsEnabled": True,
                                         "standardFlowEnabled": False, "directAccessGrantsEnabled": False, "fullScopeAllowed": False,
@@ -218,6 +218,22 @@ class AuditRegressions(Base):
             self.assertEqual(401, s)
         finally:
             adm("DELETE", f"/clients/{c['id']}")
+
+    def test_metrics_token_can_only_read_metrics(self):
+        """zangar-metrics: 5 minute token with exactly the role metrics-reader and the audience zangar-metrics, no API audience."""
+        c = adm("GET", "/clients?clientId=zangar-metrics")[1][0]
+        secret = adm("GET", f"/clients/{c['id']}/client-secret")[1]["value"]
+        s, b, _ = http("POST", f"{kc.BASE}/protocol/openid-connect/token",
+                       {"grant_type": "client_credentials", "client_id": "zangar-metrics", "client_secret": secret}, form=True)
+        self.assertEqual(200, s)
+        body = json.loads(b)
+        self.assertEqual(300, body["expires_in"])
+        self.assertNotIn("refresh_token", body)
+        claims = verify(body["access_token"], audience="zangar-metrics")
+        self.assertEqual(["metrics-reader"], claims["roles"])
+        self.assertIn(claims["aud"], ("zangar-metrics", ["zangar-metrics"]))
+        self.assertEqual("zangar-metrics", claims["azp"])
+        self.assertTrue(claims["sub"])
 
     def test_realm_apply_preserves_signing_keys_users_and_credentials(self):
         """Applying configuration never rotates/deletes signing keys, users or their credentials."""

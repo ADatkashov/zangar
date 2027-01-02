@@ -24,6 +24,8 @@ class AddressBook extends ChangeNotifier {
   List<SavedAddress> _items = const [];
   bool _syncing = false;
   bool _syncFailed = false;
+  /// Grows on every sign-out: an answer requested before it belongs to the previous account and is dropped.
+  int _session = 0;
 
   List<SavedAddress> get items => _items;
   bool get syncing => _syncing;
@@ -61,24 +63,31 @@ class AddressBook extends ChangeNotifier {
   Future<void> sync() async {
     final remote = _remote;
     if (remote == null || _syncing) return;
+    final session = _session;
     _syncing = true;
     notifyListeners();
     try {
       for (final legacy in _items.where((a) => !_uuid.hasMatch(a.id)).toList()) {
+        if (session != _session) return;
         try {
           await remote.putAddress(SavedAddress(id: newId(), label: legacy.label, street: legacy.street, apartment: legacy.apartment));
         } on Object {
           // over the limit or offline: the server list below stays the truth; the legacy entry is dropped only after a successful fetch
         }
       }
-      _items = await remote.listAddresses();
+      if (session != _session) return;
+      final list = await remote.listAddresses();
+      if (session != _session) return;
+      _items = list;
       _syncFailed = false;
       await _persist();
     } on Object {
-      _syncFailed = true;
+      if (session == _session) _syncFailed = true;
     } finally {
-      _syncing = false;
-      notifyListeners();
+      if (session == _session) {
+        _syncing = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -101,6 +110,7 @@ class AddressBook extends ChangeNotifier {
     final at = _items.indexWhere((a) => a.id == entry.id);
     if (at < 0 && _items.length >= maxAddresses) return AddressSave.limit;
     final remote = _remote;
+    final session = _session;
     if (remote != null) {
       try {
         await remote.putAddress(entry);
@@ -110,6 +120,7 @@ class AddressBook extends ChangeNotifier {
         return AddressSave.failed;
       }
     }
+    if (session != _session) return AddressSave.saved;
     final next = [..._items];
     if (at >= 0) {
       next[at] = entry;
@@ -125,6 +136,7 @@ class AddressBook extends ChangeNotifier {
   /// Returns false (and keeps the address) when the server could not be reached.
   Future<bool> remove(String id) async {
     final remote = _remote;
+    final session = _session;
     if (remote != null && _uuid.hasMatch(id)) {
       try {
         await remote.deleteAddress(id);
@@ -132,6 +144,7 @@ class AddressBook extends ChangeNotifier {
         return false;
       }
     }
+    if (session != _session) return true;
     _items = _items.where((a) => a.id != id).toList();
     notifyListeners();
     await _persist();
@@ -140,6 +153,8 @@ class AddressBook extends ChangeNotifier {
 
   /// Wipes only this phone's cache (sign-out). The addresses stay on the account.
   Future<void> clear() async {
+    _session++;
+    _syncing = false;
     _items = const [];
     _syncFailed = false;
     notifyListeners();

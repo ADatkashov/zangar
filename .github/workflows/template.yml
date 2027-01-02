@@ -2,12 +2,16 @@ name: Spring Template
 on:
   push:
     branches: [main]
-    paths: ['templates/spring-service/**', '.github/workflows/template.yml']
+    paths: ['templates/spring-service/**', '!templates/spring-service/**/*.md', '.github/workflows/template.yml']
   pull_request:
-    paths: ['templates/spring-service/**', '.github/workflows/template.yml']
+    paths: ['templates/spring-service/**', '!templates/spring-service/**/*.md', '.github/workflows/template.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   template:
     runs-on: ubuntu-latest

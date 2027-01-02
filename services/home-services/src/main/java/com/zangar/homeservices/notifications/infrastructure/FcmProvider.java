@@ -120,7 +120,7 @@ public final class FcmProvider implements PushProvider {
             try {
                 builder.setHttpTransport(new FcmHttpTransport(identityEncoding));
             } catch (IllegalStateException e) {
-                log.warn("FCM response recording unavailable, using the SDK default transport: {}", e.getMessage());
+                log.warn("FCM response recording unavailable, using the SDK default transport: {}", e.getClass().getSimpleName());
             }
             app = FirebaseApp.initializeApp(builder.build(), "zangar-home");
         }

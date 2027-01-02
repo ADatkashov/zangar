@@ -1,5 +1,7 @@
 package com.zangar.homeservices.operators.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.operators.application.AdminDtos.*;
 import com.zangar.homeservices.operators.domain.OperatorRole;
 import com.zangar.homeservices.operators.infrastructure.OperatorRepository;
@@ -20,7 +22,14 @@ public class AdminService {
     private final OperatorDirectory directory;
     private final ControlAuditLog audit;
 
-    public AdminService(OperatorRepository operators, OperatorDirectory directory, ControlAuditLog audit) {
+    private final SecurityEvents events;
+
+    private final GlobalSync global;
+
+    public AdminService(OperatorRepository operators, OperatorDirectory directory, ControlAuditLog audit, SecurityEvents events,
+                        GlobalSync global) {
+        this.global = global;
+        this.events = events;
         this.operators = operators;
         this.directory = directory;
         this.audit = audit;
@@ -60,6 +69,7 @@ public class AdminService {
             throw new ApiException(HttpStatus.CONFLICT, "operator_exists", "This subject is already an operator; change its role or activate it");
         }
         audit.record(actor, callerRole(actor), "operator.invited", "operator", subject, null, state(role.code(), true), null);
+        report(SecurityEvents.Type.OPERATOR_INVITED, "operator.invite", subject);
         return operators.load(subject);
     }
 
@@ -72,6 +82,7 @@ public class AdminService {
         operators.updateRole(subject, role.code());
         audit.record(actor, callerRole(actor), "operator.role_changed", "operator", subject,
                 state(current.role(), current.active()), state(role.code(), current.active()), req.reason());
+        report(SecurityEvents.Type.OPERATOR_ROLE_CHANGED, "operator.role_change", subject);
         return operators.load(subject);
     }
 
@@ -83,6 +94,7 @@ public class AdminService {
         operators.deactivate(subject);
         audit.record(actor, callerRole(actor), "operator.deactivated", "operator", subject,
                 state(current.role(), true), state(current.role(), false), reason(req));
+        report(SecurityEvents.Type.OPERATOR_DEACTIVATED, "operator.deactivate", subject);
         return operators.load(subject);
     }
 
@@ -93,7 +105,14 @@ public class AdminService {
         operators.activate(subject);
         audit.record(actor, callerRole(actor), "operator.activated", "operator", subject,
                 state(current.role(), false), state(current.role(), true), reason(req));
+        report(SecurityEvents.Type.OPERATOR_ACTIVATED, "operator.activate", subject);
         return operators.load(subject);
+    }
+
+    private void report(SecurityEvents.Type type, String action, String subject) {
+        // Every change of an operator is reported here, after it was made and in its transaction.
+        global.changed(GlobalSync.Record.OPERATOR, subject);
+        events.record(SecurityEvents.Event.of(type, action, "operator", subject));
     }
 
     /** Locks the target row; refuses self-service changes and the immutable bootstrap subjects. */
@@ -122,7 +141,7 @@ public class AdminService {
 
     private static OperatorRole parse(String code) {
         return OperatorRole.fromCode(code).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "unknown_role",
-                "Role must be one of super_admin, support, finance, catalog, analyst"));
+                "Role must be one of super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst"));
     }
 
     private static String reason(Reason r) { return r == null ? null : r.reason(); }

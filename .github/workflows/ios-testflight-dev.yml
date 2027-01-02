@@ -5,10 +5,8 @@ run-name: iOS TestFlight DEV ${{ github.event.workflow_run.name || inputs.app }}
 # repository. Each successful app workflow publishes its own app. Secrets live in the
 # `testflight-dev` environment; see docs/mobile/IOS_OWNER_ACTIONS.md. Never submits to the App Store.
 on:
-  workflow_run:
-    workflows: ['Client app', 'Business app', 'Pro app', 'Control app']
-    types: [completed]
-    branches: [main]
+  # Owner decision 2026-12-31: no automatic start until TestFlight is set up (the waiting gates held CI machines).
+  # Restore `workflow_run` (Client, Business, Pro, Control app; completed; main) together with the iOS pull request check.
   workflow_dispatch:
     inputs:
       app:
@@ -27,6 +25,7 @@ env:
   BUILD_NUMBER_OFFSET: '100'
   ZANGAR_ISSUER: ${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }}
   ZANGAR_HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+  ZANGAR_BEAUTY_URL: ${{ vars.BEAUTY_URL || '' }}
 jobs:
   gate:
     name: Green main gate
@@ -152,9 +151,15 @@ jobs:
         run: |
           # <offset + run number>.<attempt>: grows with every new run and every re-run.
           number="$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER)).$GITHUB_RUN_ATTEMPT"
-          flutter build ipa --release --build-number="$number" --export-options-plist="$RUNNER_TEMP/ios-signing/ExportOptions.plist" --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL"
+          flutter build ipa --release --build-number="$number" --export-options-plist="$RUNNER_TEMP/ios-signing/ExportOptions.plist" --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$ZANGAR_BEAUTY_URL"
           echo "Built \`${{ matrix.app }}\` build $number from ${{ needs.gate.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
       # The signed IPA is deliberately not uploaded as an artifact (public repository).
+      - name: Upload matching dSYMs to Crashlytics
+        if: vars.CRASHLYTICS_SYMBOLS_ENABLED == 'true'
+        working-directory: apps/zangar_${{ matrix.app }}
+        env:
+          EXPECTED_PROJECT: ${{ vars.CRASHLYTICS_PROJECT_ID }}
+        run: bash ../../scripts/ios/diagnostics_symbols.sh
       - name: Upload to TestFlight
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

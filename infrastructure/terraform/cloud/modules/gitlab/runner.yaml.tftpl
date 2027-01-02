@@ -1,0 +1,16 @@
+#cloud-config
+# Runner software and registration: infrastructure/gitlab/runner (README there). No credential is placed here.
+users:
+  - name: deploy
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+ssh_pwauth: false
+package_update: true
+packages: [docker.io, docker-compose-v2, unattended-upgrades]
+runcmd:
+  # Traffic to GitLab stays inside the VPC.
+  - echo "${server_ip} ${hostname} registry.${hostname}" >>/etc/hosts
+  - systemctl enable --now docker

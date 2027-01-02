@@ -15,6 +15,11 @@ updates:
     open-pull-requests-limit: 3
     labels: [dependencies]
   - package-ecosystem: gradle
+    directory: /services/ai-tower
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: gradle
     directory: /services/beauty
     schedule: {interval: weekly}
     open-pull-requests-limit: 3
@@ -24,6 +29,13 @@ updates:
     schedule: {interval: weekly}
     open-pull-requests-limit: 3
     labels: [dependencies]
+    # Provided by the Keycloak server at runtime: these move only together with the Keycloak image
+    # (platform/identity/tests/test_policy.py), so a bump on its own can never pass.
+    ignore:
+      - dependency-name: io.micrometer:micrometer-core
+      - dependency-name: jakarta.annotation:jakarta.annotation-api
+      - dependency-name: jakarta.ws.rs:jakarta.ws.rs-api
+      - dependency-name: org.jboss.logging:jboss-logging
   - package-ecosystem: gradle
     directory: /apps/zangar_control/bff
     schedule: {interval: weekly}
@@ -76,3 +88,78 @@ updates:
         update-types: [version-update:semver-major]
     open-pull-requests-limit: 2
     labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /services/feature-flags
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /platform/db-routing
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /templates/spring-service
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: pub
+    directory: /packages/zangar_identity
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: pub
+    directory: /packages/zangar_push
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/feature-flags
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker
+    directory: /apps/zangar_control
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+  - package-ecosystem: gradle
+    directory: /services/platform-core
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /platform/global-data
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/platform-core
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker
+    directory: /services/ai-tower
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker
+    directory: /services/geography
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]

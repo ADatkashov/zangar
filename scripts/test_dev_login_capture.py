@@ -1,7 +1,9 @@
+import inspect
 import re
 import os
 import runpy
 import unittest
+from unittest import mock
 from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree
@@ -10,10 +12,19 @@ capture_script = runpy.run_path(str(Path(__file__).with_name("dev-login-capture.
 capture = capture_script["capture"]
 signed_in = capture_script["signed_in"]
 challenge_button = capture_script["challenge_button"]
+business_code_title = capture_script["business_code_title"]
 filter_logcat = capture_script["filter_logcat"]
 
 
 class DeviceCaptureTest(unittest.TestCase):
+    def test_business_code_screen_is_recognised_by_its_title_only(self):
+        for stdout, expected in ((b"Enter the code\nSent to +7", True), (b"Sign in to your business account", False)):
+            from types import SimpleNamespace
+
+            ocr = SimpleNamespace(returncode=0, stdout=stdout)
+            with patch.object(business_code_title.__globals__["subprocess"], "run", return_value=ocr):
+                self.assertIs(business_code_title(b"png"), expected)
+
     def test_challenge_button_finds_the_client_violet_gradient_cta(self):
         from io import BytesIO
         from types import SimpleNamespace
@@ -35,6 +46,97 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertTrue(1255 <= point[1] <= 1380)
         with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=SimpleNamespace(returncode=0, stdout=b"Welcome")):
             self.assertIsNone(challenge_button(buffer.getvalue()))
+
+    def test_client_catalog_opens_through_the_v31_hub_search_card(self):
+        for hint in ("Найти услугу или мастера", "Что нужно сделать?"):
+            opened, tapped = [], []
+
+            def wait(package, find, what, seconds=0):
+                hub = [{"text": "Сантехника"}, {"content-desc": hint}]
+                found = find(hub + ([{"class": "android.widget.EditText"}] if opened else []))
+                self.assertIsNotNone(found, what)
+                return found
+
+            helper = capture_script["open_client_catalog"]
+            fakes = {"wait_for": wait, "nodes": lambda package: [], "tap": lambda node: (tapped.append(node), opened.append(1))}
+            with mock.patch.dict(helper.__globals__, fakes):
+                helper("pkg")
+            self.assertEqual([n["content-desc"] for n in tapped], [hint])
+
+    def test_primary_pixel_accepts_the_v31_button_and_its_gradient(self):
+        primary = capture_script["_primary_pixel"]
+        self.assertTrue(primary((76, 50, 191)))
+        self.assertTrue(primary((98, 68, 201)))
+        self.assertFalse(primary((235, 232, 250)))
+
+    def test_primary_pixel_accepts_the_design_v2_button(self):
+        primary = capture_script["_primary_pixel"]
+        self.assertTrue(primary((69, 45, 182)))
+        self.assertFalse(primary((248, 245, 255)))
+
+    def test_pro_orders_ready_reads_segment_chips(self):
+        ready = capture_script["pro_orders_ready"]
+        chip = ElementTree.fromstring('<hierarchy><node content-desc="Все&#10;3"/></hierarchy>')
+        other = ElementTree.fromstring('<hierarchy><node content-desc="Заказы"/></hierarchy>')
+        self.assertTrue(ready(list(chip)))
+        self.assertFalse(ready(list(other)))
+
+    def test_checkout_opens_the_catalog_and_scrolls_to_the_faucet_card(self):
+        opener = capture_script["open_faucet_from_catalog"]
+        trees = [[], [ElementTree.Element("node", {"content-desc": "Замена кухонного смесителя · DEV"})]]
+        taps, commands = [], []
+        catalogs = []
+        with patch.dict(opener.__globals__, {
+            "wait_for": lambda *args, **kwargs: "button",
+            "open_client_catalog": catalogs.append,
+            "nodes": lambda package: trees.pop(0),
+            "tap": taps.append,
+            "adb": lambda *args, **kwargs: commands.append(args),
+        }), patch.object(opener.__globals__["time"], "sleep"):
+            opener("kz.zangar.zangar_client")
+        self.assertEqual(catalogs, ["kz.zangar.zangar_client"])
+        self.assertEqual(len(commands), 1)
+        self.assertEqual(taps[-1].get("content-desc"), "Замена кухонного смесителя · DEV")
+
+    def test_checkout_searches_for_a_demo_service_without_a_category(self):
+        opener = capture_script["open_faucet_from_catalog"]
+        field = ElementTree.Element("node", {"class": "android.widget.EditText", "bounds": "[54,275][1026,420]"})
+        card = ElementTree.Element("node", {"content-desc": "Замена кухонного смесителя · DEV"})
+        trees, commands = [[field], [card]], []
+        with patch.dict(opener.__globals__, {
+            "wait_for": lambda *args, **kwargs: "tab",
+            "open_client_catalog": lambda package: None,
+            "nodes": lambda package: trees.pop(0),
+            "tap": lambda node: None,
+            "adb": lambda *args, **kwargs: commands.append(args),
+        }), patch.object(opener.__globals__["time"], "sleep"):
+            opener("kz.zangar.zangar_client")
+        self.assertEqual(commands, [("shell", "input", "text", "DEV")])
+
+    def test_completed_order_opens_above_its_button_sized_node(self):
+        opener = capture_script["open_completed_order"]
+        taps, fractions = [], []
+        with patch.dict(opener.__globals__, {
+            "adb": lambda *args, **kwargs: taps.append(args[-2:]),
+            "tap_at": lambda node, fx, fy: fractions.append((fx, fy)),
+        }):
+            opener("Z-100001", ElementTree.Element("node", {"bounds": "[94,1100][986,1224]"}))
+            opener("Z-100002", ElementTree.Element("node", {"bounds": "[54,764][1026,1264]"}))
+        self.assertEqual(taps, [("540", "900")])
+        self.assertEqual(fractions, [(0.5, 0.2)])
+
+    def test_sign_in_shape_carries_no_screen_text(self):
+        shape = capture_script["sign_in_shape"]
+        tree = [ElementTree.Element("node", {"class": "android.widget.EditText", "text": "123456"})]
+        self.assertEqual(shape(tree, "control"), {"nodes": 1, "home": False, "profile": False, "sign_in_button": False, "text_field": True})
+
+    def test_dispute_hunt_skips_a_clipped_card(self):
+        pick = capture_script["_dispute_hunt_target"]
+        tree = [ElementTree.Element("node", {"content-desc": name, "bounds": bounds}) for name, bounds in
+                (("Z-100087", "[53,296][1028,483]"), ("Z-100085", "[53,500][1028,1000]"), ("Z-100001", "[94,1100][986,1224]"))]
+        self.assertEqual(pick(tree, set())[0], "Z-100085")
+        self.assertEqual(pick(tree, {"Z-100085"})[0], "Z-100001")
+        self.assertIsNone(pick(tree[:1], set()))
 
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
@@ -73,17 +175,62 @@ class DeviceCaptureTest(unittest.TestCase):
             capture_script["BUSINESS_LOCALES"],
             {"ru": ("ru-RU", "Заказы"), "kk": ("kk-KZ", "Тапсырыстар")},
         )
-        self.assertIn("Главная", capture_script["BUSINESS_HOME_TAB"])
-        self.assertIn("Басты бет", capture_script["BUSINESS_HOME_TAB"])
-        self.assertIn("Сводка за сегодня", capture_script["BUSINESS_TODAY_TITLES"])
-        self.assertIn("Бүгінгі қорытынды", capture_script["BUSINESS_TODAY_TITLES"])
-        self.assertEqual(
-            capture_script["BUSINESS_TODAY_ORDERS"],
-            {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"},
-        )
-        # orderDetails titles actually shipped by the app (RU run 49128032094 timed out on guesses).
-        self.assertEqual(capture_script["BUSINESS_ORDER_DETAILS"], {"Request", "Заявка", "Өтінім"})
+        # Order screens name the order by its number.
+        self.assertEqual(capture_script["BUSINESS_ORDER_TITLES"], ("№Z-",))
         self.assertIn("Әзірге өтінім жоқ", capture_script["BUSINESS_EMPTY_ORDERS"])
+
+    def test_walker_labels_are_the_ones_the_apps_ship(self):
+        """A renamed tab or button fails here instead of on the emulator."""
+        apps = Path(__file__).parents[1] / "apps"
+
+        def shipped(app, key):
+            texts = "".join(p.read_text(encoding="utf-8") for p in (apps / app / "lib" / "ui" / "localization").glob("*.dart"))
+            return set(re.findall(rf"^\s*'{key}': '([^']*)',", texts, re.MULTILINE))
+
+        for app, key, constant in (
+            ("zangar_business", "v2Today", "BUSINESS_HOME_TAB"),
+            ("zangar_pro", "reviewsEmptyTitle", "PRO_REVIEWS_EMPTY"),
+            ("zangar_pro", "reviewsRow", "PRO_REVIEWS_ROW"),
+            ("zangar_pro", "settings", "PRO_SETTINGS_ROW"),
+            ("zangar_pro", "notificationsTitle", "PRO_NOTIFICATIONS_ROW"),
+            ("zangar_pro", "scheduleWeek", "PRO_SCHEDULE_READY"),
+            ("zangar_business", "companyTitle", "BUSINESS_COMPANY_ROW"),
+            ("zangar_business", "companySaveChanges", "BUSINESS_COMPANY_SAVE"),
+            ("zangar_business", "employeeProfile", "BUSINESS_EMPLOYEE_TITLE"),
+            ("zangar_business", "hubTeamAnalytics", "BUSINESS_TEAM_ANALYTICS_ROW"),
+            ("zangar_business", "workScheduleTitle", "BUSINESS_EMPLOYEE_SCHEDULE_ROW"),
+            ("zangar_business", "employeeActivityTitle", "BUSINESS_ACTIVITY_CALENDAR"),
+            ("zangar_business", "activityWeek", "BUSINESS_ACTIVITY_READY"),
+            ("zangar_business", "companyEdit", "BUSINESS_COMPANY_EDIT"),
+            ("zangar_pro", "tabCalendar", "PRO_SCHEDULE_TAB"),
+            ("zangar_pro", "tabHome", "PRO_HOME_TAB"),
+        ):
+            with self.subTest(key=key):
+                self.assertEqual(shipped(app, key), capture_script[constant])
+        # The Business profile tab is renamed to the hub title; both names are accepted.
+        self.assertLessEqual(shipped("zangar_business", "tabProfile"), capture_script["BUSINESS_PROFILE"])
+        self.assertLessEqual(shipped("zangar_business", "hubTitle"), capture_script["BUSINESS_PROFILE"])
+        hub = (apps / "zangar_business/lib/shell/profile_screen.dart").read_text(encoding="utf-8")
+        self.assertIn(f"identifier: '{capture_script['BUSINESS_SETTINGS_ID']}'", hub)
+        for key in ("tabProblems", "tabIndicators"):
+            constant = (capture_script["CONTROL_INDICATORS"] if key == "tabIndicators"
+                        else dict(capture_script["CONTROL_SECTIONS"])["problems"])
+            with self.subTest(app="zangar_control", key=key):
+                self.assertEqual(shipped("zangar_control", key), constant)
+        self.assertLessEqual(shipped("zangar_control", "tabToday"), capture_script["HOME_LABELS"]["control"])
+        self.assertLessEqual(shipped("zangar_control", "tabBusiness"),
+                             dict(capture_script["CONTROL_SECTIONS"])["business"])
+        self.assertLessEqual(shipped("zangar_control", "tabMore"), capture_script["CONTROL_MORE"])
+        # The Client is driven in Russian only; its Russian table comes first.
+        client = "".join(p.read_text(encoding="utf-8") for p in sorted((apps / "zangar_client/lib").rglob("*.dart")))
+        self.assertIn({re.search(r"'tabCatalog': '([^']*)'", client).group(1)}, [capture_script["CLIENT_SERVICES_TAB"]])
+        ratings = shipped("zangar_pro", "a11yRating")
+        self.assertEqual(len(ratings), 3)
+        for template in ratings:
+            with self.subTest(rating=template):
+                self.assertIsNotNone(capture_script["PRO_RATING_LABEL"].fullmatch(template.replace("{n}", "4,8")))
+        card = (apps / "zangar_business/lib/ui/order_rows.dart").read_text(encoding="utf-8")
+        self.assertIn(f"identifier: canCall ? '{capture_script['BUSINESS_CALL_CUSTOMER_ID']}' : null", card)
 
     def test_missing_secret_stops_before_running_adb(self):
         with patch.dict(os.environ, {}, clear=True), patch("subprocess.run") as adb:
@@ -122,7 +269,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_primary_action_matches_each_lifecycle_label(self):
         pro_primary_action = capture_script["pro_primary_action"]
-        for label in ("Принять заказ", "Начать выезд", "Я на месте", "Начать выполнение работ", "Завершить работы"):
+        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"):
             tree = ElementTree.fromstring(
                 f"""<hierarchy><node text="Заказ"/><node text="{label}"/></hierarchy>"""
             )
@@ -157,25 +304,56 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_map_titles_match_the_app_strings(self):
         strings = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/customer.dart").read_text(encoding="utf-8")
-        titles = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in ("mapTitle", "mapAddressTitle")}
+        titles = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in ("buildRoute", "mapNoPoint")}
         self.assertEqual(titles, capture_script["PRO_MAP_TITLES"])
 
     def test_pro_confirm_labels_match_the_app_strings(self):
         strings = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/job_actions.dart").read_text(encoding="utf-8")
-        keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "completeConfirmButton", "confirm")
+        keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "confirm")
         labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
         self.assertEqual(labels, capture_script["PRO_CONFIRM_LABELS"])
-        report = re.search(r"'finalContinue': '([^']+)'", strings).group(1)
-        self.assertEqual({report}, capture_script["PRO_REPORT_CONTINUE"])
+        estimates = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/estimates.dart").read_text(encoding="utf-8")
+        finish = re.search(r"'finishAction': '([^']+)'", estimates).group(1)
+        self.assertEqual({finish}, capture_script["PRO_FINISH_SLIDE"])
 
     def test_pro_action_labels_match_the_job_action_bar(self):
         ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
-        strings = (ui / "localization/job_actions.dart").read_text(encoding="utf-8")
+        strings = "".join((ui / f"localization/{name}.dart").read_text(encoding="utf-8") for name in ("job_actions", "dashboard"))
         bar = (ui / "job_action_bar.dart").read_text(encoding="utf-8")
-        renamed = dict(re.findall(r"JobAction\.(\w+): '(\w+)'", bar))  # actions whose button is not named after them
-        keys = (renamed.get(action, action) for action in ("accept", "depart", "arrive", "start", "complete"))
-        labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
-        self.assertEqual(labels, capture_script["PRO_ACTION_LABELS"])
+        # Every step, completion included, is slid and named after the action itself.
+        self.assertIn("label: s[next.name]", bar)
+        self.assertIn("next == JobAction.complete ? onAction(next) : onSlide(next)", bar)
+        keys = ("accept", "depart", "arrive", "start", "complete")
+
+        def ru(key):
+            return re.search(rf"'{key}': '([^']+)'", strings).group(1)
+
+        self.assertEqual({ru(key) for key in keys}, capture_script["PRO_ACTION_LABELS"])
+        self.assertEqual({ru("accept")}, capture_script["PRO_ACCEPT_LABEL"])
+        self.assertEqual({ru("complete")}, capture_script["PRO_COMPLETE_LABEL"])
+        self.assertEqual({ru("todaySlideAlternative")}, capture_script["PRO_SLIDE_ALTERNATIVE"])
+
+    def test_pro_job_screen_is_recognised_by_a_fixed_or_numbered_title(self):
+        ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
+        sources = "".join(p.read_text(encoding="utf-8") for p in [ui / "strings.dart", *(ui / "localization").glob("*.dart")])
+        numbered = re.findall(r"'orderNumberTitle': '([^']+)'", sources)
+        self.assertEqual(3, len(numbered))
+        for title in [t.replace("{n}", "Z-100042") for t in numbered] + re.findall(r"'activeOrderTitle': '([^']+)'", sources):
+            node = ElementTree.fromstring(f'<node content-desc="{title}"/>')
+            self.assertIs(capture_script["pro_job_screen"]([node]), node, title)
+        card = ElementTree.fromstring('<node content-desc="Замена розетки · DEV&#10;Заказ №Z-1"/>')
+        self.assertIsNone(capture_script["pro_job_screen"]([card]))
+
+    def test_pro_slide_drags_across_the_control(self):
+        calls = []
+        script = capture_script["pro_slide"].__globals__
+        real = script["adb"]
+        script["adb"] = lambda *args, **kwargs: calls.append(args)
+        try:
+            capture_script["pro_slide"]("pkg", ElementTree.fromstring('<node bounds="[0,100][1000,180]"/>'))
+        finally:
+            script["adb"] = real
+        self.assertEqual([("shell", "input", "swipe", "80", "140", "970", "140", "600")], calls)
 
     def test_first_found_keeps_a_leaf_element(self):
         leaf = ElementTree.fromstring('<node text="Выберите дату"/>')
@@ -183,6 +361,27 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertIs(capture_script["first_found"](leaf, None), leaf)
         self.assertIs(capture_script["first_found"](None, leaf), leaf)
         self.assertIsNone(capture_script["first_found"](None, None))
+
+    def test_the_address_field_is_not_the_screen_title_of_the_same_text(self):
+        def tree(title):
+            return ElementTree.fromstring(
+                f"""<hierarchy>
+                  <node text="{title}" bounds="[200,100][800,160]"/>
+                  <node text="Улица и дом" bounds="[50,900][400,940]"/>
+                  <node content-desc="Укажите адрес" bounds="[50,950][1000,1060]"/>
+                </hierarchy>"""
+            ).findall("node")
+
+        for title in ("Адрес выполнения", "Укажите адрес"):  # the old and the new build
+            nodes = tree(title)
+            self.assertIs(capture_script["address_field"](nodes), nodes[2])
+        self.assertIsNone(capture_script["address_field"](tree("Укажите адрес")[:1]))
+
+    def test_the_welcome_title_is_found_when_it_wraps(self):
+        shown = capture_script["welcome_shown"]
+        for text in ("Все услуги для вашего дома", "Заказывайте&#10;в несколько касаний", "Book in a few taps"):
+            self.assertTrue(shown(ElementTree.fromstring(f'<h><node content-desc="{text}"/></h>').findall("node")))
+        self.assertFalse(shown(ElementTree.fromstring('<h><node text="Главная"/></h>').findall("node")))
 
     def test_no_lookup_is_chained_with_or(self):
         source = (Path(__file__).parent / "dev-login-capture.py").read_text(encoding="utf-8")
@@ -262,7 +461,7 @@ class FailureDiagnosticsTest(unittest.TestCase):
 
 
 class ProSubScreenCaptureTest(unittest.TestCase):
-    TABS = '<node text="Главная"/>'
+    TABS = '<node text="Сегодня"/>'
 
     def run_capture(self, name, screens):
         """Drive an optional capture over a fake device: each tap/Back moves to the next fake tree."""
@@ -319,11 +518,22 @@ class ProSubScreenCaptureTest(unittest.TestCase):
         self.assertEqual(keys, ["KEYCODE_BACK"])
 
     def test_reviews_capture_waits_for_loaded_content_and_returns(self):
-        profile = '<node text="Мои данные"/><node text="Отзывы клиентов"/>' + self.TABS
-        reviews = '<node text="Отзывы клиентов"/><node content-desc="4,8&#10;Средний рейтинг"/>'
-        taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
-        self.assertEqual(taps, ["Отзывы клиентов"])
-        self.assertEqual(shots, ["reviews"])
+        profile = '<node text="Мои данные"/><node text="Отзывы и рейтинг"/>' + self.TABS
+        # The rating header is one semantics label; the empty list shows its title.
+        for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Отзывов пока нет"/>'):
+            with self.subTest(body=body):
+                reviews = '<node text="Отзывы"/>' + body
+                taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
+                self.assertEqual(taps, ["Отзывы и рейтинг"])
+                self.assertEqual(shots, ["reviews"])
+                self.assertEqual(keys, ["KEYCODE_BACK"])
+
+    def test_days_off_capture_opens_the_schedule_row_and_returns(self):
+        schedule = '<node text="Неделя"/><node content-desc="Выходные дни&#10;Отпуск, праздник, больничный"/>' + self.TABS
+        opened = '<node text="Выходные дни"/><node text="Добавить выходные"/>'
+        taps, shots, keys = self.run_capture("capture_pro_time_off", [schedule, opened, schedule])
+        self.assertEqual(taps, ["Выходные дни\nОтпуск, праздник, больничный"])
+        self.assertEqual(shots, ["time-off"])
         self.assertEqual(keys, ["KEYCODE_BACK"])
 
 

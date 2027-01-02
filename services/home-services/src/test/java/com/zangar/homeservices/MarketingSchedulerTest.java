@@ -38,6 +38,14 @@ class MarketingSchedulerTest extends IntegrationBase {
         return jdbc.sql("SELECT status FROM mkt_campaign WHERE id = :id").param("id", id).query(String.class).single();
     }
 
+    @Test void pausesARunningPaidCampaignThatNoLongerPassesTheSpendGate() {
+        UUID paid = campaign("google_ads", "ACTIVE", "approved", "-1 hour", "1 day");
+        UUID free = campaign("organic", "ACTIVE", "approved", "-1 hour", "1 day");
+        scheduler.tick();
+        assertThat(campaignStatus(paid)).isEqualTo("PAUSED");
+        assertThat(campaignStatus(free)).isEqualTo("ACTIVE");
+    }
+
     @Test void launchesAndCompletesByPeriodAndRespectsPaidChannelFlag() throws Exception {
         mvc.perform(put("/api/v1/control/marketing/flags/marketing.ads_paid").with(BookingApiTest.control()).contentType("application/json").content("{\"enabled\":false}"))
                 .andExpect(status().isOk());

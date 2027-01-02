@@ -1,3 +1,4 @@
+import 'package:zangar_control/restrictions/restrictions_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/partners/partners_api.dart';
@@ -37,7 +38,7 @@ class FakeCompanies implements PartnersApi {
   Future<void> setSpecialistVerified(String specialistId, bool verified) async {}
 
   @override
-  Future<void> setSpecialistRestricted(String specialistId, bool restricted) async {}
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted, RestrictionTerms terms) async {}
 }
 
 Future<void> _pump(WidgetTester t, FakeCompanies api) async {
@@ -78,7 +79,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('company-p1')));
     await t.pumpAndSettle();
-    expect(find.text('О компании'), findsOneWidget);
+    // Phone (127:252077): rows and the team, no «about» card or charts.
+    expect(find.text('О компании'), findsNothing);
+    expect(find.byKey(const Key('company-member-s1')), findsOneWidget);
     expect(find.text('Ерлан'), findsOneWidget);
   });
 

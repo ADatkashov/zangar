@@ -39,7 +39,7 @@ class NotificationApiTest extends IntegrationBase {
     private UUID offer(String business) throws Exception {
         MvcResult r = mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(business, "business")).contentType("application/json")
                 .content("""
-                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Выезд"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60,"rating":4.8,"reviews":12}"""))
                 .andExpect(status().isCreated()).andReturn();
         return UUID.fromString(JSON.readTree(r.getResponse().getContentAsString()).get("id").asString());
@@ -112,8 +112,9 @@ class NotificationApiTest extends IntegrationBase {
         mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/confirm-completion").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
         mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as(j.business(), "business")))
                 .andExpect(jsonPath("$.items[?(@.bookingId=='" + j.id() + "' && @.action=='completion_confirmed')]").isNotEmpty());
-        mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.unread").value(1))
-                .andExpect(jsonPath("$.items[0].action").value("completion_confirmed"));
+        mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.unread").value(2))
+                .andExpect(jsonPath("$.items[0].action").value("completion_confirmed"))
+                .andExpect(jsonPath("$.items[1].action").value("estimate_approved"));
     }
 
     @Test void workingRoleFeedsRequireTheirRoleAndALinkedAccount() throws Exception {

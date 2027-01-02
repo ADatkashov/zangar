@@ -87,7 +87,7 @@ class HomeApiTest extends IntegrationBase {
 
     private String offer(String biz, String city, String title, int price) throws Exception {
         return body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
-                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"S\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}"))
+                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"S\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}"))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString();
     }
 
@@ -122,6 +122,7 @@ class HomeApiTest extends IntegrationBase {
         String demanded = offer(biz, city, "Востребованная " + BookingApiTest.uid(), 5000);
         String featured = offer(biz, city, "Установка смесителя " + BookingApiTest.uid(), 6000);
         String hidden = offer(biz, city, "Скрытая " + BookingApiTest.uid(), 1000);
+        ensureCity(city + "-x");
         String elsewhere = offer(biz, city + "-x", "Другой город " + BookingApiTest.uid(), 1000);
         mvc.perform(put("/api/v1/control/services/" + featured + "/featured").with(BookingApiTest.control()).contentType("application/json").content("{\"featured\":true}"))
                 .andExpect(status().isNoContent());
@@ -164,9 +165,19 @@ class HomeApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(newer)).andExpect(jsonPath("$[0].favorite").value(true))
                 .andExpect(jsonPath("$[1].id").value(older));
+        // one under moderation again stays saved, is left out, and comes back when approved
+        jdbc.sql("UPDATE service_offer SET moderation_state = 'pending' WHERE id = CAST(:id AS uuid)").param("id", older).update();
+        mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(me, "consumer"))).andExpect(jsonPath("$.length()").value(1));
+        jdbc.sql("UPDATE service_offer SET moderation_state = 'approved' WHERE id = CAST(:id AS uuid)").param("id", older).update();
+        mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(me, "consumer"))).andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(consumerIn(city), "consumer"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as("biz-" + BookingApiTest.uid(), "business"))).andExpect(status().isForbidden());
+        // the documented lang query parameter localizes the list
+        jdbc.sql("UPDATE service_offer SET title_kk = 'Қазақша атау' WHERE id = CAST(:id AS uuid)").param("id", newer).update();
+        var kk = mvc.perform(get("/api/v1/me/favorites").param("lang", "kk").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(kk).contains("Қазақша атау");
         // a deactivated favourite drops out of the list instead of opening a 404 details screen
         jdbc.sql("UPDATE service_offer SET active = false WHERE id = CAST(:id AS uuid)").param("id", older).update();
         mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())

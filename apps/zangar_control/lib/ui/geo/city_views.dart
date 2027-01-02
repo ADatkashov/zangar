@@ -1,0 +1,266 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../../catalog/catalog_api.dart';
+import '../catalog/catalog_v31.dart';
+import '../people_v31.dart';
+import '../strings.dart';
+
+String cityCoord(double? v) => v == null ? '—' : v.toStringAsFixed(4);
+
+PTag _status(BuildContext context, CityAdminRow c) =>
+    PTag(tone: c.active ? PTone.success : PTone.neutral, label: catText(context, c.active ? 'active' : 'off'));
+
+/// Desktop (127:246827): the city table with the selected city beside it.
+class CityTableView extends StatelessWidget {
+  const CityTableView({super.key, required this.onRefresh, required this.cities, required this.selected, required this.panel, required this.onSelect});
+
+  final Future<void> Function() onRefresh;
+  final List<CityAdminRow> cities;
+  final CityAdminRow? selected;
+  final Widget? panel;
+  final ValueChanged<CityAdminRow> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: cities.isEmpty
+                    ? SingleChildScrollView(
+                        child: ZV31State.empty(key: const Key('geo-empty'), title: s['geoEmpty']),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: onRefresh,
+                        child: ListView(
+                          key: const Key('geo-scroll'),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            V31Table(
+                              columns: [
+                                V31Column(catText(context, 'city'), flex: 1),
+                                V31Column(catText(context, 'code'), width: 130),
+                                V31Column(catText(context, 'centre'), width: 210),
+                                V31Column(catText(context, 'status'), width: 140),
+                              ],
+                              rows: [
+                                for (final c in cities)
+                                  V31Row(
+                                    key: Key('geo-city-${c.slug}'),
+                                    selected: c.slug == selected?.slug,
+                                    onTap: () => onSelect(c),
+                                    cells: [
+                                      V31Cell(c.name(s.lang), strong: true, sub: '${c.nameKk} · ${c.nameEn}'),
+                                      V31Cell(c.slug),
+                                      V31Cell(
+                                        c.centerLat != null && c.centerLon != null
+                                            ? '${c.centerLat!.toStringAsFixed(3)}, ${c.centerLon!.toStringAsFixed(3)}'
+                                            : '—',
+                                      ),
+                                      _status(context, c),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ),
+        if (panel != null) ...[const SizedBox(width: 16), panel!],
+      ],
+    );
+  }
+}
+
+/// The selected city without the right to edit it.
+class CityFactsPanel extends StatelessWidget {
+  const CityFactsPanel({super.key, required this.city});
+  final CityAdminRow city;
+
+  @override
+  Widget build(BuildContext context) => V31Panel(
+    key: const Key('geo-panel'),
+    children: [
+      Text(city.name(Strings.of(context).lang), style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink)),
+      PLine(catText(context, 'code'), city.slug),
+      PLine(catText(context, 'centreLat'), cityCoord(city.centerLat)),
+      PLine(catText(context, 'centreLon'), cityCoord(city.centerLon)),
+      PLine(catText(context, 'status'), catText(context, city.active ? 'active' : 'off')),
+    ],
+  );
+}
+
+/// Phone and unframed screens (9615:422243): the counts line and city cards.
+class CityCardsView extends StatelessWidget {
+  const CityCardsView({super.key, required this.cities, required this.onRefresh, required this.onOpen});
+  final List<CityAdminRow> cities;
+  final Future<void> Function() onRefresh;
+  final ValueChanged<CityAdminRow>? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        key: const Key('geo-scroll'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
+        children: [
+          if (cities.isEmpty)
+            ZV31State.empty(key: const Key('geo-empty'), title: s['geoEmpty'])
+          else ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+              child: Text(
+                '${catText(context, 'total')}: ${cities.length} · ${catText(context, 'activeCount')}: '
+                '${cities.where((c) => c.active).length}',
+                key: const Key('geo-count'),
+                style: ZV31Text.caption.copyWith(color: z.inkMuted),
+              ),
+            ),
+            // Flat rows with the state in words (frame 9615:422243).
+            for (final c in cities)
+              InkWell(
+                key: Key('geo-city-${c.slug}'),
+                onTap: onOpen == null ? null : () => onOpen!(c),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: V31Cell(
+                          c.name(s.lang),
+                          strong: true,
+                          sub: [c.slug, if (c.centerLat != null && c.centerLon != null) '${cityCoord(c.centerLat)}, ${cityCoord(c.centerLon)}'].join(' · '),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(catText(context, c.active ? 'cityActive' : 'cityOff'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The full-page city settings of a phone or an unframed screen.
+class CityFormPage extends StatelessWidget {
+  const CityFormPage({
+    super.key,
+    required this.title,
+    required this.name,
+    required this.names,
+    required this.status,
+    required this.coordinates,
+    required this.error,
+    required this.save,
+    required this.onCancel,
+  });
+
+  final String title;
+  final String name;
+  final List<Widget> names;
+  final Widget status;
+  final List<Widget> coordinates;
+  final Widget? error;
+  final Widget save;
+  final VoidCallback? onCancel;
+
+  Widget _card(ZV31 z, String title, List<Widget> children) => Padding(
+    padding: const EdgeInsets.only(bottom: ZSpace.md),
+    child: PCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final general = _card(z, name, names);
+    final visibility = _card(z, catText(context, 'status'), [status]);
+    final coords = _card(z, s['geoCentre'], coordinates);
+    final actions = Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(key: const Key('geo-cancel'), style: outlineButton(context), onPressed: onCancel, child: Text(s['cancel'])),
+        ),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: save),
+      ],
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: const EdgeInsets.all(ZSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    IconButton(key: const Key('geo-back'), icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop(false)),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ZV31Text.title.copyWith(color: z.ink),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.sm),
+                if (box.maxWidth >= 900)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: Column(children: [general, coords])),
+                      const SizedBox(width: ZSpace.md),
+                      Expanded(flex: 2, child: visibility),
+                    ],
+                  )
+                else ...[
+                  general,
+                  visibility,
+                  coords,
+                ],
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                    child: error,
+                  ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: actions),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

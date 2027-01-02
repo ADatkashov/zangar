@@ -40,7 +40,7 @@ class PartnerServiceEditApiTest extends IntegrationBase {
     private UUID offer(String business) throws Exception {
         MvcResult r = mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(business, "business")).contentType("application/json")
                 .content("""
-                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Выезд"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60,"rating":4.8,"reviews":12}"""))
                 .andExpect(status().isCreated()).andReturn();
         return UUID.fromString(JSON.readTree(r.getResponse().getContentAsString()).get("id").asString());
@@ -57,7 +57,7 @@ class PartnerServiceEditApiTest extends IntegrationBase {
         mvc.perform(put("/api/v1/partner/services/" + id).with(BookingApiTest.as(biz, "business")).contentType("application/json").content(body(9500, "09:00", "13:00", 60)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.priceFrom").value(9500)).andExpect(jsonPath("$.title").value("Электрик плюс"))
                 .andExpect(jsonPath("$.included.length()").value(2)).andExpect(jsonPath("$.city").value("almaty"))
-                .andExpect(jsonPath("$.master.rating").value(4.8)).andExpect(jsonPath("$.active").value(true));
+                .andExpect(jsonPath("$.master.rating").doesNotExist()).andExpect(jsonPath("$.active").value(true));
         // The customer catalog shows the new price at once.
         mvc.perform(get("/api/v1/services/" + id).with(BookingApiTest.as("c-" + UUID.randomUUID(), "consumer"))).andExpect(status().isOk()).andExpect(jsonPath("$.priceFrom").value(9500));
         // Without a booking the schedule may change.

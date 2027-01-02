@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
 import '../order_actions/order_actions_api.dart';
+import 'order_v31.dart';
 import 'strings.dart';
 
 /// New client-generated key (8–64 URL-safe characters) for one operator decision.
@@ -139,84 +140,76 @@ class _OrderActionDialogState extends State<OrderActionDialog> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OrderV31Theme(builder: _dialog);
+
+  Widget _dialog(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(text, style: ZV31Text.captionStrong.copyWith(color: z.ink)),
+    );
     return AlertDialog(
+      backgroundColor: z.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusCard)),
+      titleTextStyle: ZV31Text.section.copyWith(color: z.ink),
       title: Text(widget.cancel ? s['oaCancel'] : s['oaReschedule']),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.cancel) ...[
-              DropdownButtonFormField<String>(
-                key: const Key('oa-category'),
-                initialValue: _category,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: s['oaCategory']),
-                items: [
-                  for (final c in orderCancelCategories)
-                    DropdownMenuItem(
-                      value: c,
-                      child: Text(
-                        s['oaCat_$c'],
-                        overflow: TextOverflow.ellipsis,
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.cancel) ...[
+                label(s['oaCategory']),
+                DropdownButtonFormField<String>(
+                  key: const Key('oa-category'),
+                  initialValue: _category,
+                  isExpanded: true,
+                  items: [
+                    for (final c in orderCancelCategories)
+                      DropdownMenuItem(
+                        value: c,
+                        child: Text(s['oaCat_$c'], overflow: TextOverflow.ellipsis),
                       ),
-                    ),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (v) => setState(() => _category = v ?? _category),
-              ),
-              const SizedBox(height: ZSpace.sm),
-              Text(
-                s['oaCancelNote'],
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
-            ] else
-              OutlinedButton.icon(
-                key: const Key('oa-pick-slot'),
-                onPressed: _busy ? null : _pickSlot,
-                icon: const Icon(Icons.event_outlined),
-                label: Text(
-                  _slot == null ? s['oaPickSlot'] : formatWhen(s.lang, _slot!),
+                  ],
+                  onChanged: _busy ? null : (v) => setState(() => _category = v ?? _category),
                 ),
-              ),
-            const SizedBox(height: ZSpace.sm),
-            TextField(
-              key: const Key('oa-reason'),
-              controller: _reason,
-              maxLength: 300,
-              maxLines: 3,
-              enabled: !_busy,
-              decoration: InputDecoration(labelText: s['oaReason']),
-            ),
-            if (_error != null)
-              Text(
-                _error!,
-                key: const Key('oa-error'),
-                style: t.bodyMedium?.copyWith(
-                  color: z.danger,
-                  fontWeight: FontWeight.w600,
+              ] else
+                OutlinedButton.icon(
+                  key: const Key('oa-pick-slot'),
+                  onPressed: _busy ? null : _pickSlot,
+                  icon: const ZV31Icon(ZV31Glyph.calendar, size: 20),
+                  label: Text(_slot == null ? s['oaPickSlot'] : formatWhen(s.lang, _slot!)),
                 ),
+              const SizedBox(height: 16),
+              label(s['oaReason']),
+              TextField(
+                key: const Key('oa-reason'),
+                controller: _reason,
+                maxLength: 300,
+                maxLines: 3,
+                enabled: !_busy,
               ),
-          ],
+              if (widget.cancel) Text(s['oaCancelNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              if (_error != null)
+                Text(_error!, key: const Key('oa-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
+            ],
+          ),
         ),
       ),
       actions: [
         TextButton(
           key: const Key('oa-keep'),
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: Text(s['oaKeep']),
+          child: Text(s['close']),
         ),
         FilledButton(
           key: const Key('oa-confirm'),
           onPressed: _busy ? null : _submit,
-          child: Text(
-            widget.cancel ? s['oaConfirmCancel'] : s['oaConfirmResched'],
-          ),
+          style: widget.cancel ? FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg) : null,
+          child: Text(widget.cancel ? s['oaConfirmCancel'] : s['oaConfirmResched']),
         ),
       ],
     );

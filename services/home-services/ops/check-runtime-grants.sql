@@ -31,9 +31,9 @@ BEGIN
     END LOOP;
     IF has_table_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
        has_any_column_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
-       has_table_privilege(app, target, 'DELETE') <> (target = 'estimate_line'::regclass) OR
+       has_table_privilege(app, target, 'DELETE') <> (target IN ('estimate_line'::regclass, 'partner_member'::regclass, 'booking_photo'::regclass)) OR
        has_table_privilege(app, target, 'TRUNCATE,REFERENCES,TRIGGER') THEN
-      -- estimate_line is the one DELETE exception: a revised proposed estimate replaces its own lines (V65).
+      -- DELETE exceptions: a revised proposed estimate replaces its own lines (V65); a company member can be removed (V96); a specialist removes a wrong work photo.
       RAISE EXCEPTION 'unexpected runtime table privileges on %', target;
     END IF;
   END LOOP;
@@ -48,6 +48,20 @@ BEGIN
      has_table_privilege(app, 'business_application_event', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on Business onboarding tables';
   END IF;
+
+  IF NOT has_table_privilege(app, 'mkt_budget_limit', 'SELECT') OR NOT has_table_privilege(app, 'mkt_budget_limit', 'INSERT') OR
+     NOT has_table_privilege(app, 'mkt_budget_limit', 'UPDATE') OR
+     has_table_privilege(app, 'mkt_budget_limit', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'mkt_emergency_stop', 'UPDATE') OR
+     has_table_privilege(app, 'mkt_emergency_stop', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on marketing budget tables';
+  END IF;
+  FOREACH target IN ARRAY ARRAY['mkt_ad_spend'::regclass, 'mkt_spend_confirmation', 'mkt_budget_journal'] LOOP
+    IF NOT has_table_privilege(app, target, 'SELECT') OR NOT has_table_privilege(app, target, 'INSERT') OR
+       has_any_column_privilege(app, target, 'UPDATE') OR has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'append-only marketing table % has unexpected runtime privileges', target;
+    END IF;
+  END LOOP;
 
   IF NOT has_table_privilege(app, 'user_address', 'SELECT,INSERT,UPDATE,DELETE') OR
      has_table_privilege(app, 'user_address', 'TRUNCATE,REFERENCES,TRIGGER') THEN
@@ -103,15 +117,16 @@ BEGIN
   END IF;
 
   IF NOT has_table_privilege(app, 'city', 'SELECT') OR
-     has_table_privilege(app, 'city', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+     NOT has_table_privilege(app, 'city', 'INSERT') OR
+     NOT has_table_privilege(app, 'city', 'UPDATE') OR
+     has_table_privilege(app, 'city', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on city';
   END IF;
 
   IF NOT has_table_privilege(app, 'home_banner', 'SELECT') OR
-     NOT has_column_privilege(app, 'home_banner', 'image_key', 'UPDATE') OR
-     has_table_privilege(app, 'home_banner', 'UPDATE') OR
-     has_column_privilege(app, 'home_banner', 'active', 'UPDATE') OR
-     has_table_privilege(app, 'home_banner', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+     NOT has_table_privilege(app, 'home_banner', 'INSERT') OR
+     NOT has_table_privilege(app, 'home_banner', 'UPDATE') OR
+     has_table_privilege(app, 'home_banner', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on home_banner';
   END IF;
 
@@ -181,6 +196,14 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on thread tables';
   END IF;
 
+  FOREACH target IN ARRAY ARRAY['mkt_audience_consent','mkt_audience_delivery_pref','mkt_audience_member']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR NOT has_table_privilege(app,target,'UPDATE') OR NOT has_table_privilege(app,target,'DELETE')
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected marketing audience privileges on %',target;
+    END IF;
+  END LOOP;
+
   FOREACH target IN ARRAY ARRAY['notification_device','notification_outbox','notification_preference','notification_cursor','notification_seen']::regclass[] LOOP
     IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
        OR has_table_privilege(app,target,'UPDATE') <> (target::text <> 'notification_seen')
@@ -195,11 +218,89 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on control_order_policy';
   END IF;
 
+  FOREACH target IN ARRAY ARRAY['mkt_partner_lead','mkt_competitor','mkt_market_observation','mkt_partner_stage_event','mkt_partner_contact_event']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_any_column_privilege(app,target,'UPDATE') <> (target::text NOT IN ('mkt_partner_stage_event','mkt_partner_contact_event'))
+       -- Lead retention (V116) may delete a lead with its history; the history triggers refuse every other delete.
+       OR has_table_privilege(app,target,'DELETE') <> (target::text NOT IN ('mkt_competitor','mkt_market_observation'))
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected partner CRM privileges on %',target;
+    END IF;
+  END LOOP;
+
+  FOREACH target IN ARRAY ARRAY['mkt_content_item','mkt_ai_agent_task','mkt_content_version','mkt_content_event']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_any_column_privilege(app,target,'UPDATE') <> (target IN ('mkt_content_item'::regclass, 'mkt_ai_agent_task'::regclass))
+       OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected marketing content privileges on %',target;
+    END IF;
+  END LOOP;
+
+  FOREACH target IN ARRAY ARRAY['account_restriction','restriction_appeal']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR NOT has_table_privilege(app,target,'UPDATE') OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected restriction privileges on %',target;
+    END IF;
+  END LOOP;
+
+  FOREACH target IN ARRAY ARRAY['legal_acceptance','account_data_export']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR NOT has_table_privilege(app,target,'DELETE') OR has_any_column_privilege(app,target,'UPDATE')
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected privacy privileges on %',target;
+    END IF;
+  END LOOP;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR
      has_sequence_privilege(app, 'booking_event_id_seq', 'SELECT,UPDATE') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway or audit sequence privileges';
+  END IF;
+
+  FOREACH target IN ARRAY ARRAY['security_event','security_incident_event','risk_rule','risk_signal','fraud_case_event',
+                                'security_incident','fraud_case',
+                                'security_policy_version','security_policy_decision']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_any_column_privilege(app,target,'UPDATE') <> (target IN ('security_incident'::regclass, 'fraud_case'::regclass))
+       OR has_table_privilege(app,target,'DELETE')
+          <> (target IN ('risk_signal'::regclass, 'fraud_case'::regclass, 'fraud_case_event'::regclass))
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected security privileges on %',target;
+    END IF;
+  END LOOP;
+
+  IF NOT has_table_privilege(app, 'global_outbox', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_outbox', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_aggregate_version', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'global_aggregate_version', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_projection', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_projection', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_cursor', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_cursor', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_restriction', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_restriction', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_erasure', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_erasure', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_city', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_city', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_company', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_company', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_backfill', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_backfill', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_reconciliation', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_reconciliation', 'TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on global channel tables';
+  END IF;
+
+  IF NOT has_function_privilege(app, 'partition_ensure_months(text, integer)', 'EXECUTE') OR
+     NOT has_function_privilege(app, 'partition_status()', 'EXECUTE') OR
+     NOT has_function_privilege(app, 'partition_drop_expired(text, integer)', 'EXECUTE') OR
+     EXISTS (SELECT 1 FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+             WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'partition\_%' AND a.grantee = 0) OR
+     EXISTS (SELECT 1 FROM pg_inherits i, pg_class c WHERE c.oid = i.inhrelid AND c.relnamespace = 'public'::regnamespace
+             AND c.relkind = 'r' AND has_table_privilege(app, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on partitions or partition functions';
   END IF;
 END
 $$;

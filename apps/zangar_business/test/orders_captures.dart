@@ -9,9 +9,7 @@ import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/dispute_detail_screen.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
 import 'package:zangar_business/ui/estimate_detail_screen.dart';
-import 'package:zangar_business/ui/order_accepted_screen.dart';
 import 'package:zangar_business/ui/order_history_screen.dart';
-import 'package:zangar_business/ui/today_screen.dart';
 
 import 'support/shot.dart';
 import 'capture_fixtures.dart';
@@ -79,6 +77,31 @@ void registerOrdersCaptures() {
     final a = captureOrdersApi();
     await captureScreen(t, 'order_incoming', incomingOrderFixture(a));
   });
+
+  for (final (name, status, master) in [('order_no_master', OrderStatus.confirmed, false), ('order_assigned', OrderStatus.assigned, true)]) {
+    testWidgets('capture $name', skip: !shotsEnabled, (t) async {
+      final a = captureOrdersApi();
+      final order = Order(
+        id: 'v31',
+        status: status,
+        serviceTitle: 'Замена смесителя',
+        slot: CityTime.now().copyWith(hour: 14, minute: 0),
+        street: 'ул. Абая, 24',
+        apartment: '18',
+        version: 1,
+        serviceId: 'svc1',
+        orderNumber: 'Z-100042',
+        note: 'Кран на кухне подтекает, вода под раковиной.',
+        priceType: 'fixed',
+        priceFrom: 8000,
+        customerName: 'Алия Н.',
+        specialistId: master ? 'sp1' : null,
+        specialistName: master ? 'Ерлан Садыков' : null,
+      );
+      a.orders = [order];
+      await captureScreen(t, name, OrderScreen(order: order, api: a));
+    });
+  }
 
   testWidgets('capture disputes', skip: !shotsEnabled, (t) async {
     final a = captureOrdersApi();
@@ -340,7 +363,7 @@ void registerOrdersCaptures() {
     await captureScreen(t, 'estimate_detail', EstimateDetailScreen(api: a, order: assigned, estimate: estimate));
   });
 
-  testWidgets('capture confirm sheet', skip: !shotsEnabled, (t) async {
+  testWidgets('capture accept sheet', skip: !shotsEnabled, (t) async {
     final pending = Order(
       id: 'o19',
       status: OrderStatus.pending,
@@ -358,7 +381,7 @@ void registerOrdersCaptures() {
     );
     await captureScreen(
       t,
-      'confirm_sheet',
+      'accept_sheet',
       OrderScreen(order: pending, api: captureOrdersApi()),
       settle: (t) async {
         await t.pumpAndSettle();
@@ -537,29 +560,5 @@ void registerOrdersCaptures() {
       currency: 'KZT',
     );
     await captureScreen(t, 'order_photos', OrderPhotosScreen(api: a, order: done));
-  });
-
-  testWidgets('capture order accepted', skip: !shotsEnabled, (t) async {
-    final confirmed = Order(
-      id: 'o20',
-      status: OrderStatus.confirmed,
-      serviceTitle: 'Замена смесителя',
-      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
-      slotMinutes: 120,
-      street: 'Алматы, ул. Абая, 150',
-      apartment: '32',
-      version: 2,
-      serviceId: 's1',
-      orderNumber: 'HS-45829',
-      priceType: 'fixed',
-      priceFrom: 18000,
-      currency: 'KZT',
-      customerName: 'Ануар М.',
-    );
-    await captureScreen(t, 'order_accepted', OrderAcceptedScreen(order: confirmed, onAssign: () async {}, onCall: () async {}));
-  });
-
-  testWidgets('capture today', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'today', TodayScreen(api: captureOrdersApi(), now: DateTime(2026, 12, 14, 12)));
   });
 }

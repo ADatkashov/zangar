@@ -1,0 +1,14 @@
+# Traces and logs of a Java service, sent over TLS to the collector on the monitoring host. Added by deploy.sh only
+# when the host has a collector address and otel-agent.sh has put the agent in place.
+services:
+  app:
+    volumes:
+      - ${ZANGAR_OTEL_DIR:?}:/otel:ro
+    extra_hosts: ["monitoring.zangar.internal:${ZANGAR_MONITORING_IP:?}"]
+    environment:
+      JDK_JAVA_OPTIONS: -javaagent:/otel/agent.jar
+      OTEL_JAVAAGENT_CONFIGURATION_FILE: /otel/java-agent.properties
+      OTEL_EXPORTER_OTLP_ENDPOINT: https://monitoring.zangar.internal:4318
+      OTEL_EXPORTER_OTLP_CERTIFICATE: /otel/ca.crt
+      OTEL_SERVICE_NAME: ${ZANGAR_SERVICE:?}
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=${ZANGAR_ENVIRONMENT:?}

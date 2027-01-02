@@ -6,31 +6,46 @@ on:
   pull_request:
     paths:
       - 'platform/identity/**'
+      - '!platform/identity/**/*.md'
+      - '!platform/identity/docs/**'
+      - 'platform/identity/contract/**'
       - 'packages/zangar_identity/**'
-      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
-      - 'templates/spring-service/src/test/java/com/zangar/reference/security/**'
       - '.github/workflows/identity.yml'
       - '.github/workflows/identity-dev-otp-limits.yml'
       - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
+      - 'templates/spring-service/build.gradle'
+      - 'templates/spring-service/settings.gradle'
+      - 'templates/spring-service/gradlew'
+      - 'templates/spring-service/gradle/**'
+      - 'templates/spring-service/src/test/**'
+      - 'templates/spring-service/src/main/**'
   push:
     branches: [main]
     paths:
       - 'platform/identity/**'
+      - '!platform/identity/**/*.md'
+      - '!platform/identity/docs/**'
+      - 'platform/identity/contract/**'
       - 'packages/zangar_identity/**'
-      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity.yml'
       - '.github/workflows/identity-dev-otp-limits.yml'
       - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
+      - 'templates/spring-service/build.gradle'
+      - 'templates/spring-service/settings.gradle'
+      - 'templates/spring-service/gradlew'
+      - 'templates/spring-service/gradle/**'
+      - 'templates/spring-service/src/test/**'
+      - 'templates/spring-service/src/main/**'
   schedule:
     - cron: '17 3 * * *'   # nightly regression against the pinned Keycloak image
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  # Cancel superseded PR runs only. Runs on main are NEVER cancelled (they were: consecutive merges cancelled each other).
-  group: identity-${{ github.ref }}
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   policy:
@@ -39,7 +54,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: '3.12'}
       - name: Realm policy unit tests and declared environments
         run: |
@@ -78,7 +93,7 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: '3.12'}
       - name: Emulate Neon (provisioning role in neon_superuser, NOT a real superuser)
         env: {PGPASSWORD: ci-superuser-only}

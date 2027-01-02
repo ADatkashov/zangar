@@ -29,6 +29,10 @@ class MarketingReferralTest extends IntegrationBase {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
 
+    @org.junit.jupiter.api.BeforeEach void promosWithZangarMoney() {
+        promoFlags(jdbc, true);
+    }
+
     private static final String ME = "/api/v1/me/marketing/referral";
     private static final String CTL = "/api/v1/control/marketing";
 

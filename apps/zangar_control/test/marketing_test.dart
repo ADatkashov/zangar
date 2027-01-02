@@ -99,12 +99,13 @@ void main() {
     await t.tap(find.byKey(const Key('mkt-create')));
     await t.pumpAndSettle();
     expect(t.widget<FilledButton>(find.byKey(const Key('mkt-save'))).onPressed, isNull);
-    await t.enterText(find.byKey(const Key('mkt-f-title-ru')), 'Новая акция');
-    await t.enterText(find.byKey(const Key('mkt-f-title-kk')), 'Жаңа науқан');
-    await t.enterText(find.byKey(const Key('mkt-f-title-en')), 'New promo');
-    await t.enterText(find.byKey(const Key('mkt-f-cta-ru')), 'Открыть');
-    await t.enterText(find.byKey(const Key('mkt-f-cta-kk')), 'Ашу');
-    await t.enterText(find.byKey(const Key('mkt-f-cta-en')), 'Open');
+    for (final (lang, title, cta) in [('ru', 'Новая акция', 'Открыть'), ('kk', 'Жаңа науқан', 'Ашу'), ('en', 'New promo', 'Open')]) {
+      await t.ensureVisible(find.byKey(Key('mkt-lang-$lang')));
+      await t.tap(find.byKey(Key('mkt-lang-$lang')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(Key('mkt-f-title-$lang')), title);
+      await t.enterText(find.byKey(Key('mkt-f-cta-$lang')), cta);
+    }
     await t.pump();
     for (final pair in [('sort','2147483648'), ('sort','bad'), ('cities','a,')]) {
       final field = find.byKey(Key('mkt-f-${pair.$1}'));

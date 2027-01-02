@@ -1,9 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/booking/http_backend.dart';
+import 'package:zangar_client/shell/edit_profile_screen.dart';
 import 'package:zangar_client/shell/user_profile.dart';
+
+import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 
 class FakeProfileServer implements ProfileApi {
   String? name;
@@ -90,5 +95,21 @@ void main() {
     expect(await api.getName(), (displayName: null, surname: null));
     expect(await api.putName('Данияр', 'Сериков'), (displayName: 'Данияр', surname: 'Сериков'));
     expect(seen, ['GET /api/v1/me/profile', 'PUT /api/v1/me/profile']);
+  });
+
+  testWidgets('a profile that failed to load is asked again and fills the open form', (t) async {
+    final server = FakeProfileServer()
+      ..name = 'Айгерим'
+      ..offline = true;
+    final profile = UserProfile(remote: server);
+    await signedIn(t, FakeBackend(services: [electrician]), openServices: false, profile: profile);
+    expect(profile.loadFailed, isTrue);
+    server.offline = false;
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await pause(t);
+    final navigator = t.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (context) => EditProfileScreen(profile: profile))));
+    await pause(t);
+    expect(find.widgetWithText(TextField, 'Айгерим'), findsOneWidget);
   });
 }

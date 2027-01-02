@@ -1,0 +1,139 @@
+name: Feature Flags Deploy
+# Deploys or rolls back Feature Flags on Render FREE (DEV) by IMAGE DIGEST. Manual, main only, GitHub Environment `dev`; the digest must
+# be a signed image published by feature-flags-image.yml from a commit on main. Migrations are NOT run here: run Feature Flags DB first.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [deploy, rollback]
+        required: true
+      digest:
+        description: Image digest, sha256:<64 hex>
+        type: string
+        required: true
+      schema_compatibility:
+        description: "ROLLBACK ONLY: type `confirmed-schema-compatible` after checking that the target digest runs on the current schema"
+        type: string
+        required: false
+      db_tls:
+        description: "TLS of the runtime DB_URL: keep it, check the server certificate (verify-full), or go back (require)"
+        type: choice
+        options: [keep, verify-full, require]
+        default: keep
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: feature-flags-deploy-dev
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/adatkashov/zangar-feature-flags
+  SERVICE: zangar-dev-feature-flags
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      DIGEST: ${{ inputs.digest }}
+      MODE: ${{ inputs.mode }}
+      SCHEMA_COMPATIBILITY: ${{ inputs.schema_compatibility }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate inputs
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
+          if [ "$MODE" = rollback ] && [ "$SCHEMA_COMPATIBILITY" != confirmed-schema-compatible ]; then
+            echo "::error::rollback refused: confirm schema compatibility first"; exit 1; fi
+          [ -n "$RENDER_API_KEY" ] || { echo "::error::missing RENDER_API_KEY"; exit 1; }
+      - name: Discover the Render service (must exist, must be free)
+        run: |
+          set -euo pipefail
+          svc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=${SERVICE}&limit=5")
+          row=$(echo "$svc" | jq -c --arg n "$SERVICE" '[.[]|select(.service.name==$n)][0].service // empty')
+          [ -n "$row" ] || { echo "::error::Render service ${SERVICE} not found (needs the approved Terraform Apply)"; exit 1; }
+          id=$(echo "$row" | jq -r .id); url=$(echo "$row" | jq -r .serviceDetails.url); plan=$(echo "$row" | jq -r .serviceDetails.plan)
+          [ "$plan" = free ] || { echo "::error::service plan is '$plan', expected free (free infrastructure policy)"; exit 1; }
+          echo "RENDER_SERVICE_ID=$id" >> "$GITHUB_ENV"; echo "PUBLIC_URL=${url%/}" >> "$GITHUB_ENV"
+          echo "service $id plan=$plan url=${url%/}"
+      - name: Runtime credentials must have been provisioned (Feature Flags DB rotate)
+        run: |
+          export SID="$RENDER_SERVICE_ID"
+          v=$(python3 platform/identity/scripts/render_env.py get DB_PASSWORD); echo "::add-mask::$v"
+          [ -n "$v" ] || { echo "::error::DB_PASSWORD is not set on the service: run Feature Flags DB with mode=rotate first"; exit 1; }
+          u=$(python3 platform/identity/scripts/render_env.py get DB_URL); echo "::add-mask::$u"
+          [ -n "$u" ] || { echo "::error::DB_URL is not set on the service"; exit 1; }
+      - name: Set the TLS mode of the runtime DB_URL (takes effect with this deploy; the URL is never printed)
+        if: inputs.db_tls != 'keep'
+        env:
+          DB_TLS: ${{ inputs.db_tls }}
+        run: |
+          set -euo pipefail
+          export SID="$RENDER_SERVICE_ID"
+          url=$(python3 platform/identity/scripts/render_env.py get DB_URL); echo "::add-mask::$url"
+          new=$(printf '%s' "$url" | python3 infrastructure/scripts/db_url_tls.py "$DB_TLS"); echo "::add-mask::$new"
+          printf '%s' "$new" | python3 platform/identity/scripts/render_env.py put DB_URL
+          echo "DB_URL TLS mode: $DB_TLS" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sync the Control bootstrap from Home Services (only these subjects may change flags; values never printed)
+        run: |
+          set -euo pipefail
+          hs=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-home-services&limit=5" \
+            | jq -r '[.[]|select(.service.name=="zangar-dev-home-services")][0].service.id // empty')
+          want=""
+          [ -z "$hs" ] || want=$(SID="$hs" python3 platform/identity/scripts/render_env.py get ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS)
+          if [ -z "$want" ]; then
+            echo "::warning::ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS is not set on Home Services: left unchanged here (unset means nobody can change flags)"; exit 0
+          fi
+          echo "::add-mask::$want"
+          for subject in ${want//,/ }; do echo "::add-mask::$subject"; done
+          export SID="$RENDER_SERVICE_ID"
+          have=$(python3 platform/identity/scripts/render_env.py get ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS)
+          if [ -n "$have" ]; then echo "::add-mask::$have"; fi
+          if [ "$have" != "$want" ]; then
+            printf '%s' "$want" | python3 platform/identity/scripts/render_env.py put ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS
+            echo "ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS synced"
+          else
+            echo "ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS already in sync"
+          fi
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify signature, provenance identity and commit binding of the digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/feature-flags-image\.yml@refs/(heads/main|tags/feature-flags-v[0-9.]+)$" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+          rev=$(docker buildx imagetools inspect "${IMAGE}@${DIGEST}" --format '{{json .Image}}' | jq -r '.. | .config? // empty | .Labels? // empty | ."org.opencontainers.image.revision" // empty' | head -1)
+          [ -n "$rev" ] || { echo "::error::no revision label"; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/compare/${rev}...main" --jq '.status' | grep -qE 'identical|ahead' || { echo "::error::image commit is not on main"; exit 1; }
+          echo "IMAGE_COMMIT=$rev" >> "$GITHUB_ENV"
+      - name: Trigger Render deploy of exactly this digest
+        run: |
+          out=$(curl -sS -X POST "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys" \
+            -H "Authorization: Bearer ${RENDER_API_KEY}" -H 'Content-Type: application/json' -d "{\"imageUrl\":\"${IMAGE}@${DIGEST}\"}")
+          id=$(echo "$out" | jq -r '.id // empty'); [ -n "$id" ] || { echo "::error::deploy not accepted"; exit 1; }
+          echo "DEPLOY_ID=$id" >> "$GITHUB_ENV"
+      - name: Wait until live
+        run: |
+          for i in $(seq 1 90); do
+            st=$(curl -sS "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys/${DEPLOY_ID}" -H "Authorization: Bearer ${RENDER_API_KEY}" | jq -r .status)
+            echo "deploy status: $st"
+            case "$st" in live) exit 0;; build_failed|update_failed|canceled|deactivated) exit 1;; esac
+            sleep 20
+          done; exit 1
+      - name: Smoke
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 30 --retry 10 --retry-all-errors --retry-delay 10 "$PUBLIC_URL/actuator/health/readiness"; echo
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$PUBLIC_URL/api/v1/feature-flags/beauty.partner_cabinet")
+          echo "anonymous evaluation: $code"; test "$code" = 401
+          for key in beauty.enabled home_services.enabled; do
+            curl -fsS --max-time 30 "$PUBLIC_URL/api/v1/feature-flags/$key"; echo
+          done
+      - name: Record
+        if: always()
+        run: echo "mode=${MODE} digest=${DIGEST} commit=${IMAGE_COMMIT:-unknown} deploy=${DEPLOY_ID:-none} url=${PUBLIC_URL:-none} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

@@ -172,11 +172,11 @@ void main() {
       'blockedBy': 'op',
     });
     final api = HttpClientDirectoryApi(baseUrl: 'https://h', send: w.send);
-    final b = await api.block('c1', '  fake ');
+    final b = await api.block('c1', (reason: '  fake ', partyNote: null, expiresAt: null));
     expect(b.blockedBy, 'op');
     expect(jsonDecode(w.requests.single.body), {'reason': 'fake'});
     final w2 = _Wire(204, null);
-    await HttpClientDirectoryApi(baseUrl: 'https://h', send: w2.send).unblock('c1');
+    await HttpClientDirectoryApi(baseUrl: 'https://h', send: w2.send).unblock('c1', reason: 'ok');
     expect(w2.requests.single.url.path, '/api/v1/control/clients/c1/unblock');
   });
 }

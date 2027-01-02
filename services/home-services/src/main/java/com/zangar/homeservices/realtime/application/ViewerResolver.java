@@ -5,6 +5,7 @@ import com.zangar.homeservices.partners.application.PartnerAccess;
 import com.zangar.homeservices.partners.domain.Membership;
 import com.zangar.homeservices.partners.domain.Permission;
 import com.zangar.homeservices.realtime.domain.Viewer;
+import com.zangar.homeservices.shared.Shards;
 import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.web.ApiException;
 import java.util.Collection;
@@ -24,7 +25,10 @@ public class ViewerResolver {
     private final SpecialistAccess specialists;
     private final OperatorDirectory operators;
 
-    ViewerResolver(PartnerAccess partners, SpecialistAccess specialists, OperatorDirectory operators) {
+    private final Shards shards;
+
+    ViewerResolver(PartnerAccess partners, SpecialistAccess specialists, OperatorDirectory operators, Shards shards) {
+        this.shards = shards;
         this.partners = partners;
         this.specialists = specialists;
         this.operators = operators;
@@ -32,6 +36,10 @@ public class ViewerResolver {
 
     /** 403 when the token's app and roles do not allow a realtime session. */
     public Viewer resolve(Authentication authentication) {
+        return shards.onPrimary(() -> onPrimary(authentication));
+    }
+
+    private Viewer onPrimary(Authentication authentication) {
         if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) throw forbidden();
         Set<String> roles = names(authentication.getAuthorities());
         String subject = jwt.getSubject();
@@ -43,8 +51,10 @@ public class ViewerResolver {
             }
             case "zangar-pro" -> {
                 require(roles, "ROLE_pro");
-                yield Viewer.pro(subject, specialists.linked(subject).filter(s -> s.active() && !s.restricted())
-                        .map(s -> s.id()).orElse(null));
+                // The specialist row lives on the shard of the company's city.
+                yield Viewer.pro(subject, shards.each(() -> specialists.linked(subject)
+                                .filter(s -> s.active() && !s.restricted()).map(s -> s.id()).orElse(null))
+                        .stream().filter(java.util.Objects::nonNull).findFirst().orElse(null));
             }
             case "zangar-business" -> business(subject, roles);
             case "zangar-control", "zangar-control-web" -> {

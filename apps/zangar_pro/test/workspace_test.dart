@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart' show proDarkTheme, proLightTheme;
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
@@ -13,6 +14,7 @@ import 'package:zangar_pro/ui/schedule_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
 
 import 'support/fake_jobs.dart' show FakeApi, job;
+import 'package:zangar_pro/jobs/job_filter.dart';
 
 Future<void> pumpScreen(
   WidgetTester t,
@@ -28,8 +30,8 @@ Future<void> pumpScreen(
   await t.pumpWidget(
     MaterialApp(
       key: UniqueKey(),
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: proLightTheme(),
+      darkTheme: proDarkTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       localeResolutionCallback: (l, supported) => supported.firstWhere(
@@ -48,12 +50,12 @@ void main() {
     await pumpScreen(t, api, DashboardScreen(api: api));
     await t.tap(find.byKey(const Key('availability-switch')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('unavailable-block')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-unavailable')), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('become-available')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('become-available')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('unavailable-block')), findsNothing);
+    expect(find.byKey(const Key('dashboard-unavailable')), findsNothing);
     api.calls.clear();
     await t.tap(find.byKey(const Key('availability-open')));
     await t.pumpAndSettle();
@@ -67,11 +69,11 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('availability:false'));
     expect(find.byType(AvailabilityScreen), findsNothing);
-    expect(find.byKey(const Key('unavailable-block')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-unavailable')), findsOneWidget);
   });
 
   testWidgets(
-    'dashboard: greeting, today summary, next job and availability toggle hits the server',
+    'dashboard: current job, next job and availability toggle hits the server',
     (t) async {
       final now = CityTime.now();
       final api = FakeApi([
@@ -93,18 +95,18 @@ void main() {
       ]);
       api.feedData = const Feed(unread: 1, items: []);
       await pumpScreen(t, api, DashboardScreen(api: api));
-      expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget);
-      expect(find.textContaining('Тестовый мастер'), findsOneWidget);
-      expect(find.byKey(const Key('new-job-banner')), findsOneWidget);
+      // A job in work is the screen's subject; the new assignment waits in the orders.
+      expect(find.byKey(const Key('today-job-card')), findsOneWidget);
+      expect(find.byKey(const Key('new-job-banner')), findsNothing);
       await t.scrollUntilVisible(find.byKey(const Key('next-job-card')), 120);
       expect(find.byKey(const Key('next-job-card')), findsOneWidget);
       await t.tap(find.byKey(const Key('availability-switch')));
       await t.pumpAndSettle();
       expect(api.calls, contains('availability:false'));
-      // Ref 13: the whole home becomes the unavailable state page (no switch, no counters).
+      // Off the line the job under way stays, with its action; the notice and the way back appear.
       expect(find.byKey(const Key('dashboard-unavailable')), findsOneWidget);
-      expect(find.byKey(const Key('availability-switch')), findsNothing);
-      expect(find.byKey(const Key('summary-assigned')), findsNothing);
+      expect(find.byKey(const Key('today-job-card')), findsOneWidget);
+      expect(find.byKey(const Key('slide-action')), findsOneWidget);
     },
   );
 
@@ -118,7 +120,7 @@ void main() {
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
     await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: DashboardScreen(api: api, autoRefreshInterval: const Duration(seconds: 5)),
@@ -127,12 +129,12 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump();
     expect(api.listCalls, 1);
-    expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget);
+    expect(find.byKey(const Key('availability-card')), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
     await t.pump();
     await t.pump();
     expect(api.listCalls, 2, reason: 'the timer fired exactly one silent reload');
-    expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget, reason: 'no skeleton flash during silent reload');
+    expect(find.byKey(const Key('availability-card')), findsOneWidget, reason: 'no skeleton flash during silent reload');
     await t.pumpWidget(const SizedBox());
     await t.pump();
   });
@@ -145,7 +147,7 @@ void main() {
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
     await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: JobsScreen(api: api, autoRefreshInterval: const Duration(seconds: 5)),
@@ -177,13 +179,12 @@ void main() {
       expect(find.byKey(const Key('account-deactivated')), findsOneWidget);
       expect(find.text('Ваш аккаунт деактивирован компанией'), findsOneWidget);
 
-      // ref 8: restricted is its own full state with a working support CTA and retry
+      // ref 8: restricted is its own full state with a working support CTA; pull to re-read
       final restricted = FakeApi([])
         ..meError = const JobsApiException(403, 'account_restricted');
       await pumpScreen(t, restricted, DashboardScreen(api: restricted));
       expect(find.byKey(const Key('account-restricted')), findsOneWidget);
       expect(find.text('Доступ к аккаунту ограничен'), findsOneWidget);
-      expect(find.text('Что делать?'), findsOneWidget);
       expect(find.textContaining('проверкой данных'), findsOneWidget);
       await t.ensureVisible(find.byKey(const Key('account-restricted-support')));
       await t.pumpAndSettle();
@@ -193,8 +194,7 @@ void main() {
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       restricted.meError = null;
-      await t.scrollUntilVisible(find.byKey(const Key('account-restricted-retry')), 120);
-      await t.tap(find.byKey(const Key('account-restricted-retry')));
+      await t.fling(find.byKey(const Key('account-restricted')), const Offset(0, 400), 1200);
       await t.pumpAndSettle();
       expect(find.byKey(const Key('account-restricted')), findsNothing);
 
@@ -206,6 +206,18 @@ void main() {
     },
   );
 
+  testWidgets('orders segment chips are all visible on narrow phones', (t) async {
+    for (final width in [320.0, 360.0]) {
+      final api = FakeApi([job(JobStatus.assigned)]);
+      await pumpScreen(t, api, JobsScreen(api: api), size: Size(width, 780));
+      for (final seg in JobSegment.values) {
+        final rect = t.getRect(find.byKey(Key('seg-${seg.name}')));
+        expect(rect.left, greaterThanOrEqualTo(0), reason: '$seg at $width');
+        expect(rect.right, lessThanOrEqualTo(width), reason: '$seg at $width');
+      }
+    }
+  });
+
   testWidgets('orders filter narrows by search text', (t) async {
     final api = FakeApi([
       job(JobStatus.assigned, id: 'mixer', title: 'Ремонт смесителя'),
@@ -213,31 +225,16 @@ void main() {
     ]);
     await pumpScreen(t, api, JobsScreen(api: api));
     expect(find.byKey(const Key('job-mixer')), findsOneWidget);
-    await t.tap(find.byKey(const Key('jobs-filter')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('filter-query')), 'смесител');
-    for (var i = 0; i < 6; i++) {
-      if (find.byKey(const Key('filter-apply')).evaluate().isNotEmpty) break;
-      await t.drag(find.byType(ListView).first, const Offset(0, -250));
-      await t.pumpAndSettle();
-    }
-    await t.ensureVisible(find.byKey(const Key('filter-apply')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.enterText(find.byKey(const Key('jobs-search')), 'смесител');
     await t.pumpAndSettle();
     expect(find.byKey(const Key('job-mixer')), findsOneWidget);
     expect(find.byKey(const Key('job-socket')), findsNothing);
 
-    // The status chips narrow further (ref 20): cancelled-only hides both assigned jobs.
-    await t.tap(find.byKey(const Key('jobs-filter')));
+    // The sheet narrows further and keeps the search: the jobs are not for tomorrow.
+    await t.tap(find.byTooltip('Фильтр'));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('filter-status-cancelled')));
+    await t.tap(find.byKey(const Key('period-tomorrow')));
     await t.pumpAndSettle();
-    for (var i = 0; i < 6; i++) {
-      if (find.byKey(const Key('filter-apply')).evaluate().isNotEmpty) break;
-      await t.drag(find.byType(ListView).first, const Offset(0, -250));
-      await t.pumpAndSettle();
-    }
     await t.ensureVisible(find.byKey(const Key('filter-apply')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('filter-apply')));
@@ -261,7 +258,7 @@ void main() {
     final doneY = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
     expect(newY, lessThan(doneY));
 
-    await t.tap(find.byKey(const Key('jobs-filter')));
+    await t.tap(find.byTooltip('Фильтр'));
     await t.pumpAndSettle();
     for (var i = 0; i < 6; i++) {
       if (find.byKey(const Key('filter-sort-time')).evaluate().isNotEmpty) break;
@@ -287,7 +284,7 @@ void main() {
   });
 
   testWidgets(
-    'schedule day view ends at add-available-time; week view carries company hours and the switch',
+    'schedule day view lists the day, its week row opens it, company hours are behind the notice',
     (t) async {
       final now = CityTime.now();
       final api = FakeApi([
@@ -297,20 +294,28 @@ void main() {
           slot: DateTime(now.year, now.month, now.day, 11),
         ),
       ]);
+      api.scheduleData.add(const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'));
       await pumpScreen(t, api, ScheduleScreen(api: api));
       expect(find.byKey(const Key('schedule-job-s1')), findsOneWidget);
       expect(find.byKey(const Key('work-schedule-note')), findsNothing);
-      expect(find.byKey(const Key('availability-switch')), findsNothing);
+      expect(find.byType(Switch), findsNothing);
       await t.tap(find.byKey(const Key('schedule-mode-week')));
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.byKey(const Key('availability-switch')), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.byKey(const Key('schedule-job-s1')), findsNothing);
+      expect(find.byType(Switch), findsNothing);
+      await t.tap(find.byKey(Key('schedule-day-${now.day}-${now.month}')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('schedule-job-s1')), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('open-work-schedule')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('open-work-schedule')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('work-schedule-note')), findsOneWidget);
-      expect(find.byKey(const Key('availability-switch')), findsOneWidget);
     },
   );
 
   testWidgets(
-    'schedule month view: tapping a day with a job lists it; company schedule is read-only data',
+    'schedule month view: tapping a day with a job lists it',
     (t) async {
       final now = CityTime.now();
       final api = FakeApi([
@@ -320,15 +325,9 @@ void main() {
           slot: DateTime(now.year, now.month, now.day, 11),
         ),
       ]);
-      api.scheduleData.add(
-        const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
-      );
       await pumpScreen(t, api, ScheduleScreen(api: api));
       await t.tap(find.byKey(const Key('schedule-mode-month')));
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.byKey(const Key('company-schedule')), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.text('09:00–18:00'), findsOneWidget);
-      await t.scrollUntilVisible(find.byKey(const Key('month-range')), -200, scrollable: find.byType(Scrollable).first);
       expect(find.byKey(const Key('month-range')), findsOneWidget);
       await t.ensureVisible(
         find.byKey(Key('schedule-month-day-${now.day}-${now.month}')),
@@ -342,6 +341,37 @@ void main() {
       expect(find.byKey(const Key('schedule-job-m1')), findsOneWidget);
     },
   );
+
+  testWidgets('history searches the own orders by number, narrows by status and filters', (t) async {
+    final now = CityTime.now();
+    final api = FakeApi([
+      job(JobStatus.assigned, id: 'h1', orderNumber: 'Z-100201', slot: DateTime(now.year, now.month, now.day, 11)),
+      job(JobStatus.completed, id: 'h2', orderNumber: 'Z-100202', slot: DateTime(now.year, now.month, now.day - 3, 9)),
+    ]);
+    await pumpScreen(t, api, ScheduleScreen(api: api));
+    await t.ensureVisible(find.byKey(const Key('schedule-history')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('schedule-history')));
+    await t.pumpAndSettle();
+    final open = find.byKey(const Key('history-job-h1'));
+    final done = find.byKey(const Key('history-job-h2'));
+    expect((open.evaluate().length, done.evaluate().length), (1, 1));
+    await t.enterText(find.byType(TextField), '100202');
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (0, 1));
+    await t.enterText(find.byType(TextField), '');
+    await t.tap(find.byKey(const Key('history-status-active')));
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (1, 0));
+    await t.tap(find.byKey(const Key('history-status-all')));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Фильтр'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('filter-period-today')));
+    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (1, 0));
+  });
 
   testWidgets(
     'job map: with a customer point it renders a map, without one it says so honestly',
@@ -362,7 +392,7 @@ void main() {
       // instead of pumpAndSettle and assert the SDK widget is in the tree.
       await t.pumpWidget(
         MaterialApp(
-          theme: zangarLightTheme(),
+          theme: proLightTheme(),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
           home: JobMapScreen(
@@ -402,6 +432,37 @@ void main() {
     },
   );
 
+  testWidgets('history searches the own orders by number, narrows by status and filters', (t) async {
+    final now = CityTime.now();
+    final api = FakeApi([
+      job(JobStatus.assigned, id: 'h1', orderNumber: 'Z-100201', slot: DateTime(now.year, now.month, now.day, 11)),
+      job(JobStatus.completed, id: 'h2', orderNumber: 'Z-100202', slot: DateTime(now.year, now.month, now.day - 3, 9)),
+    ]);
+    await pumpScreen(t, api, ScheduleScreen(api: api));
+    await t.ensureVisible(find.byKey(const Key('schedule-history')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('schedule-history')));
+    await t.pumpAndSettle();
+    final open = find.byKey(const Key('history-job-h1'));
+    final done = find.byKey(const Key('history-job-h2'));
+    expect((open.evaluate().length, done.evaluate().length), (1, 1));
+    await t.enterText(find.byType(TextField), '100202');
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (0, 1));
+    await t.enterText(find.byType(TextField), '');
+    await t.tap(find.byKey(const Key('history-status-active')));
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (1, 0));
+    await t.tap(find.byKey(const Key('history-status-all')));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Фильтр'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('filter-period-today')));
+    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (1, 0));
+  });
+
   testWidgets(
     'job map: real route shows the distance chip and copy-address; layout holds at 320dp / 200% in RU, KK and EN',
     (t) async {
@@ -440,7 +501,7 @@ void main() {
         await t.pumpWidget(
           MaterialApp(
             key: UniqueKey(),
-            theme: zangarLightTheme(),
+            theme: proLightTheme(),
             locale: Locale(lang),
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
@@ -494,7 +555,7 @@ void main() {
     expect(find.byKey(const Key('review-r1')), findsOneWidget);
     await t.tap(find.byKey(const Key('review-r1')));
     await t.pumpAndSettle();
-    expect(find.text('Отлично'), findsOneWidget);
+    expect(find.text('«Отлично»'), findsOneWidget);
     expect(find.textContaining('Качество'), findsOneWidget);
   });
 
@@ -550,5 +611,19 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('support-create:order'));
     expect(find.text('Не открывается заказ'), findsOneWidget);
+  });
+
+  testWidgets('support: sending again after a lost answer keeps the request id', (t) async {
+    final api = FakeApi([])..loseSupportAnswer = true;
+    await pumpScreen(t, api, SupportScreen(api: api));
+    await t.tap(find.byKey(const Key('support-new')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('support-message')), 'Не открывается заказ');
+    await t.tap(find.byKey(const Key('support-send')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('support-send')));
+    await t.pumpAndSettle();
+    expect(api.supportIds, hasLength(2));
+    expect(api.supportIds.toSet(), hasLength(1));
   });
 }

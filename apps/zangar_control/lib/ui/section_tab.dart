@@ -20,6 +20,7 @@ class SectionTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final violet = Theme.of(context).tabBarTheme.labelColor ?? _violet;
     return Semantics(
       button: true,
       selected: selected,
@@ -38,7 +39,7 @@ class SectionTab extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: selected ? _violet : Colors.transparent,
+                color: selected ? violet : Colors.transparent,
                 width: 2,
               ),
             ),
@@ -46,7 +47,7 @@ class SectionTab extends StatelessWidget {
           child: Text(
             label,
             style: t.titleSmall?.copyWith(
-              color: selected ? _violet : ZangarColors.of(context).muted,
+              color: selected ? violet : ZangarColors.of(context).muted,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),

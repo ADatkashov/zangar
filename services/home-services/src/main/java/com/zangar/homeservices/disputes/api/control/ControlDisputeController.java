@@ -31,7 +31,8 @@ class ControlDisputeController {
     private static final String WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'DISPUTES_RESOLVE')";
 
     record DecisionBody(@NotBlank @Pattern(regexp = "resolved|rejected") String outcome, @NotBlank @Size(min = 5, max = 1000) String resolution,
-                        @Min(1) Integer refundTenge) {}
+                        @Min(1) Integer refundTenge,
+                        @Pattern(regexp = "complete|cancel") String orderAction, @Min(1) @jakarta.validation.constraints.Max(10_000_000) Integer amountTenge) {}
 
     private final ControlDisputeService service;
 
@@ -80,7 +81,7 @@ class ControlDisputeController {
 
     /**
      * Decides an open dispute. {@code Idempotency-Key} (UUID) is mandatory; a retry with the same key and body replays the stored
-     * outcome without a second refund. {@code refundTenge} returns that amount of the order's payment in the same transaction.
+     * outcome without a second refund. Completing for an amount the customer did not agree to needs FINANCE_WRITE. {@code refundTenge} returns that amount of the order's payment in the same transaction.
      */
     @PostMapping("/{id}/decision")
     @PreAuthorize(WRITE)
@@ -92,7 +93,8 @@ class ControlDisputeController {
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_idempotency_key", "Idempotency-Key must be a UUID");
         }
-        Decision out = service.decide(actor, id, k, body.outcome(), body.resolution(), body.refundTenge());
+        Decision out = service.decide(actor, id, k, body.outcome(), body.resolution(), body.refundTenge(), body.orderAction(), body.amountTenge(),
+                operators.can(auth, "FINANCE_WRITE"));
         return new Decision(forViewer(auth, out.dispute()), out.refundedTenge(), out.replayed(), out.returnRequestedTenge());
     }
 }

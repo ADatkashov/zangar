@@ -102,7 +102,7 @@ public class ControlSupportService {
     }
 
     @Transactional
-    public SupportView reply(UUID id, String text) {
+    public SupportView reply(Jwt actor, UUID id, String text) {
         String reply = text.strip();
         if (reply.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_reply", "Reply is required");
         int n = queue.answerOpen(id, reply);
@@ -111,6 +111,7 @@ public class ControlSupportService {
             throw new ApiException(HttpStatus.CONFLICT, "already_answered", "Request is already answered");
         }
         queue.insertReplyMessage(id, reply);
+        queue.audit(actor, "support.reply", id);
         return requests.get(id);
     }
 

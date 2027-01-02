@@ -2,6 +2,7 @@ package com.zangar.homeservices.payments.application.control;
 
 import com.zangar.homeservices.payments.application.DirectPaymentViews;
 import com.zangar.homeservices.payments.application.DirectReturns;
+import com.zangar.homeservices.payments.application.IntentView;
 import com.zangar.homeservices.payments.application.PaymentRefundService;
 import com.zangar.homeservices.payments.application.control.ControlFinanceDtos.PaymentDetail;
 import com.zangar.homeservices.payments.domain.FinanceQuery;
@@ -41,6 +42,7 @@ public class ControlPaymentActions {
         String mode = payments.mode(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "payment_not_found", "Payment not found"));
         boolean direct = PaymentModes.DIRECT.equals(mode);
+        payments.lock(id); // parallel retries of one key must not both see "first time" and audit twice
         boolean replay = payments.refundKeyUsed(id, refundKey, direct);
         if (direct) {
             returns.create(id, amountTenge, reason.strip(), null, "control", actor.getSubject(), refundKey, null);
@@ -51,9 +53,20 @@ public class ControlPaymentActions {
         return queries.payment(id);
     }
 
-    public DirectPaymentViews.Page paymentReturns(String state, int limit, int offset) {
+    /** The older provider-refund endpoint: the key stays optional there, the Control audit row does not. */
+    @Transactional
+    public IntentView providerRefund(Jwt actor, UUID id, Integer amountTenge, UUID key) {
+        payments.lock(id);
+        boolean replay = key != null && payments.refundKeyUsed(id, key, false);
+        IntentView result = refunds.refund(id, amountTenge, key, actor.getSubject());
+        if (!replay) payments.audit(actor, "finance.refund", id);
+        return result;
+    }
+
+    public DirectPaymentViews.Page paymentReturns(String state, java.time.OffsetDateTime from, java.time.OffsetDateTime to,
+                                                  int limit, int offset) {
         FinanceQuery.page(limit, offset, 100);
-        return returns.page(state == null || state.isBlank() ? null : state, limit, offset);
+        return returns.page(state == null || state.isBlank() ? null : state, from, to, limit, offset);
     }
 
     @Transactional

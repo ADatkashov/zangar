@@ -5,6 +5,8 @@ import com.zangar.homeservices.booking.application.Dtos.*;
 import com.zangar.homeservices.jobs.application.JobDtos.*;
 import com.zangar.homeservices.booking.application.BookingRecords;
 import com.zangar.homeservices.booking.domain.BookingScope;
+import com.zangar.homeservices.booking.domain.OrderPriceChanged;
+import org.springframework.context.ApplicationEventPublisher;
 import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.jobs.infrastructure.EstimateRepository;
 import com.zangar.homeservices.web.ApiException;
@@ -23,7 +25,11 @@ public class EstimateService {
     private final BookingAccess access;
     private final EstimateRepository repo;
 
-    EstimateService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, EstimateRepository repo) {
+    private final ApplicationEventPublisher events;
+
+    EstimateService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, EstimateRepository repo,
+                    ApplicationEventPublisher events) {
+        this.events = events;
         this.bookings = bookings;
         this.specialists = specialists;
         this.access = access;
@@ -47,16 +53,32 @@ public class EstimateService {
         if (!ESTIMATE_STATUSES.contains(job.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be proposed only after arrival and before completion");
         }
+        return insert("pro", subject, id, job.status(), sp, req);
+    }
+
+    /** The company proposes the price of its own order (OWNER/MANAGER, or the assigned STAFF member), in the same window. */
+    @Transactional
+    public EstimateView partnerPropose(String subject, UUID id, ProposeEstimate req) {
+        String seen = access.writableBooking(subject, id).status();
+        bookings.lock(id);
+        String status = bookings.statusOf(BookingScope.ofPartner(null), id).orElse(seen);
+        if (!ESTIMATE_STATUSES.contains(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be proposed only after arrival and before completion");
+        }
+        return insert("business", subject, id, status, null, req);
+    }
+
+    private EstimateView insert(String role, String subject, UUID id, String status, UUID specialist, ProposeEstimate req) {
         var lines = req.lines() == null ? List.<EstimateLineInput>of() : req.lines();
         checkTotal(req.amountTenge(), lines);
         UUID eid = UUID.randomUUID();
         try {
-            repo.insertEstimate(eid, id, req.kind(), req.title().strip(), req.amountTenge(), req.note(), sp);
+            repo.insertEstimate(eid, id, req.kind(), req.title().strip(), req.amountTenge(), req.note(), specialist);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "A proposed price is already waiting for the customer");
         }
         if (!lines.isEmpty()) repo.insertEstimateLines(eid, lines);
-        bookings.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
+        bookings.addEvent(id, role, subject, "estimate_proposed", status, status, req.kind() + " " + req.amountTenge());
         return repo.estimates(id).stream().filter(x -> x.id().equals(eid)).findFirst().orElseThrow();
     }
 
@@ -123,12 +145,14 @@ public class EstimateService {
     public EstimateView decideEstimate(String consumer, UUID id, UUID estimateId, boolean approve, Integer expectedRevision) {
         BookingView b = bookings.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
         if (!repo.decideEstimate(consumer, id, estimateId, approve ? "approved" : "rejected", expectedRevision)) {
-            if (expectedRevision != null && repo.openRevision(id, estimateId).filter(r -> !r.equals(expectedRevision)).isPresent()) {
+            int seen = expectedRevision == null ? 1 : expectedRevision;
+            if (repo.openRevision(id, estimateId).filter(r -> r != seen).isPresent()) {
                 throw new ApiException(HttpStatus.CONFLICT, "estimate_revised", "The price was revised; review the new version");
             }
             throw estimateConflict(id, estimateId);
         }
         bookings.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);
+        if (approve) events.publishEvent(new OrderPriceChanged(id));
         return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
     }
 

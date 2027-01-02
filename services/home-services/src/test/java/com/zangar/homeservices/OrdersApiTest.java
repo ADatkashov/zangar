@@ -51,6 +51,11 @@ class OrdersApiTest extends IntegrationBase {
         }
     }
 
+    @org.junit.jupiter.api.BeforeEach
+    void directoryCity() {
+        ensureCity("orders-city");
+    }
+
     @Autowired MockMvc mvc;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
     @Autowired com.zangar.homeservices.booking.application.BookingExpiry bookings;
@@ -72,7 +77,7 @@ class OrdersApiTest extends IntegrationBase {
     private UUID offer(String biz, String title) throws Exception {
         return UUID.fromString(body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
                 .content("""
-                        {"city":"orders-city","title":"%s","summary":"Описание","priceFrom":6000,"masterName":"Алмат",
+                        {"city":"orders-city","title":"%s","summary":"Описание","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":6000,"masterName":"Алмат",
                          "workStart":"09:00","workEnd":"13:00","slotMinutes":120}""".formatted(title)))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
     }

@@ -4,11 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../orders/orders_api.dart';
-import 'control_tabs.dart';
 import 'export_csv.dart' if (dart.library.js_interop) 'export_csv_web.dart';
-import 'kpi_tiles.dart';
+import 'localization/orders_v31_loc.dart';
 import 'localization/wire_strings.dart';
 import 'order_presentation.dart';
+import 'order_v31.dart';
 import 'strings.dart';
 
 /// Map groups of an active order (ref-063). Overdue follows the server's rule: the slot passed over two hours ago and
@@ -36,8 +36,8 @@ String mapGroup(ControlOrder o, DateTime now) {
 
 Color _color(String group) => Color(0xFF000000 | int.parse(_groupColors[group]!.substring(1), radix: 16));
 
-/// Active-orders map (slot 047, ref-063): counters, a filter panel, the KUNDE map with a legend and the table of the
-/// shown orders. Everything is derived from the fetched orders; routes, ETA and the client name are not in that data.
+/// Active-orders map (Figma 127:248411): filter chips, the KUNDE map with a legend that counts each group and the
+/// list of the shown orders. Everything is derived from the fetched orders; routes, ETA and the client name are not in that data.
 class OrdersMapView extends StatefulWidget {
   const OrdersMapView({super.key, required this.orders, required this.onOpen, this.cities = const {}, this.now});
 
@@ -101,87 +101,72 @@ class _OrdersMapViewState extends State<OrdersMapView> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(w['mapExported'])));
   }
 
-  Widget _tiles(List<ControlOrder> scope) {
+  Widget _filters(BuildContext context) {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
-    final z = ZangarColors.of(context);
     final now = _now;
-    int count(String g) => scope.where((o) => mapGroup(o, now) == g).length;
-    KpiTile tile(String key, String label, int value, IconData icon, Color tint) =>
-        KpiTile(key: Key(key), label: label, value: '$value', icon: icon, tint: tint);
-    return KpiGrid(
-      tiles: [
-        tile('map-kpi-active', s['ordKpiActive'], scope.length, Icons.shopping_cart_outlined, controlViolet),
-        tile('map-kpi-work', w['mapGroup.work'], count('work'), Icons.play_circle_outline, controlViolet),
-        tile('map-kpi-route', w['mapGroup.route'], count('route'), Icons.local_shipping_outlined, _color('route')),
-        tile('map-kpi-doing', w['mapGroup.doing'], count('doing'), Icons.check, _color('doing')),
-        tile('map-kpi-overdue', w['mapGroup.overdue'], count('overdue'), Icons.schedule, z.danger),
-      ],
-    );
-  }
-
-  Widget _drop(String key, String label, String? value, Map<String, String> values, ValueChanged<String?> onChanged) => Padding(
-    padding: const EdgeInsets.only(top: ZSpace.sm),
-    child: DropdownButtonFormField<String?>(
-      key: ValueKey('$key-$value'),
-      initialValue: value,
-      isExpanded: true,
-      isDense: true,
-      decoration: InputDecoration(labelText: label, isDense: true),
-      items: [
-        DropdownMenuItem<String?>(value: null, child: Text(Strings.of(context)['ordFilterAll'])),
-        for (final e in values.entries) DropdownMenuItem<String?>(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)),
-      ],
-      onChanged: onChanged,
-    ),
-  );
-
-  Widget _filters() {
-    final s = Strings.of(context);
-    final w = WireStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final active = [for (final o in widget.orders) if (o.isOpen) o];
-    final cities = {for (final o in active) if ((o.city ?? '').isNotEmpty) o.city!: _cityName(o)};
+    final active = [
+      for (final o in widget.orders)
+        if (o.isOpen) o,
+    ];
+    final cities = {
+      for (final o in active)
+        if ((o.city ?? '').isNotEmpty) o.city!: _cityName(o),
+    };
     final services = {for (final o in active) o.serviceTitle: o.serviceTitle};
-    return ZCard(
+    final scope = _scope();
+    return Wrap(
       key: const Key('map-filters'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(w['mapFilters'], style: t.titleMedium)),
-              TextButton(key: const Key('map-reset'), onPressed: _reset, child: Text(w['mapReset'])),
-            ],
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        OrderMenuChip31(
+          fieldKey: 'map-city',
+          label: s['ordFilterCity'],
+          allLabel: s['ordFilterAll'],
+          value: _city,
+          values: cities,
+          onChanged: (v) => setState(() => _city = v),
+        ),
+        OrderMenuChip31(
+          fieldKey: 'map-service',
+          label: s['ordFilterService'],
+          allLabel: s['ordFilterAll'],
+          value: _service,
+          values: services,
+          onChanged: (v) => setState(() => _service = v),
+        ),
+        MenuAnchor(
+          menuChildren: [
+            for (final g in mapGroups)
+              CheckboxMenuButton(
+                key: Key('map-group-$g'),
+                closeOnActivate: false,
+                value: _groups.contains(g),
+                onChanged: (v) => setState(() => v == true ? _groups.add(g) : _groups.remove(g)),
+                child: Text('${w['mapGroup.$g']} · ${scope.where((o) => mapGroup(o, now) == g).length}'),
+              ),
+          ],
+          builder: (context, menu, _) => OrderChip31(
+            key: const Key('map-status'),
+            label: s['ordFilterStatus'],
+            selected: _groups.length != mapGroups.length,
+            chevron: true,
+            onTap: () => menu.isOpen ? menu.close() : menu.open(),
           ),
-          _drop('map-city', s['ordFilterCity'], _city, cities, (v) => setState(() => _city = v)),
-          const SizedBox(height: ZSpace.sm),
-          Text(s['ordFilterStatus'], style: t.titleSmall),
-          for (final g in mapGroups)
-            CheckboxListTile(
-              key: Key('map-group-$g'),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(w['mapGroup.$g']),
-              value: _groups.contains(g),
-              onChanged: (v) => setState(() => v == true ? _groups.add(g) : _groups.remove(g)),
-            ),
-          _drop('map-service', s['ordFilterService'], _service, services, (v) => setState(() => _service = v)),
-          SwitchListTile(
-            key: const Key('map-today'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(w['mapTodayOnly']),
-            value: _todayOnly,
-            onChanged: (v) => setState(() => _todayOnly = v),
-          ),
-        ],
-      ),
+        ),
+        OrderChip31(
+          key: const Key('map-today'),
+          label: w['mapTodayOnly'],
+          selected: _todayOnly,
+          onTap: () => setState(() => _todayOnly = !_todayOnly),
+        ),
+        TextButton(key: const Key('map-reset'), onPressed: _reset, child: Text(w['mapReset'])),
+      ],
     );
   }
 
-  Widget _map(List<ControlOrder> points, double height) {
+  Widget _map(BuildContext context, List<ControlOrder> scope, List<ControlOrder> points, double height) {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
     if (points.isEmpty) {
@@ -226,7 +211,10 @@ class _OrdersMapViewState extends State<OrdersMapView> {
                 children: [
                   Icon(Icons.circle, size: 10, color: _color(g)),
                   const SizedBox(width: 4),
-                  Text(w['mapGroup.$g'], style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    '${w['mapGroup.$g']} · ${scope.where((o) => mapGroup(o, now) == g).length}',
+                    style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted),
+                  ),
                 ],
               ),
           ],
@@ -235,12 +223,8 @@ class _OrdersMapViewState extends State<OrdersMapView> {
     );
   }
 
-  Widget _status(Strings s, ControlOrder o) => mapGroup(o, _now) == 'overdue'
-      ? ZStatusBadge(kind: ZStatusKind.danger, label: WireStrings.of(context)['mapGroup.overdue'])
-      : ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status));
-
-  /// Opens the order's point in an external map; a row without a point gets an empty slot, not a dead button.
-  Widget _navigate(ControlOrder o) {
+  /// Opens the order's point in an external map; a row without a point gets no button.
+  Widget _navigate(BuildContext context, ControlOrder o) {
     final to = MapDestination.tryParse(o.latitude, o.longitude);
     if (to == null) return const SizedBox(width: ZSpace.minTarget);
     return SizedBox(
@@ -254,124 +238,135 @@ class _OrdersMapViewState extends State<OrdersMapView> {
     );
   }
 
-  Widget _table(List<ControlOrder> rows, bool wide) {
+  Widget _row(BuildContext context, ControlOrder o) {
     final s = Strings.of(context);
-    final w = WireStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    Widget cell(String text, int flex, {TextStyle? style}) =>
-        Expanded(flex: flex, child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style ?? t.bodyMedium));
-    return ZCard(
-      key: const Key('map-table'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(w.count('mapTableTitle', rows.length), key: const Key('ord-map-title'), style: t.titleMedium)),
-              IconButton(key: const Key('map-export'), tooltip: w['mapExport'], onPressed: rows.isEmpty ? null : () => _export(rows), icon: const Icon(Icons.download_outlined)),
-            ],
-          ),
-          if (wide) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-              child: Row(
+    final z = ZV31.of(context);
+    final status = mapGroup(o, _now) == 'overdue'
+        ? WireStrings.of(context)['mapGroup.overdue']
+        : orderStatusLabel(s, o.status);
+    return InkWell(
+      key: Key('ord-map-item-${o.id}'),
+      onTap: () => widget.onOpen(o),
+      borderRadius: BorderRadius.circular(z.radiusControl),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+              child: ZV31Icon(ZV31Glyph.mapPin, size: 20, color: z.ink),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final (label, flex) in [
-                    (s['ordersThNumber'], 12),
-                    (s['ordersThService'], 20),
-                    (s['ordersThCompany'], 16),
-                    (s['ordersThSpecialist'], 16),
-                    (s['ordersThStatus'], 18),
-                    (s['ordersThTime'], 16),
-                    (s['ordersThAddress'], 26),
-                  ])
-                    cell(label, flex, style: t.bodySmall?.copyWith(color: z.muted, fontWeight: FontWeight.w600)),
-                  const SizedBox(width: ZSpace.minTarget),
+                  Text(
+                    o.orderNumber.isEmpty ? o.serviceTitle : '№${o.orderNumber} · ${o.serviceTitle}',
+                    style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+                  ),
+                  Text('${_location(o)} · $status', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 ],
               ),
             ),
-            const Divider(height: 1),
+            _navigate(context, o),
+            ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
           ],
-          for (final o in rows)
-            InkWell(
-              key: Key('ord-map-item-${o.id}'),
-              onTap: () => widget.onOpen(o),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: wide
-                    ? Row(
-                        children: [
-                          cell(o.orderNumber.isEmpty ? '—' : o.orderNumber, 12, style: t.bodyMedium?.copyWith(color: controlViolet, fontWeight: FontWeight.w700)),
-                          cell(o.serviceTitle, 20),
-                          cell(o.partnerName, 16),
-                          cell(o.specialistName ?? '—', 16),
-                          Expanded(flex: 18, child: Align(alignment: Alignment.centerLeft, child: _status(s, o))),
-                          cell(orderTimestamp(s, o.slot), 16),
-                          cell(_location(o), 26),
-                          _navigate(o),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(o.orderNumber.isEmpty ? o.serviceTitle : '${o.orderNumber} · ${o.serviceTitle}', style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                Text(_location(o), style: t.bodySmall?.copyWith(color: z.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: ZSpace.sm),
-                          Flexible(child: _status(s, o)),
-                          _navigate(o),
-                        ],
-                      ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
 
+  /// The orders beside the map; the ones without a point stay listed, below the ones drawn.
+  Widget _list(BuildContext context, List<ControlOrder> rows, List<ControlOrder> points) {
+    final w = WireStrings.of(context);
+    final z = ZV31.of(context);
+    final without = [
+      for (final o in rows)
+        if (!o.hasMapPoint) o,
+    ];
+    return OrderCard31(
+      key: const Key('map-table'),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                orderV31Text(context, 'onMap', points.length),
+                key: const Key('ord-map-title'),
+                style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+              ),
+            ),
+            IconButton(
+              key: const Key('map-export'),
+              tooltip: w['mapExport'],
+              onPressed: rows.isEmpty ? null : () => _export(rows),
+              icon: const Icon(Icons.download_outlined),
+            ),
+          ],
+        ),
+        for (final o in points) _row(context, o),
+        if (without.isNotEmpty) ...[
+          Divider(color: z.divider),
+          Text(orderV31Text(context, 'noPoint', without.length), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+          for (final o in without) _row(context, o),
+        ],
+      ],
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OrderV31Theme(builder: _page);
+
+  Widget _page(BuildContext context) {
     final now = _now;
     final scope = _scope();
-    final rows = [for (final o in scope) if (_groups.contains(mapGroup(o, now))) o];
-    final points = [for (final o in rows) if (o.hasMapPoint) o];
+    final rows = [
+      for (final o in scope)
+        if (_groups.contains(mapGroup(o, now))) o,
+    ];
+    final points = [
+      for (final o in rows)
+        if (o.hasMapPoint) o,
+    ];
     return LayoutBuilder(
       builder: (context, bounds) {
         final wide = bounds.maxWidth >= 1000 && MediaQuery.textScalerOf(context).scale(16) <= 20;
-        final body = Column(
+        final height = wide && bounds.hasBoundedHeight ? (bounds.maxHeight - 150).clamp(360.0, 720.0) : 300.0;
+        final map = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_map(points, wide ? 420 : 300), const SizedBox(height: ZSpace.md), _table(rows, wide)],
+          spacing: 8,
+          children: [
+            Text(orderV31Text(context, 'activeMap'), style: ZV31Text.bodyStrong.copyWith(color: ZV31.of(context).ink)),
+            _map(context, scope, points, height),
+          ],
         );
+        final side = wide ? 24.0 : 16.0;
         return ListView(
           key: const Key('ord-map-scroll'),
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.xl),
+          padding: EdgeInsets.fromLTRB(side, 4, side, 24),
           children: [
-            _tiles(scope),
-            const SizedBox(height: ZSpace.md),
+            _filters(context),
+            const SizedBox(height: 8),
             if (wide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 16,
                 children: [
-                  SizedBox(width: 260, child: _filters()),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(child: body),
+                  Expanded(child: map),
+                  SizedBox(width: 340, child: _list(context, rows, points)),
                 ],
               )
-            else ...[
-              ExpansionTile(
-                key: const Key('map-filters-toggle'),
-                title: Text(WireStrings.of(context)['mapFilters']),
-                tilePadding: EdgeInsets.zero,
-                children: [_filters()],
+            else
+              // One child, so the rows under the map are built with it.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 16,
+                children: [map, _list(context, rows, points)],
               ),
-              body,
-            ],
           ],
         );
       },

@@ -1,7 +1,11 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/moderation_company_view.dart';
+import '../ui/phone_queue.dart';
 import '../ui/strings.dart';
 import 'applications_api.dart';
 import '../realtime/live.dart';
@@ -22,7 +26,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   Future<void> _reload({int? page}) async {
     _page = page ?? _page;
     final future = widget.api.list(page: _page, size: _pageSize);
-    setState(() => _list = future);
+    setState(() { _list = future; });
     try {
       await future;
     } on Exception {
@@ -33,13 +37,14 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   Future<void> _refreshLive() {
     final page = _page;
     return silently(() => widget.api.list(page: page, size: _pageSize), (items) {
-      if (mounted && page == _page) setState(() => _list = SynchronousFuture(items));
+      if (mounted && page == _page) setState(() { _list = SynchronousFuture(items); });
     });
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.applications, onRefresh: _refreshLive, child: _screen(context));
+  Widget build(BuildContext context) => phoneQueue(context)
+      ? CompanyModerationView(api: widget.api, tabs: const [])
+      : RealtimeRefresh(topics: LiveTopics.applications, onRefresh: _refreshLive, child: _screen(context));
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
@@ -291,7 +296,7 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
   ];
 
   Future<void> _refreshLive() => silently(_load, (details) {
-    if (mounted && !_busy) setState(() => _details = SynchronousFuture(details));
+    if (mounted && !_busy) setState(() { _details = SynchronousFuture(details); });
   });
 
   @override
@@ -306,7 +311,7 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
         if (snapshot.hasError) {
           return Center(
             child: TextButton(
-              onPressed: () => setState(() => _details = _load()),
+              onPressed: () => setState(() { _details = _load(); }),
               child: Text(_text('retry')),
             ),
           );
@@ -361,12 +366,12 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
                   onPressed: _showLogo,
                   child: Text(_text('applicationLogo')),
                 ),
-            if (status == 'SUBMITTED')
+            if (status == 'SUBMITTED' && AccessScope.can(context, Perm.partnersManage))
               FilledButton(
                 onPressed: _busy ? null : () => _decide(application, 'START'),
                 child: Text(_text('applicationStart')),
               ),
-            if (status == 'UNDER_REVIEW') ...[
+            if (status == 'UNDER_REVIEW' && AccessScope.can(context, Perm.partnersManage)) ...[
               CheckboxListTile(
                 value: _authority,
                 onChanged: _busy

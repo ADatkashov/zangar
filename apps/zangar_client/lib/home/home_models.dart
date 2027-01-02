@@ -51,7 +51,8 @@ class HomeSection {
   /// A curated name that replaces the app's own heading.
   final String? title;
 
-  static const defaultOrder = ['banners', 'categories', 'popular', 'masters', 'seasonal', 'offers', 'recommended', 'recent', 'repeat', 'new'];
+  /// The order of the V3.1 frames (127:102912, 127:102892); blocks they do not draw follow.
+  static const defaultOrder = ['banners', 'categories', 'popular', 'repeat', 'offers', 'masters', 'seasonal', 'recommended', 'recent', 'new'];
 }
 
 /// The blocks that list service cards and can be opened in full ("All").

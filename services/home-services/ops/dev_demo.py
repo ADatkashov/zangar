@@ -10,11 +10,14 @@ modes (env DEMO_MODE):
               Idempotent: an existing active service of the same title is reused and its content and cover are re-applied.
   faucet_reset deactivate the demo "Установка смесителя" so that `home` + `details` build it again with a fresh gallery (DEV cannot delete gallery images).
   curated     one seasonal collection and one special offer through the Control API (dev_curated.py; run `services` first).
+  promo_on / promo_off  switch marketing.promo_codes through the Control API (owner-approved for DEV 2027-01-01).
   retire  deactivate the demo partner's active offers (soft, by ID; the runtime role has no DELETE).
 Env as in dev_smoke.py: HS_URL KC_URL KC_REALM KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET. Prints no secrets."""
 import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
+import dev_curated  # noqa: E402
+import dev_marketing  # noqa: E402
 import dev_smoke as sm  # noqa: E402
 
 kc, ds, call, expect = sm.kc, sm.ds, sm.call, sm.expect
@@ -75,24 +78,42 @@ def seed():
     p = partner_login(u)
     sub = kc.verify(p)["sub"]
     if created:
-        ctrl = kc.create_user("hs-control", roles=("control",))   # DEV Control signs in by phone/SMS since #134
-        try:
-            c = kc.tokens("zangar-control", ctrl)["access_token"]
-            kc.verify(c, audience="zangar-control-api")
-            s, body = call("POST", "/api/v1/control/partners", c, {"name": "DEV demo partner", "memberSubject": sub})
-            expect(s == 201, f"partner onboarding failed: {s} {body}")
-        finally:
-            kc.delete_user(ctrl)
+        c = dev_curated.control_token(kc)
+        kc.verify(c, audience="zangar-control-api")
+        s, body = call("POST", "/api/v1/control/partners", c, {"name": "DEV demo partner", "memberSubject": sub})
+        expect(s == 201, f"partner onboarding failed: {s} {body}")
     s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s} {mine}")
+    categorize(p, mine)
     active = [x for x in mine if x.get("title") == TITLE and x.get("active", True)]
     if active:
         offer = active[0]["id"]; print("DEMO_OFFER reused", offer)
     else:
-        s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": TITLE, "summary": "Demo offer for the device check",
+        s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": TITLE, "summary": "Demo offer for the device check", "categoryId": CLEANING,
                       "priceFrom": 15000, "masterName": "Demo Master", "included": ["Supplies"], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
         expect(s == 201, f"offer create {s} {svc}"); offer = svc["id"]; print("DEMO_OFFER created", offer)
     s, cat = call("GET", "/api/v1/services?city=almaty", p)
     print("DEMO_RESULT", json.dumps({"partner_user": u["username"], "partner_created": bool(created), "offer": offer, "in_almaty_catalog": any(x["id"] == offer for x in cat)}))
+
+
+# Categories seeded by migration V13.
+PLUMBING = "3f1c0001-0000-4000-8000-000000000002"
+CLEANING = "3f1c0001-0000-4000-8000-000000000003"
+REPAIR = "3f1c0001-0000-4000-8000-000000000004"
+
+
+def categorize(partner_token, mine):
+    """Services created before a category was required stay hidden from the category catalogue: give each one a category.
+    A full update through the partner API that keeps every stored field."""
+    for v in mine:
+        if v.get("categoryId") or v.get("archived"):
+            continue
+        category = PLUMBING if v.get("title") == "Установка смесителя" else CLEANING if v.get("title") == TITLE else REPAIR
+        s, r = call("PUT", f"/api/v1/partner/services/{v['id']}", partner_token, {
+            "title": v["title"], "summary": v["summary"], "priceFrom": v["priceFrom"], "masterName": v["master"]["name"],
+            "included": v.get("included") or [], "workStart": v["hours"]["start"], "workEnd": v["hours"]["end"],
+            "slotMinutes": v["slotMinutes"], "categoryId": category, "serviceType": v.get("serviceType"), "visitFee": v.get("visitFee")})
+        expect(s == 200, f"categorize {v['id']} {s} {r}")
+        print("DEMO_CATEGORIZED", v["id"], category)
 
 
 HOME_OFFERS = [("Установка смесителя", 6000, "faucet", "Сантехника"), ("Монтаж освещения", 5000, "lamp", "Электрика")]
@@ -111,81 +132,73 @@ def _upload(token, base, ident, jpeg):
 
 def home():
     """Seeds what the Client Home shows: two featured Almaty services with cover images. The Control banner image (illustration only; the text and button stay live widgets) is uploaded too.
-    Idempotent: reuses offers by title, re-uploads the covers. Needs the demo partner (run seed first) and a Control user (temporary)."""
+    Idempotent: reuses offers by title, re-uploads the covers. Needs the demo partner (run seed first) and the granted DEV Control fixture account."""
     u = find_partner(); expect(u, "no demo partner: run seed first")
     p = partner_login(u)
     s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s}")
-    ctrl = kc.create_user("hs-control", roles=("control",))   # DEV Control signs in by phone/SMS since #134
     out = []
-    try:
-        c = kc.tokens("zangar-control", ctrl)["access_token"]
-        s, categories = call("GET", "/api/v1/control/categories", c); expect(s == 200, f"categories {s}")
-        by_title = {x.get("titleRu"): x["id"] for x in categories}
-        for title, price, asset, cat_title in HOME_OFFERS:
-            have = [x for x in mine if x.get("title") == title and x.get("active", True)]
-            if have: oid = have[0]["id"]
-            else:
-                s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": title, "summary": title, "priceFrom": price, "masterName": "DEV demo",
-                              "included": [], "categoryId": by_title.get(cat_title), "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
-                expect(s == 201, f"offer {s} {svc}"); oid = svc["id"]
-            s, r = call("PUT", f"/api/v1/control/services/{oid}/featured", c, {"featured": True}); expect(s == 204, f"featured {s} {r}")
-            with open(os.path.join(HERE, "seed", asset + ".jpg"), "rb") as f: _upload(p, "/api/v1/partner/services", oid, f.read())
-            out.append({"title": title, "id": oid})
-        with open(os.path.join(HERE, "seed", "banner.jpg"), "rb") as f: _upload(c, "/api/v1/control/banners", BANNER, f.read())
-    finally:
-        kc.delete_user(ctrl)
+    c = dev_curated.control_token(kc)
+    s, categories = call("GET", "/api/v1/control/categories", c); expect(s == 200, f"categories {s}")
+    by_title = {x.get("titleRu"): x["id"] for x in categories}
+    for title, price, asset, cat_title in HOME_OFFERS:
+        have = [x for x in mine if x.get("title") == title and x.get("active", True)]
+        if have: oid = have[0]["id"]
+        else:
+            s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": title, "summary": title, "priceFrom": price, "masterName": "DEV demo",
+                          "included": [], "categoryId": by_title.get(cat_title), "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
+            expect(s == 201, f"offer {s} {svc}"); oid = svc["id"]
+        s, r = call("PUT", f"/api/v1/control/services/{oid}/featured", c, {"featured": True}); expect(s == 204, f"featured {s} {r}")
+        with open(os.path.join(HERE, "seed", asset + ".jpg"), "rb") as f: _upload(p, "/api/v1/partner/services", oid, f.read())
+        out.append({"title": title, "id": oid})
+    with open(os.path.join(HERE, "seed", "banner.jpg"), "rb") as f: _upload(c, "/api/v1/control/banners", BANNER, f.read())
     print("DEMO_RESULT", json.dumps({"home_offers": out}))
 
 
 def catalog():
     """Publish the DEV category covers through the same API used for other catalog images."""
-    ctrl = kc.create_user("hs-control", roles=("control",))
+    consumer = kc.create_user("hs-catalog-client", roles=("consumer",))
     try:
-        consumer = kc.create_user("hs-catalog-client", roles=("consumer",))
-        try:
-            control = kc.tokens("zangar-control", ctrl)["access_token"]
-            client = kc.tokens("zangar-client", consumer)["access_token"]
+        control = dev_curated.control_token(kc)
+        client = kc.tokens("zangar-client", consumer)["access_token"]
 
-            def read_categories():
-                status, page = call("GET", "/api/v1/me/catalog/categories?city=almaty&size=100", client)
-                expect(status == 200 and not page["hasMore"], f"category seed catalog response {status}")
-                return {item["slug"]: item for item in page["items"]}
+        def read_categories():
+            status, page = call("GET", "/api/v1/me/catalog/categories?city=almaty&size=100", client)
+            expect(status == 200 and not page["hasMore"], f"category seed catalog response {status}")
+            return {item["slug"]: item for item in page["items"]}
 
-            def image_matches(item, expected):
-                if not item.get("imageUrl"):
+        def image_matches(item, expected):
+            if not item.get("imageUrl"):
+                return False
+            try:
+                with urllib.request.urlopen(item["imageUrl"], timeout=30) as response:
+                    return response.read(len(expected) + 1) == expected
+            except urllib.error.HTTPError as error:
+                if error.code in (403, 404):
                     return False
-                try:
-                    with urllib.request.urlopen(item["imageUrl"], timeout=30) as response:
-                        return response.read(len(expected) + 1) == expected
-                except urllib.error.HTTPError as error:
-                    if error.code in (403, 404):
-                        return False
-                    raise RuntimeError(f"Category cover read failed: HTTP {error.code}") from None
-                except urllib.error.URLError:
-                    raise RuntimeError("Category cover read failed") from None
+                raise RuntimeError(f"Category cover read failed: HTTP {error.code}") from None
+            except urllib.error.URLError:
+                raise RuntimeError("Category cover read failed") from None
 
-            current = read_categories()
-            assets = {asset.stem.removeprefix("category-"): asset.read_bytes()
-                      for asset in sorted((Path(HERE) / "seed").glob("category-*.jpg"))}
-            expect(len(assets) == 9 and assets.keys() <= current.keys(), "Missing DEV category or cover asset")
-            for slug, jpeg in assets.items():
-                item = current[slug]
-                if not image_matches(item, jpeg):
-                    _upload(control, "/api/v1/control/categories", item["id"], jpeg)
+        current = read_categories()
+        assets = {asset.stem.removeprefix("category-"): asset.read_bytes()
+                  for asset in sorted((Path(HERE) / "seed").glob("category-*.jpg"))}
+        expect(len(assets) == 9 and assets.keys() <= current.keys(), "Missing DEV category or cover asset")
+        for slug, jpeg in assets.items():
+            item = current[slug]
+            if not image_matches(item, jpeg):
+                _upload(control, "/api/v1/control/categories", item["id"], jpeg)
 
-            current = read_categories()
-            for slug, jpeg in assets.items():
-                expect(image_matches(current[slug], jpeg), f"Category cover verification failed for {slug}")
-            status, page = call("GET", "/api/v1/me/catalog/categories?city=almaty&lang=ru&query=plumb", client)
-            expect(status == 200 and [item["slug"] for item in page["items"]] == ["plumbing"], "Catalog search smoke failed")
-            plumbing_id = current["plumbing"]["id"]
-            status, page = call("GET", f"/api/v1/me/catalog/categories?city=almaty&categoryId={plumbing_id}", client)
-            expect(status == 200 and [item["slug"] for item in page["items"]] == ["plumbing"], "Catalog filter smoke failed")
-            print("DEMO_RESULT", json.dumps({"catalog_images_verified": len(assets), "search": "ok", "filter": "ok"}))
-        finally:
-            kc.delete_user(consumer)
+        current = read_categories()
+        for slug, jpeg in assets.items():
+            expect(image_matches(current[slug], jpeg), f"Category cover verification failed for {slug}")
+        status, page = call("GET", "/api/v1/me/catalog/categories?city=almaty&lang=ru&query=plumb", client)
+        expect(status == 200 and [item["slug"] for item in page["items"]] == ["plumbing"], "Catalog search smoke failed")
+        plumbing_id = current["plumbing"]["id"]
+        status, page = call("GET", f"/api/v1/me/catalog/categories?city=almaty&categoryId={plumbing_id}", client)
+        expect(status == 200 and [item["slug"] for item in page["items"]] == ["plumbing"], "Catalog filter smoke failed")
+        print("DEMO_RESULT", json.dumps({"catalog_images_verified": len(assets), "search": "ok", "filter": "ok"}))
     finally:
-        kc.delete_user(ctrl)
+        kc.delete_user(consumer)
 
 DETAILS_TITLE = "Установка смесителя"
 DETAILS_CONTENT = {
@@ -237,33 +250,29 @@ def details():
 
     consumer = kc.create_user("hs-details-client", roles=("consumer",))
     try:
-        ctrl = kc.create_user("hs-control", roles=("control",))
-        try:
-            client = kc.tokens("zangar-client", consumer)["access_token"]
-            control = kc.tokens("zangar-control", ctrl)["access_token"]
-            s, r = call("PUT", f"/api/v1/control/specialists/{sid}/verification", control, {"verified": True}); expect(s == 204, f"verify {s} {r}")
+        client = kc.tokens("zangar-client", consumer)["access_token"]
+        control = dev_curated.control_token(kc)
+        s, r = call("PUT", f"/api/v1/control/specialists/{sid}/verification", control, {"verified": True}); expect(s == 204, f"verify {s} {r}")
+        s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
+        wanted = sorted((Path(HERE) / "seed").glob("faucet-gallery-*.jpg"))
+        expect(len(wanted) >= 3, "missing gallery assets")
+        # Count only real gallery uploads: before the first one the details response shows the legacy cover as a single stand-in image.
+        stored = len([g for g in d["gallery"] if g["available"] and "/gallery/" in g["url"].split("?")[0]])
+        for img in wanted[stored:]:
+            _upload_to(p, f"/api/v1/partner/services/{oid}/gallery", img.read_bytes())
+        s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
+        expect(len([g for g in d["gallery"] if g["available"]]) == len(wanted), "gallery not complete")
+        portrait = Path(HERE) / "seed" / "master-almat.jpg"
+        if portrait.exists() and not (d["specialist"] or {}).get("photoUrl"):
+            _upload_to(p, f"/api/v1/partner/specialists/{sid}/photo", portrait.read_bytes())
             s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
-            wanted = sorted((Path(HERE) / "seed").glob("faucet-gallery-*.jpg"))
-            expect(len(wanted) >= 3, "missing gallery assets")
-            # Count only real gallery uploads: before the first one the details response shows the legacy cover as a single stand-in image.
-            stored = len([g for g in d["gallery"] if g["available"] and "/gallery/" in g["url"].split("?")[0]])
-            for img in wanted[stored:]:
-                _upload_to(p, f"/api/v1/partner/services/{oid}/gallery", img.read_bytes())
-            s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
-            expect(len([g for g in d["gallery"] if g["available"]]) == len(wanted), "gallery not complete")
-            portrait = Path(HERE) / "seed" / "master-almat.jpg"
-            if portrait.exists() and not (d["specialist"] or {}).get("photoUrl"):
-                _upload_to(p, f"/api/v1/partner/specialists/{sid}/photo", portrait.read_bytes())
-                s, d = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=ru", client); expect(s == 200, f"details {s} {d}")
-            for g in d["gallery"]:
-                with urllib.request.urlopen(g["url"], timeout=30) as response:
-                    expect(response.read(2) == b"\xff\xd8", "gallery image is not a JPEG")
-            expect(d["specialist"] and d["specialist"]["name"] == "Алмат С.", "master missing")
-            expect(len(d["included"]) == 4 and d["price"]["amount"] == 6000, "content mismatch")
-            s, k = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=kk", client); expect(s == 200 and k["title"] == "Араластырғышты орнату", "kk title")
-            print("DEMO_RESULT", json.dumps({"details_offer": oid, "gallery": len(d["gallery"]), "included": len(d["included"]), "specialist": d["specialist"]["name"], "kk": "ok"}))
-        finally:
-            kc.delete_user(ctrl)
+        for g in d["gallery"]:
+            with urllib.request.urlopen(g["url"], timeout=30) as response:
+                expect(response.read(2) == b"\xff\xd8", "gallery image is not a JPEG")
+        expect(d["specialist"] and d["specialist"]["name"] == "Алмат С.", "master missing")
+        expect(len(d["included"]) == 4 and d["price"]["amount"] == 6000, "content mismatch")
+        s, k = call("GET", f"/api/v1/me/catalog/services/{oid}?city=almaty&lang=kk", client); expect(s == 200 and k["title"] == "Араластырғышты орнату", "kk title")
+        print("DEMO_RESULT", json.dumps({"details_offer": oid, "gallery": len(d["gallery"]), "included": len(d["included"]), "specialist": d["specialist"]["name"], "kk": "ok"}))
     finally:
         kc.delete_user(consumer)
 
@@ -292,32 +301,28 @@ SERVICES = [
 
 
 def services():
-    """Several concrete services per main category with photos. Needs the demo partner (run seed first) and a temporary Control user."""
+    """Several concrete services per main category with photos. Needs the demo partner (run seed first) and the granted DEV Control fixture account."""
     u = find_partner(); expect(u, "no demo partner: run seed first")
     p = partner_login(u)
     s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s}")
-    ctrl = kc.create_user("hs-control", roles=("control",))
     done = []
-    try:
-        c = kc.tokens("zangar-control", ctrl)["access_token"]
-        s, categories = call("GET", "/api/v1/control/categories", c); expect(s == 200, f"categories {s}")
-        for prefix, title, summary, price, ptype, asset, ten, tkk, sen, skk in SERVICES:
-            cat = [x["id"] for x in categories if (x.get("titleRu") or "").startswith(prefix)]
-            expect(len(cat) == 1, f"category {prefix!r}: expected exactly one, found {len(cat)}")
-            have = [x for x in mine if x.get("title") == title and x.get("active", True)]
-            if have: oid = have[0]["id"]
-            else:
-                s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": title, "summary": summary, "priceFrom": price, "masterName": "DEV demo",
-                              "included": [], "categoryId": cat[0], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
-                expect(s == 201, f"offer {title} {s} {svc}"); oid = svc["id"]
-            s, r = call("PUT", f"/api/v1/partner/services/{oid}/content", p, {"titleKk": tkk, "titleEn": ten, "summaryKk": skk, "summaryEn": sen,
-                        "priceType": ptype, "warrantyMonths": None, "works": []}); expect(s == 204, f"content {title} {s} {r}")
-            photo = Path(HERE) / "seed" / f"svc-{asset}.jpg"
-            expect(photo.exists(), f"missing photo asset {photo.name}")
-            _upload(p, "/api/v1/partner/services", oid, photo.read_bytes())
-            done.append({"title": title, "id": oid})
-    finally:
-        kc.delete_user(ctrl)
+    c = dev_curated.control_token(kc)
+    s, categories = call("GET", "/api/v1/control/categories", c); expect(s == 200, f"categories {s}")
+    for prefix, title, summary, price, ptype, asset, ten, tkk, sen, skk in SERVICES:
+        cat = [x["id"] for x in categories if (x.get("titleRu") or "").startswith(prefix)]
+        expect(len(cat) == 1, f"category {prefix!r}: expected exactly one, found {len(cat)}")
+        have = [x for x in mine if x.get("title") == title and x.get("active", True)]
+        if have: oid = have[0]["id"]
+        else:
+            s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": title, "summary": summary, "priceFrom": price, "masterName": "DEV demo",
+                          "included": [], "categoryId": cat[0], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
+            expect(s == 201, f"offer {title} {s} {svc}"); oid = svc["id"]
+        s, r = call("PUT", f"/api/v1/partner/services/{oid}/content", p, {"titleKk": tkk, "titleEn": ten, "summaryKk": skk, "summaryEn": sen,
+                    "priceType": ptype, "warrantyMonths": None, "works": []}); expect(s == 204, f"content {title} {s} {r}")
+        photo = Path(HERE) / "seed" / f"svc-{asset}.jpg"
+        expect(photo.exists(), f"missing photo asset {photo.name}")
+        _upload(p, "/api/v1/partner/services", oid, photo.read_bytes())
+        done.append({"title": title, "id": oid})
     consumer = kc.create_user("hs-catalog-client", roles=("consumer",))
     try:
         client = kc.tokens("zangar-client", consumer)["access_token"]
@@ -373,12 +378,17 @@ def retire():
 
 
 def curated():
-    import dev_curated
-
     dev_curated.run(sys.modules[__name__])
+
+
+def switch_promo(enabled):
+    control = dev_curated.control_token(kc)
+    dev_marketing._set_flag(call, control, dev_marketing.PROMO_FLAG, enabled)
+    print("DEMO_RESULT", json.dumps({dev_marketing.PROMO_FLAG: dev_marketing._flag(call, control, dev_marketing.PROMO_FLAG)}))
 
 
 if __name__ == "__main__":
     ds._install_header_and_tolerant_admin()
     wait_ready()
-    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "curated": curated, "retire": retire}[os.environ["DEMO_MODE"]]()
+    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "curated": curated, "retire": retire,
+     "promo_on": lambda: switch_promo(True), "promo_off": lambda: switch_promo(False)}[os.environ["DEMO_MODE"]]()

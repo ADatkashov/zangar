@@ -1,0 +1,8 @@
+# Merged over the collector configuration of ZANGAR-SRE (infrastructure/observability/collector.yaml).
+receivers:
+  otlp:
+    protocols:
+      http:
+        tls:
+          cert_file: /etc/otel-certs/cert.pem
+          key_file: /etc/otel-certs/key.pem

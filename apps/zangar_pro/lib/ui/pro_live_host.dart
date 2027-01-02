@@ -89,7 +89,7 @@ class _SharingBar extends StatelessWidget {
     final s = Strings.of(context);
     return Material(
       key: const Key('location-sharing-bar'),
-      color: ProPalette.emeraldDeep,
+      color: ProPalette.accentDeep,
       child: SafeArea(
         bottom: false,
         child: Padding(

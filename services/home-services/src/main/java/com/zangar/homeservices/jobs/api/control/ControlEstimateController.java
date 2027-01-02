@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlEstimateController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final EstimateService service;
 
     ControlEstimateController(EstimateService service) {
@@ -18,6 +20,6 @@ class ControlEstimateController {
     }
 
     @GetMapping("/control/booking-requests/{id}/estimates")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<EstimateView> controlEstimates(@PathVariable UUID id) { return service.controlEstimates(id); }
 }

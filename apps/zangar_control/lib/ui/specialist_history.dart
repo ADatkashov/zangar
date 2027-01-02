@@ -17,18 +17,11 @@ import '../realtime/live.dart';
 class SpecialistHistory extends StatefulWidget {
   const SpecialistHistory({
     super.key,
-    required GlobalSpecialist this.specialist,
+    required this.specialist,
     required this.api,
     required this.onBack,
-  }) : company = null;
-  const SpecialistHistory.company({
-    super.key,
-    required Partner this.company,
-    required this.api,
-    required this.onBack,
-  }) : specialist = null;
-  final GlobalSpecialist? specialist;
-  final Partner? company;
+  });
+  final GlobalSpecialist specialist;
   final ControlOrdersApi api;
   final VoidCallback onBack;
 
@@ -40,7 +33,7 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
   static const _size = 8;
   int _page = 0;
   String _query = '';
-  late bool _completed = widget.company == null;
+  bool _completed = true;
   Timer? _timer;
   Future<({List<ControlOrder> items, bool more, bool remote})>? _orders;
 
@@ -52,13 +45,13 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
 
   Future<({List<ControlOrder> items, bool more, bool remote})> _fetch() async {
     final api = widget.api;
-    final id = widget.company?.id ?? widget.specialist!.id;
+    final id = widget.specialist.id;
     final completed = _completed;
     if (api is OrderHistoryApi) {
       try {
         final result = await (api as OrderHistoryApi).history(
           ownerId: id,
-          company: widget.company != null,
+          company: false,
           completed: completed,
           query: _query,
           offset: _page * _size,
@@ -66,11 +59,10 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
         );
         return (items: result.items, more: result.more, remote: true);
       } on ControlApiException catch (e) {
-        if (!e.notFound || widget.company != null) rethrow;
+        if (!e.notFound) rethrow;
       }
     }
     // Only specialist rows carry the owner ID in the legacy response.
-    if (widget.company != null) throw StateError('Company history unavailable');
     final orders = await api.list(
       specialistId: id,
       status: completed ? 'completed' : null,
@@ -98,7 +90,7 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
     final shown = _orders;
     return silently(_fetch, (page) {
       // A filter or page chosen meanwhile wins.
-      if (mounted && identical(shown, _orders)) setState(() => _orders = SynchronousFuture(page));
+      if (mounted && identical(shown, _orders)) setState(() { _orders = SynchronousFuture(page); });
     });
   }
 
@@ -109,7 +101,6 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final g = widget.specialist;
-    final company = widget.company;
     final theme = Theme.of(context);
     return PopScope(
       canPop: false,
@@ -141,15 +132,11 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
             ZCard(
               child: ListTile(
                 leading: CircleAvatar(
-                  child: Icon(
-                    company == null ? Icons.person_outline : Icons.business,
-                  ),
+                  child: const Icon(Icons.person_outline),
                 ),
-                title: Text(g?.name ?? company!.tradeName ?? company!.name),
+                title: Text(g.name),
                 subtitle: Text(
-                  g == null
-                      ? (company?.city ?? '')
-                      : [g.partnerName, ?g.phone].join(' · '),
+                  [g.partnerName, ?g.phone].join(' · '),
                 ),
               ),
             ),

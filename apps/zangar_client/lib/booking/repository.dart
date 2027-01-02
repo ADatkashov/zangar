@@ -23,7 +23,7 @@ abstract interface class BookingApi {
   Future<BookingRequest> refresh(String id);
   Future<List<BookingRequest>> mine();
   Future<List<PriceProposal>> prices(String id);
-  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve});
+  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve, int? revision});
 
   /// The customer's review of a completed order, or null while there is none.
   Future<OrderReview?> review(String id);
@@ -73,7 +73,7 @@ class NotConnectedBackend implements ServiceCatalog, BookingApi, HomeApi, Servic
   @override
   Future<List<PriceProposal>> prices(String id) async => throw _e;
   @override
-  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve}) async => throw _e;
+  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve, int? revision}) async => throw _e;
   @override
   Future<OrderReview?> review(String id) async => throw _e;
   @override

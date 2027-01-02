@@ -1,0 +1,76 @@
+# Terraform family for self-managed GitLab (GitHub: terraform.yml, terraform-plan.yml, terraform-apply.yml).
+# Include from the root pipeline:  include: [{local: infrastructure/gitlab/templates/terraform.gitlab-ci.yml}]
+# Credentials (TF_TOKEN_app_terraform_io, YC_SERVICE_ACCOUNT_KEY_FILE as a File variable, TF_VAR_*) are masked,
+# protected variables scoped to the environment. While GitHub owns deploy authority, leave TF_APPLY_ENABLED unset.
+.terraform:
+  image:
+    name: hashicorp/terraform:1.17.2
+    entrypoint: [""]
+  variables:
+    TF_PLUGIN_CACHE_DIR: $CI_PROJECT_DIR/.terraform-plugins
+    TF_IN_AUTOMATION: "true"
+  cache:
+    key:
+      files: [infrastructure/terraform/environments/kz-prod/.terraform.lock.hcl]
+      prefix: terraform
+    paths: [.terraform-plugins]
+  before_script:
+    - mkdir -p "$TF_PLUGIN_CACHE_DIR"
+
+terraform-validate:
+  extends: .terraform
+  stage: validate
+  script:
+    - terraform fmt -check -recursive infrastructure/terraform
+    - |
+      for env in dev identity-dev kz-dev kz-stage kz-prod kz-platform; do
+        (cd infrastructure/terraform/environments/$env && terraform init -backend=false -input=false -lockfile=readonly && terraform validate)
+      done
+    - |
+      for module in stack network postgres gitlab; do
+        (cd infrastructure/terraform/cloud/modules/$module && terraform init -backend=false -input=false && terraform test)
+      done
+  rules:
+    - changes: [infrastructure/terraform/**/*, infrastructure/deploy/**/*, infrastructure/gitlab/templates/*]
+
+terraform-plan:
+  extends: .terraform
+  stage: build
+  needs: [terraform-validate]
+  resource_group: terraform-$TF_ENVIRONMENT
+  environment:
+    name: $TF_ENVIRONMENT
+    action: prepare
+  script:
+    - cd infrastructure/terraform/environments/$TF_ENVIRONMENT
+    - terraform init -input=false -lockfile=readonly
+    - terraform plan -input=false -lock-timeout=60s -out=tfplan
+    - terraform show -json tfplan > plan.json
+    - |
+      if grep -Eq '"actions":\[[^]]*"delete"' plan.json; then echo "destructive plan refused"; exit 1; fi
+    - rm plan.json
+  artifacts:
+    # A saved plan can contain secrets: short-lived and not downloadable by developers or guests.
+    paths: [infrastructure/terraform/environments/$TF_ENVIRONMENT/tfplan]
+    access: none
+    expire_in: 1 day
+  rules:
+    - if: $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "web" && $TF_ENVIRONMENT
+
+terraform-apply:
+  extends: .terraform
+  stage: gate
+  needs: [terraform-plan]
+  resource_group: terraform-$TF_ENVIRONMENT
+  interruptible: false
+  environment:
+    name: $TF_ENVIRONMENT
+  script:
+    - cd infrastructure/terraform/environments/$TF_ENVIRONMENT
+    - terraform init -input=false -lockfile=readonly
+    - terraform apply -input=false -lock-timeout=60s tfplan
+  rules:
+    # Protected environments and approvals are Premium features; on Free the guard is: protected branch,
+    # protected variables, a manual job and an explicit switch that stays off until the cutover.
+    - if: $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "web" && $TF_ENVIRONMENT && $TF_APPLY_ENABLED == "true"
+      when: manual

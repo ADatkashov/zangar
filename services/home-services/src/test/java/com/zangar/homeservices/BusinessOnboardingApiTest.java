@@ -73,7 +73,8 @@ class BusinessOnboardingApiTest extends IntegrationBase {
         String second = token("zangar-business", List.of("consumer"), "zangar-api");
         String wrongClient = token("zangar-client", List.of("consumer"), "zangar-api");
         String badAudience = token("zangar-control", List.of("control"), "zangar-api");
-        String control = token("zangar-control", List.of("control"), "zangar-api", "zangar-control-api");
+        // The reviewer is the bootstrap operator: deciding applications needs PARTNERS_MANAGE (ADR-016).
+        String control = token("ctl", "zangar-control", List.of("control"), "zangar-api", "zangar-control-api");
 
         mvc.perform(get(APP)).andExpect(status().isUnauthorized());
         mvc.perform(get(APP).header("Authorization", wrongClient)).andExpect(status().isForbidden());
@@ -129,6 +130,10 @@ class BusinessOnboardingApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[7].status").value("ACTIVE"));
         assertThat(jdbc.sql("SELECT count(*) FROM business_application_event WHERE application_id = :id")
                 .param("id", UUID.fromString(id)).query(Integer.class).single()).isEqualTo(8);
+        // Every accepted decision is in the operator audit log; refused ones leave no record.
+        assertThat(jdbc.sql("SELECT action FROM control_configuration_event WHERE resource_id = :id ORDER BY id")
+                .param("id", id).query(String.class).list()).containsExactly("business_application.start",
+                        "business_application.reject", "business_application.start", "business_application.approve");
     }
 
     private void fillDraft(String applicant) throws Exception {
@@ -184,8 +189,12 @@ class BusinessOnboardingApiTest extends IntegrationBase {
     }
 
     private String token(String client, List<String> roles, String... audiences) {
+        return token(UUID.randomUUID().toString(), client, roles, audiences);
+    }
+
+    private String token(String subject, String client, List<String> roles, String... audiences) {
         String value = UUID.randomUUID().toString();
-        Jwt token = Jwt.withTokenValue(value).header("alg", "RS256").subject(UUID.randomUUID().toString())
+        Jwt token = Jwt.withTokenValue(value).header("alg", "RS256").subject(subject)
                 .audience(List.of(audiences)).claim("azp", client).claim("roles", roles)
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build();
         when(jwtDecoder.decode(value)).thenReturn(token);

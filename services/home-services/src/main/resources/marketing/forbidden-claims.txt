@@ -1,0 +1,30 @@
+# Words and phrases store and page texts must not contain: unprovable superlatives, promises the service does not make, loyalty
+# rewards that do not exist and other companies' brands. Matched as whole words, any case; a trailing * matches any ending.
+# A match blocks the export; change this list only with the owner's or a lawyer's agreement.
+#1
+№1
+best
+cheapest
+number one
+guarantee*
+free
+cashback
+naimi
+zapis
+лучш*
+самый дешев*
+самые дешев*
+дешевле всех
+номер один
+номер 1
+бесплатн*
+гарантир*
+гаранти*
+кешбэк*
+кэшбэк*
+бонусные балл*
+ең үздік*
+ең арзан*
+тегін*
+кепілді*
+бонустық ұпай*

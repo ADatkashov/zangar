@@ -15,7 +15,7 @@ public final class JobDtos {
 
     public record ProposeEstimate(@NotBlank @Pattern(regexp = "estimate|extra") String kind, @NotBlank @Size(max = 120) String title,
                                   @NotNull @Min(1) @Max(10000000) Integer amountTenge, @Size(max = 500) String note,
-                                  @Size(max = 50) List<@jakarta.validation.Valid EstimateLineInput> lines) {}
+                                  @Size(max = 50) List<@NotNull @jakarta.validation.Valid EstimateLineInput> lines) {}
 
     /** One priced position of an estimate: integer tenge, the total is qty * unit price. */
     public record EstimateLineInput(@NotBlank @Pattern(regexp = "service|material") String kind,
@@ -26,8 +26,13 @@ public final class JobDtos {
 
     public record EstimateLineView(UUID id, String kind, String title, int qty, String unit, int unitPriceTenge, int lineTotalTenge, int position) {}
 
+    /** A price the customer could see before the open estimate was revised. */
+    public record EstimateRevisionView(int revision, String title, int amountTenge, String note, List<EstimateLineView> lines,
+                                       String replacedAt) {}
+
     public record EstimateView(UUID id, UUID bookingId, String kind, String title, int amountTenge, String note, String status,
-                               String createdAt, String decidedAt, List<EstimateLineView> lines, int revision, String revisedAt) {}
+                               String createdAt, String decidedAt, List<EstimateLineView> lines, int revision, String revisedAt,
+                               List<EstimateRevisionView> previousRevisions) {}
 
     public record RequestPhoto(@NotBlank @Pattern(regexp = "before|after|evidence") String kind,
                                @NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,

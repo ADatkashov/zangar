@@ -37,6 +37,10 @@ class ProductionConfigGuard {
             String value = blank(prop.apply(name));
             if (!isHttpsNonLocal(value)) problems.add(name + " must be an https URL on a non-local host");
         }
+        String admin = blank(prop.apply("zangar.identity-roles.base-url"));
+        if (!admin.isEmpty() && !isHttpsNonLocal(admin)) {
+            problems.add("zangar.identity-roles.base-url must be an https URL on a non-local host");
+        }
         // The DEV realm carries synthetic test numbers and DEV sign-in.
         if (blank(prop.apply("zangar.security.issuer")).replaceAll("/+$", "").endsWith("/realms/zangar-dev")) {
             problems.add("zangar.security.issuer must not be the DEV realm");

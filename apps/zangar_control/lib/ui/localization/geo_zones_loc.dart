@@ -18,7 +18,6 @@ const geoZonesRu = <String, String>{
   'gzDistricts': 'Районов',
   'gzSchemeTitle': 'Схема контуров зон',
   'gzSchemeNote': 'Схема строится по координатам контура. Подложка карты не подключена: сервис карт не настроен для Control.',
-  'gzSchemeEmpty': 'Нет контуров для схемы',
   'gzLegend': 'Легенда',
   'gzEditTitle': 'Редактирование зоны',
   'gzCreateTitle': 'Создание зоны',
@@ -91,7 +90,6 @@ const geoZonesKk = <String, String>{
   'gzDistricts': 'Аудандар',
   'gzSchemeTitle': 'Аймақ контурларының сызбасы',
   'gzSchemeNote': 'Сызба контур координаттары бойынша салынады. Карта негізі қосылмаған: Control үшін карта сервисі бапталмаған.',
-  'gzSchemeEmpty': 'Сызба үшін контурлар жоқ',
   'gzLegend': 'Шартты белгілер',
   'gzEditTitle': 'Аймақты өңдеу',
   'gzCreateTitle': 'Аймақ құру',
@@ -164,7 +162,6 @@ const geoZonesEn = <String, String>{
   'gzDistricts': 'Districts',
   'gzSchemeTitle': 'Zone outline scheme',
   'gzSchemeNote': 'The scheme is drawn from the outline coordinates. No base map is connected: a map service is not configured for Control.',
-  'gzSchemeEmpty': 'No outlines to draw',
   'gzLegend': 'Legend',
   'gzEditTitle': 'Edit zone',
   'gzCreateTitle': 'Create zone',
@@ -213,6 +210,7 @@ const geoZonesEn = <String, String>{
   'gzPartialOnly': 'partial only',
   'gzDistrictOff': 'district disabled',
   'gzCoverageEmpty': 'No districts match the filters',
-  'gzCoverageNote': 'Coverage is computed by the server from active zones, services and specialists. The server does not return a change against the previous period.',
+  'gzCoverageNote':
+      'Coverage is computed by the server from active zones, services and specialists. The server does not return a change against the previous period.',
   'gzExportAbsent': 'Export is not available: the server has no coverage export',
 };

@@ -13,6 +13,7 @@ class FakeApi:
     def __init__(self):
         self.partner = None
         self.specialists, self.offers, self.orders, self.disputes = [], [], [], []
+        self.estimates = []
         self.writes = []
 
     def call(self, method, path, token, data=None, *, statuses=(200,), key=None):
@@ -41,6 +42,10 @@ class FakeApi:
         if (m, p) == ("POST", "/partner/services"):
             self.offers.append({"id": f"off{len(self.offers)}", "title": d["title"]})
             return 201, self.offers[-1]
+        if m == "PUT" and p.startswith("/partner/services/"):
+            offer = next(o for o in self.offers if o["id"] == p.rsplit("/", 1)[1])
+            offer["categoryId"] = d["categoryId"]
+            return 200, offer
         if (m, p) == ("GET", "/booking-requests"):
             return 200, list(self.orders)
         if (m, p) == ("POST", "/booking-requests"):
@@ -51,6 +56,14 @@ class FakeApi:
             o = self._order(parts[2])
             o["status"] = "confirmed" if parts[-1] == "confirm" else "assigned"
             return 200, {"status": o["status"]}
+        if parts[0] == "booking-requests" and len(parts) > 2 and parts[2] == "estimates":
+            if m == "GET":
+                return 200, [e for e in self.estimates if e["bookingId"] == parts[1]]
+            self.estimates[int(parts[3][3:])]["status"] = "approved"
+            return 200, self.estimates[int(parts[3][3:])]
+        if m == "POST" and parts[0] == "pro" and parts[-1] == "estimates":
+            self.estimates.append({"id": f"est{len(self.estimates)}", "bookingId": parts[2], "kind": d["kind"], "status": "proposed"})
+            return 201, self.estimates[-1]
         if m == "POST" and parts[0] == "pro":
             o = self._order(parts[2])
             o["status"] = {"accept": "accepted", "depart": "en_route", "arrive": "arrived", "start": "in_progress", "complete": "completed"}[parts[-1]]
@@ -74,12 +87,22 @@ class Idempotent(unittest.TestCase):
         api = FakeApi()
         sp1, jobs1 = run(api)
         self.assertEqual([o["status"] for o in api.orders], ["pending", "assigned", "completed"])
+        self.assertEqual([(e["kind"], e["status"]) for e in api.estimates], [("estimate", "approved")])
         self.assertEqual(len(api.disputes), 1)
         api.writes.clear()
         sp2, jobs2 = run(api)
         self.assertEqual((sp1, jobs1), (sp2, jobs2))
         self.assertEqual(api.writes, [("POST", "/control/partners")], "only the 409-answered partner probe may write")
         self.assertEqual((len(api.offers), len(api.orders), len(api.disputes)), (3, 3, 1))
+
+    def test_a_service_without_a_category_gets_one_once(self):
+        api = FakeApi()
+        run(api)
+        api.offers[0].update(categoryId=None, summary="s", priceFrom=1, master={"name": "m"}, hours={"start": "09:00", "end": "18:00"}, slotMinutes=60)
+        api.writes.clear()
+        run(api)
+        run(api)
+        self.assertEqual([w for w in api.writes if w[0] == "PUT"], [("PUT", "/partner/services/off0")])
 
     def test_half_done_run_is_finished(self):
         api = FakeApi()

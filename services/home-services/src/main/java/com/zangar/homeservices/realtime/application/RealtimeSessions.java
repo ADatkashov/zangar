@@ -35,8 +35,16 @@ public class RealtimeSessions {
         }
     }
 
-    /** A new socket; false when the instance is full and the socket must be closed at once. */
+    /**
+     * A new socket; false when it must be closed at once because the instance is full. Sockets still waiting to sign in
+     * share a small pool in which the newest wins: idle anonymous sockets are pushed out instead of locking others out.
+     */
     public synchronized boolean open(String id, Runnable close) {
+        List<RealtimeSession> waiting = sessions.values().stream().filter(s -> s.authentication() == null).toList();
+        if (waiting.size() >= properties.maxUnauthenticatedSessions()) {
+            waiting.stream().min(java.util.Comparator.comparing(RealtimeSession::openedAt))
+                    .ifPresent(oldest -> drop(oldest, "unauthenticated_capacity"));
+        }
         if (sessions.size() >= properties.maxSessions()) {
             reject("capacity");
             return false;
@@ -54,6 +62,7 @@ public class RealtimeSessions {
         long open = sessions.values().stream().filter(s -> s.viewer() != null && s.viewer().subject().equals(jwt.getSubject())).count();
         if (open >= properties.maxSessionsPerSubject()) throw denied("too_many_sessions");
         session.authenticate(auth, jwt.getExpiresAt(), viewer, clock.instant());
+        meters.counter("zangar.realtime.authenticated", "app", viewer.app().code()).increment();
     }
 
     /** A newer token for the same person in the same app extends the session; anything else is refused. */

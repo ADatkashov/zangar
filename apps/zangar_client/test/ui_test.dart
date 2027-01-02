@@ -61,7 +61,6 @@ void main() {
     await openPhoneSignIn(t);
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
     expect(find.text('Получить код'), findsOneWidget);
-    expect(find.byType(ZangarGemMark), findsOneWidget);
     expect(find.byKey(const Key('passkey-sign-in')), findsOneWidget);
     expect(find.byKey(const Key('safe-login-note')), findsOneWidget);
     expect(find.byKey(const Key('code-field')), findsNothing);
@@ -73,7 +72,7 @@ void main() {
     await t.pumpWidget(ZangarApp(controller: h.controller));
     await t.pump();
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.byType(ZangarGemMark), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ZangarMarkPainter), findsOneWidget);
   });
 
   testWidgets('code screen: masked number, resend countdown, wrong code message keeps the attempt, "Изменить номер" goes back', (t) async {
@@ -168,6 +167,8 @@ void main() {
     await openProfile(t);
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
 
+    await t.ensureVisible(find.byKey(const Key('menu-settings')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('menu-settings')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('settings-logout')), 200, scrollable: find.descendant(of: find.byKey(const Key('settings')), matching: find.byType(Scrollable)).first);

@@ -86,6 +86,8 @@ public class ProSupportService {
         }
         String reason = note == null ? "" : note.strip();
         String message = "RESCHEDULE_REQUESTED " + requestedSlot + (reason.isEmpty() ? "" : " Reason: " + reason);
+        var sent = requests.unanswered(owner, bookingId, message);
+        if (sent.isPresent()) return sent.get();
         SupportView created = requests.createInternal(owner, UUID.randomUUID(), new SupportInput("order", bookingId, message, null), true).view();
         specialists.recordRescheduleRequest(bookingId, owner, status, requestedSlot.toString());
         return created;
@@ -100,6 +102,8 @@ public class ProSupportService {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A problem can be reported only while the job is active");
         }
         String message = "PROBLEM_REPORTED reason=" + reason + " " + comment.strip();
+        var sent = requests.unanswered(owner, bookingId, message);
+        if (sent.isPresent()) return sent.get();
         SupportView created = requests.createInternal(owner, UUID.randomUUID(), new SupportInput("order", bookingId, message, null), true).view();
         specialists.recordProblemReport(bookingId, owner, status, reason);
         return created;

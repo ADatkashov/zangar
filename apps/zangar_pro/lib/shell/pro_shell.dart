@@ -1,18 +1,25 @@
 import '../ui/notifications_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
+import '../beauty/domain_switch.dart';
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
-import '../ui/pro_chrome.dart';
+import '../ui/pro_v31.dart';
+import '../ui/income_screen.dart';
 import '../ui/jobs_screen.dart';
+
+import 'package:zangar_design/zangar_design.dart';
+
 import '../ui/restricted_state.dart';
 import '../ui/schedule_screen.dart';
 import '../ui/strings.dart';
+import '../ui/schedule_format.dart' show formatWeekdayName;
 import 'app_settings.dart';
 import 'profile_screen.dart';
 
-/// Signed-in shell: Главная / Заказы / Расписание / Профиль (exactly four tabs).
+/// Signed-in shell (Design V2): Главная / Заказы / Календарь / Доход / Профиль.
 /// Notifications live behind the bell in the header. Only the selected tab is built, so every
 /// switch reloads from the server (a job finished in "Заказы" must show up everywhere fresh).
 class ProShell extends StatefulWidget {
@@ -35,6 +42,9 @@ class ProShell extends StatefulWidget {
 }
 
 class _ProShellState extends State<ProShell> {
+  /// Header titles by tab; Home shows the brand instead.
+  static const _titles = ['tabHome', 'tabOrders', 'tabCalendar', 'incomeTitle', 'tabProfile'];
+
   int _tab = 0;
   int _unread = 0;
   String _scheduleMode = 'day';
@@ -70,9 +80,9 @@ class _ProShellState extends State<ProShell> {
           load: widget.api.notifications,
           api: widget.api,
           markRead: () async {
-              await widget.api.markNotificationsRead();
-              if (mounted) setState(() => _unread = 0);
-            },
+            await widget.api.markNotificationsRead();
+            if (mounted) setState(() => _unread = 0);
+          },
         ),
       ),
     );
@@ -92,11 +102,10 @@ class _ProShellState extends State<ProShell> {
     final s = Strings.of(context);
     final body = switch (_tab) {
       0 => DashboardScreen(
-        key: _dashEpoch == 0
-            ? const Key('tab-body-home')
-            : Key('tab-body-home-$_dashEpoch'),
+        key: _dashEpoch == 0 ? const Key('tab-body-home') : Key('tab-body-home-$_dashEpoch'),
         api: widget.api,
         openJobs: () => _select(1),
+        onSignOut: widget.onSignOut,
         autoRefreshInterval: widget.autoRefreshInterval,
         onFullScreenChanged: (value) {
           if (mounted && _accountPage != value) setState(() => _accountPage = value);
@@ -118,6 +127,7 @@ class _ProShellState extends State<ProShell> {
         key: const PageStorageKey<String>('tab-schedule-scroll'),
         child: ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api, initialMode: _scheduleMode),
       ),
+      3 => IncomeScreen(key: const Key('tab-body-income'), api: widget.api),
       _ => KeyedSubtree(
         key: const PageStorageKey<String>('tab-profile-scroll'),
         child: ProfileScreen(
@@ -125,7 +135,6 @@ class _ProShellState extends State<ProShell> {
           settings: widget.settings,
           onSignOut: widget.onSignOut,
           api: widget.api,
-          onOpenSchedule: (mode) => _select(2, scheduleMode: mode),
         ),
       ),
     };
@@ -141,8 +150,10 @@ class _ProShellState extends State<ProShell> {
     if (_restricted) {
       return root(
         Scaffold(
+          bottomNavigationBar: const _DomainFooter(),
           body: RestrictedState(
             api: widget.api,
+            onSignOut: widget.onSignOut,
             onRetry: () => setState(() {
               _restricted = false;
               _dashEpoch++;
@@ -166,70 +177,106 @@ class _ProShellState extends State<ProShell> {
           appBar: _accountPage
               ? null
               : AppBar(
-            // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
-            toolbarHeight: 58,
-            titleSpacing: 16,
-            title: const ProBrandRow(),
-            actions: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    key: const Key('open-notifications'),
-                    tooltip: s['notificationsTitle'],
-                    onPressed: _openNotifications,
-                    iconSize: 30,
-                    icon: const Icon(Icons.notifications_none_outlined),
-                  ),
-                  if (_unread > 0)
-                    const Positioned(
-                      top: 8,
-                      right: 9,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: ProPalette.badgeRed,
-                          shape: BoxShape.circle,
-                        ),
-                        child: SizedBox(width: 11, height: 11),
+                  // The V3.1 «today header»: a 56 px title row with the date, 20 px from the edge.
+                  toolbarHeight: _tab == 0 ? 56 : 66,
+                  titleSpacing: 20,
+                  title: _tab == 0
+                      ? const _HomeBrand()
+                      : Text(s[_titles[_tab]], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.headline),
+                  actions: [
+                    ProV31(
+                      child: ZV31IconButton(
+                        key: const Key('open-notifications'),
+                        glyph: ZV31Glyph.bell,
+                        label: s['notificationsTitle'],
+                        badge: _unread > 0,
+                        onPressed: _openNotifications,
                       ),
                     ),
+                    const SizedBox(width: 8),
+                  ],
+                ),
+          // The V3.1 tabs draw no domain switch: «Сегодня» has the chip (frame 127:204103).
+          body: body,
+          bottomNavigationBar: _accountPage ? const _DomainFooter() : _nav(s),
+        ),
+      ),
+    );
+  }
+
+  Widget _nav(Strings s) {
+    const items = [
+      ('tab-home', ZV31Glyph.home, 'tabHome'),
+      ('tab-orders', ZV31Glyph.clipboard, 'tabOrders'),
+      ('tab-schedule', ZV31Glyph.calendar, 'tabCalendar'),
+      ('tab-income', ZV31Glyph.wallet, 'tabIncome'),
+      ('tab-profile', ZV31Glyph.user, 'tabProfile'),
+    ];
+    return ZV31NavBar.work(
+      index: _tab,
+      onSelected: _select,
+      items: [for (final (key, glyph, label) in items) ZV31NavItem(glyph, s[label], key: Key(key))],
+    );
+  }
+}
+
+/// The domain switch under the full-screen account pages, which have no header or tab bar; empty for one domain.
+class _DomainFooter extends StatelessWidget {
+  const _DomainFooter();
+
+  @override
+  Widget build(BuildContext context) => const SafeArea(top: false, child: ProDomainSwitch());
+}
+
+/// «ZANGAR Pro» and today's date over the home tab.
+class _HomeBrand extends StatelessWidget {
+  const _HomeBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    final s = Strings.of(context);
+    final now = CityTime.now();
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            label: 'ZANGAR PRO',
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ZANGAR',
+                    style: TextStyle(
+                      fontFamily: zV31FontFamily,
+                      color: z.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 20,
+                      height: 1.2,
+                      letterSpacing: .4,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                    decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(999)),
+                    child: Text('PRO', style: TextStyle(color: z.onPrimary, fontWeight: FontWeight.w800, fontSize: 12)),
+                  ),
                 ],
               ),
-              const SizedBox(width: 8),
-            ],
+            ),
           ),
-          body: body,
-          bottomNavigationBar: _accountPage ? null : ProBottomNav(
-            selected: _tab,
-            onSelected: _select,
-            items: [
-              ProNavItem(
-                itemKey: const Key('tab-home'),
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home_rounded,
-                label: s['tabHome'],
-              ),
-              ProNavItem(
-                itemKey: const Key('tab-orders'),
-                icon: Icons.assignment_outlined,
-                selectedIcon: Icons.assignment,
-                label: s['tabOrders'],
-              ),
-              ProNavItem(
-                itemKey: const Key('tab-schedule'),
-                icon: Icons.calendar_month_outlined,
-                selectedIcon: Icons.calendar_month,
-                label: s['tabSchedule'],
-              ),
-              ProNavItem(
-                itemKey: const Key('tab-profile'),
-                icon: Icons.person_outline,
-                selectedIcon: Icons.person,
-                label: s['tabProfile'],
-              ),
-            ],
+          Text(
+            '${formatWeekdayName(s.lang, now.weekday)}, ${formatDayLong(s.lang, now)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ZV31Text.micro.copyWith(fontWeight: FontWeight.w500, height: 1.25, color: z.muted),
           ),
-        ),
+        ],
       ),
     );
   }

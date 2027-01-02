@@ -1,10 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colours of the Client Home screen (light follows the approved reference; dark keeps the same structure and brand).
+import '../v2_tokens.dart';
+import '../tokens.g.dart';
+import '../v31_theme.dart';
+
+/// Colours of the Client screens, from the Client Design V2 tokens (design/home-services/client/v2/).
 /// Scoped to the Home components on purpose: the shared [ZangarColors] theme is used by four apps and is not changed here.
 @immutable
 class ZHomeColors {
-  static const favorite = Color(0xFFE11D48);
+  static const favorite = ZTokenClientLight.favorite;
+
+  /// V2 primary action: a flat indigo fill with white text, the same in light and dark.
+  static const primary = ZV2.primary;
 
   const ZHomeColors({
     required this.page,
@@ -31,48 +38,76 @@ class ZHomeColors {
   final List<Color> bannerGradient;
 
   static const light = ZHomeColors(
-    page: Color(0xFFFBFAFE),
-    ink: Color(0xFF0B0B1E),
-    hint: Color(0xFF3F3D5A),
-    accent: Color(0xFF4A22E0),
-    accentSoft: Color(0xFFEBE7FF),
-    tile: Color(0xFFF1EFFE),
-    field: Color(0xFFEFEDFB),
-    cardBorder: Color(0xFFE6E2F6),
-    card: Color(0xFFFFFFFF),
-    dotIdle: Color(0xFFDFDBFC),
-    dotActive: Color(0xFF3809E4),
-    price: Color(0xFF2D1DCC),
-    navBar: Color(0xFFFFFFFF),
-    navIdle: Color(0xFF14142B),
-    badge: Color(0xFFF91222),
-    logoText: Color(0xFF1B1470),
-    icon: Color(0xFF3B21C9),
-    bannerGradient: [Color(0xFF1B0B7A), Color(0xFF2E1A94), Color(0xFF5A2FB0)],
+    page: ZTokenClientLight.page,
+    ink: ZTokenClientLight.ink,
+    hint: ZTokenClientLight.hint,
+    accent: ZTokenClientLight.accent,
+    accentSoft: ZTokenClientLight.accentSoft,
+    tile: ZTokenClientLight.tile,
+    field: ZTokenClientLight.field,
+    cardBorder: ZTokenClientLight.cardBorder,
+    card: ZTokenClientLight.card,
+    dotIdle: ZTokenClientLight.dotIdle,
+    dotActive: ZTokenClientLight.dotActive,
+    price: ZTokenClientLight.price,
+    navBar: ZTokenClientLight.navBar,
+    navIdle: ZTokenClientLight.navIdle,
+    badge: ZTokenClientLight.badge,
+    logoText: ZTokenClientLight.logoText,
+    icon: ZTokenClientLight.icon,
+    bannerGradient: [ZTokenClientLight.bannerStart, ZTokenClientLight.bannerMiddle, ZTokenClientLight.bannerEnd],
   );
 
   static const dark = ZHomeColors(
-    page: Color(0xFF0D0C17),
-    ink: Color(0xFFF2F1FF),
-    hint: Color(0xFFA9A7C9),
-    accent: Color(0xFF9B8CFF),
-    accentSoft: Color(0xFF2B2750),
-    tile: Color(0xFF1A1830),
-    field: Color(0xFF1B1A2E),
-    cardBorder: Color(0xFF2B2A45),
-    card: Color(0xFF15142A),
-    dotIdle: Color(0xFF3A3764),
-    dotActive: Color(0xFF9B8CFF),
-    price: Color(0xFFA99DFF),
-    navBar: Color(0xFF11101F),
-    navIdle: Color(0xFFD7D5F2),
-    badge: Color(0xFFFF4A58),
-    logoText: Color(0xFFE8E6FF),
-    icon: Color(0xFF9B8CFF),
-    bannerGradient: [Color(0xFF120A52), Color(0xFF241468), Color(0xFF3D2680)],
+    page: ZTokenClientDark.page,
+    ink: ZTokenClientDark.ink,
+    hint: ZTokenClientDark.hint,
+    accent: ZTokenClientDark.accent,
+    accentSoft: ZTokenClientDark.accentSoft,
+    tile: ZTokenClientDark.tile,
+    field: ZTokenClientDark.field,
+    cardBorder: ZTokenClientDark.cardBorder,
+    card: ZTokenClientDark.card,
+    dotIdle: ZTokenClientDark.dotIdle,
+    dotActive: ZTokenClientDark.dotActive,
+    price: ZTokenClientDark.price,
+    navBar: ZTokenClientDark.navBar,
+    navIdle: ZTokenClientDark.navIdle,
+    badge: ZTokenClientDark.badge,
+    logoText: ZTokenClientDark.logoText,
+    icon: ZTokenClientDark.icon,
+    bannerGradient: [ZTokenClientDark.bannerStart, ZTokenClientDark.bannerMiddle, ZTokenClientDark.bannerEnd],
   );
 
-  static ZHomeColors of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
+  /// The V2 colours of the brightness. With [zHomeFollowsV31] set, under a V3.1 theme (`zangarV31Theme`) its
+  /// colours, so that screens ported to V3.1 and screens not yet ported match. [primary] and the banner gradient
+  /// stay V2.
+  static ZHomeColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    final base = theme.brightness == Brightness.dark ? dark : light;
+    final z = zHomeFollowsV31 ? theme.extension<ZV31>() : null;
+    if (z == null) return base;
+    return ZHomeColors(
+      page: z.bg,
+      ink: z.ink,
+      hint: z.inkMuted,
+      accent: z.primary,
+      accentSoft: z.primarySoft,
+      tile: z.surfaceAlt,
+      field: z.surfaceAlt,
+      cardBorder: z.divider,
+      card: z.surface,
+      dotIdle: z.disabledBg,
+      dotActive: z.primary,
+      price: z.primary,
+      navBar: z.surface,
+      navIdle: z.inkMuted,
+      badge: z.primary,
+      logoText: z.ink,
+      icon: z.ink,
+      bannerGradient: base.bannerGradient,
+    );
+  }
 }
 
 /// Converts reference pixels (the approved 887 px wide mock-up) into logical pixels of the current screen, so the layout keeps its
@@ -103,6 +138,13 @@ extension ZHomeScaleContext on BuildContext {
   double hpx(double referencePx) => ZHomeScale.of(this).px(referencePx);
 }
 
+/// Whether [ZHomeColors.of] takes the colours of a V3.1 theme. An app sets it before `runApp`, together with its
+/// golden images; false leaves every screen as it was.
+bool zHomeFollowsV31 = false;
+
+/// The family of [zHomeText]. An app ported to V3.1 sets it to `zV31FontFamily` before `runApp`.
+String zHomeFontFamily = 'packages/zangar_design/Manrope';
+
 /// Text style of the Home screen: Manrope (bundled with this package, variable weight) with Inter as the fallback for the glyphs Manrope lacks
 /// (Kazakh letters and the tenge sign). Used only by the Home components, so no other screen changes its typography.
 ///
@@ -110,7 +152,7 @@ extension ZHomeScaleContext on BuildContext {
 /// `packages/zangar_design/` to the fallback entries too, so the Inter fallback never matches and the tenge sign / Kazakh
 /// letters (absent from Manrope) render as missing-glyph boxes. Verified headless against all four combinations.
 TextStyle zHomeText({required double size, FontWeight weight = FontWeight.w400, Color? color, double? height, double? letterSpacing}) => TextStyle(
-      fontFamily: 'packages/zangar_design/Manrope',
+      fontFamily: zHomeFontFamily,
       fontFamilyFallback: const ['packages/zangar_design/Inter'],
       fontSize: size,
       fontWeight: weight,

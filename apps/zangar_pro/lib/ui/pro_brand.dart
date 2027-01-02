@@ -28,7 +28,7 @@ class _MarkPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF22B573), Color(0xFF0E9A63)],
+        colors: [Color(0xFF6244C9), Color(0xFF4C32BF)],
       ).createShader(Offset.zero & size);
     final c = s / 2;
     for (final o in [
@@ -71,7 +71,7 @@ class ProBrandRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textScaler: TextScaler.noScaling,
             style: TextStyle(
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 23,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
@@ -84,7 +84,7 @@ class ProBrandRow extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
           decoration: BoxDecoration(
-            color: ProPalette.emerald,
+            color: ProPalette.accent,
             borderRadius: BorderRadius.circular(999),
           ),
           child: const Text(
@@ -92,7 +92,7 @@ class ProBrandRow extends StatelessWidget {
             textScaler: TextScaler.noScaling,
             style: TextStyle(
               color: Colors.white,
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 14,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.4,
@@ -179,38 +179,38 @@ class _HousePainter extends CustomPainter {
       'C 450 778 410 778 372 764 L 82 590 C 66 578 62 552 62 520 Z',
       o(62, 520),
       o(520, 780),
-      const Color(0xFF0E8A5E),
-      const Color(0xFF15A86F),
+      const Color(0xFF4C32BF),
+      const Color(0xFF6244C9),
     );
     fill(
       'M 42 462 L 42 306 C 42 286 54 268 72 256 L 338 58 C 366 34 408 30 440 50 L 580 134 L 400 196 Z',
       o(42, 460),
       o(440, 40),
-      const Color(0xFF0E8A5C),
-      const Color(0xFF1AAF74),
+      const Color(0xFF4C32BF),
+      const Color(0xFF7251D1),
     );
     fill(
       'M 400 196 L 500 128 C 530 108 568 112 592 132 L 736 250 C 750 262 757 280 757 302 L 757 458 L 670 404 Z',
       o(420, 200),
       o(757, 300),
-      const Color(0xFF0A7050),
-      const Color(0xFF15A56B),
+      const Color(0xFF34217F),
+      const Color(0xFF5639B2),
     );
     fill(
       'M 670 404 L 757 458 C 762 508 744 548 706 582 L 648 626 C 612 652 574 650 540 632 L 455 582 Z',
       o(470, 600),
       o(757, 470),
-      const Color(0xFF096A4B),
-      const Color(0xFF12915F),
+      const Color(0xFF291962),
+      const Color(0xFF4C32BF),
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromPoints(o(592, 62), o(670, 200)),
         Radius.circular(14 * sx),
       ),
-      Paint()..color = const Color(0xFF0C7852),
+      Paint()..color = const Color(0xFF34217F),
     );
-    final win = Paint()..color = const Color(0xFF0E7A52);
+    final win = Paint()..color = const Color(0xFF4C32BF);
     for (final c in [o(340, 322), o(410, 322), o(340, 393), o(410, 393)]) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -239,13 +239,13 @@ class ProWordmark extends StatelessWidget {
         'ZANGAR',
         textScaler: TextScaler.noScaling,
         style: TextStyle(
-          fontFamily: 'Manrope',
+          fontFamily: zV31FontFamily,
           fontSize: 46 * scale,
           fontWeight: FontWeight.w900,
           letterSpacing: 3.4 * scale,
           color: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFFE8F4EE)
-              : const Color(0xFF0F3526),
+              ? const Color(0xFFEFEDF9)
+              : const Color(0xFF322947),
           height: 1.1,
         ),
       ),
@@ -253,189 +253,14 @@ class ProWordmark extends StatelessWidget {
         'PRO',
         textScaler: TextScaler.noScaling,
         style: TextStyle(
-          fontFamily: 'Manrope',
+          fontFamily: zV31FontFamily,
           fontSize: 26 * scale,
           fontWeight: FontWeight.w500,
           letterSpacing: 16 * scale,
-          color: ProPalette.emeraldBright,
+          color: ProPalette.accentBright,
           height: 1.05,
         ),
       ),
     ],
   );
-}
-
-/// Brand lockup of the entry references (SMS code, waiting for link): house-and-wrench mark, "ZANGAR" + "Pro" pill, "Home Services".
-class ProLockup extends StatelessWidget {
-  const ProLockup({super.key, required this.ink});
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    final iconColor = Theme.of(context).brightness == Brightness.dark ? ProPalette.emeraldBright : ProPalette.emerald;
-    return Semantics(
-      label: 'ZANGAR Pro',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 50,
-            height: 50,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  Icons.home_outlined,
-                  size: 54,
-                  color: iconColor,
-                  weight: 700,
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Icon(Icons.build, size: 20, color: iconColor),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'ZANGAR',
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      fontFamily: 'Manrope',
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                      color: ink,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ProPalette.emerald,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'Pro',
-                      textScaler: TextScaler.noScaling,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                'Home Services',
-                textScaler: TextScaler.noScaling,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: ink.withValues(alpha: .6),
-                  height: 1.1,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
-/// Stacked lockup of the deactivated-account reference: four-leaf mark, "ZANGAR", green "PRO" pill.
-class ProStackedLockup extends StatelessWidget {
-  const ProStackedLockup({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = Theme.of(context).colorScheme.onSurface;
-    return Semantics(
-      label: 'ZANGAR Pro',
-      excludeSemantics: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const ZangarSparkleMark(size: 44, colors: [ProPalette.emeraldMint, ProPalette.emeraldMid, ProPalette.emerald]),
-          const SizedBox(height: 4),
-          Text(
-            'ZANGAR',
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(fontFamily: 'Manrope', fontSize: 26, fontWeight: FontWeight.w900, color: ink, height: 1.05, letterSpacing: 1),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            decoration: BoxDecoration(color: ProPalette.emerald, borderRadius: BorderRadius.circular(14)),
-            child: const Text(
-              'PRO',
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.5, height: 1.3),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
-/// Wordmark lockup of the "linked" reference: "ZANGAR" with the green "Pro" pill and "Home Services" below.
-class ProWordmarkLockup extends StatelessWidget {
-  const ProWordmarkLockup({super.key, required this.ink});
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'ZANGAR Pro',
-      excludeSemantics: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                'ZANGAR',
-                textScaler: TextScaler.noScaling,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 34, fontWeight: FontWeight.w900, color: ink, height: 1.1),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-                decoration: BoxDecoration(color: ProPalette.emerald, borderRadius: BorderRadius.circular(10)),
-                child: const Text(
-                  'Pro',
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.2),
-                ),
-              ),
-            ],
-          ),
-          Text(
-            'Home Services',
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(fontSize: 18, letterSpacing: 0.6, color: ink.withValues(alpha: 0.7)),
-          ),
-        ],
-      ),
-    );
-  }
 }

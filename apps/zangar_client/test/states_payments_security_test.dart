@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/ui/client_theme.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/disputes/threads_api.dart';
@@ -13,7 +14,6 @@ import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
 import 'package:zangar_client/security/security_api.dart';
 import 'package:zangar_client/security/security_screen.dart';
-import 'package:zangar_client/ui/theme.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
@@ -87,7 +87,7 @@ Future<void> _pump(WidgetTester t, Widget home, {String lang = 'ru', Passkeys? p
   t.platformDispatcher.localesTestValue = [Locale(lang)];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
   await t.pumpWidget(MaterialApp(
-    theme: zangarLightTheme(),
+    theme: clientTheme(Brightness.light),
     locale: Locale(lang),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -235,7 +235,7 @@ void main() {
       api.gate!.complete();
       await t.pumpAndSettle();
       expect(find.byKey(const Key('security-loading')), findsNothing);
-      expect(find.text('Сейчас'), findsOneWidget);
+      expect(find.text('Android · сейчас'), findsOneWidget);
     });
 
     testWidgets('empty: no sessions and no passkeys are said so, nothing invented', (t) async {
@@ -246,7 +246,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await pumpSecurity(t, FakeSecurityApi(), SecuritySection.passkeys);
       await t.pumpAndSettle();
-      expect(find.text('Passkey не настроены'), findsOneWidget);
+      expect(find.text('Passkey не добавлен'), findsOneWidget);
     });
 
     testWidgets('offline error with Retry recovers on every page', (t) async {
@@ -291,7 +291,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('SocketException'), findsNothing);
       expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('5.6.7.8'), findsOneWidget);
+      expect(find.text('ZANGAR · 5.6.7.8'), findsOneWidget);
     });
   });
 
@@ -336,10 +336,10 @@ void main() {
       expect(find.byKey(const Key('thread-error')), findsNothing);
     });
 
-    testWidgets('empty thread: honest line, no invented control message', (t) async {
+    testWidgets('a thread with only the description: no "no messages" line under it, no invented control message', (t) async {
       await openDispute(t, FakeThreadsApi());
-      expect(find.byKey(const Key('thread-empty')), findsOneWidget);
-      expect(find.text('Сообщений пока нет'), findsOneWidget);
+      expect(find.byKey(const Key('dispute-description')), findsOneWidget);
+      expect(find.byKey(const Key('thread-empty')), findsNothing);
       expect(find.text('Поддержка ZANGAR'), findsNothing);
     });
 

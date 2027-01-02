@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/estimate_detail_screen.dart';
 import 'package:zangar_pro/ui/pro_kit.dart';
@@ -41,7 +41,7 @@ Future<void> _open(
   addTearDown(t.view.reset);
   await t.pumpWidget(
     MaterialApp(
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: EstimateDetailScreen(
@@ -60,8 +60,15 @@ void main() {
   ) async {
     await _open(t, _estimate(EstimateStatus.approved));
     expect(find.text('Состав сметы'), findsOneWidget);
-    expect(find.text('Итого работы'), findsOneWidget);
-    expect(find.text('Итого материалы'), findsOneWidget);
+    expect(find.text('Позиций: 2'), findsOneWidget);
+    expect(find.text('Работы'), findsOneWidget);
+    expect(find.text('Материалы'), findsOneWidget);
+    expect(find.text(ProKit.money(12000)), findsOneWidget);
+    expect(find.text(ProKit.money(24900)), findsOneWidget);
+    await t.tap(find.byKey(const Key('estimate-detail-items')));
+    await t.pumpAndSettle();
+    expect(find.text('Смеситель для кухни'), findsOneWidget);
+    expect(find.text('1 шт × ${ProKit.money(24900)}'), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('estimate-detail-total')));
     expect(find.byKey(const Key('estimate-detail-total')), findsOneWidget);
     expect(find.text(ProKit.money(36900)), findsWidgets);
@@ -84,6 +91,13 @@ void main() {
     );
     await t.tap(find.byKey(const Key('estimate-detail-cancel')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('withdraw-back')));
+    await t.pumpAndSettle();
+    expect(withdrawn, isFalse, reason: 'Back in the question withdraws nothing');
+    await t.tap(find.byKey(const Key('estimate-detail-cancel')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('withdraw-confirm')));
+    await t.pumpAndSettle();
     expect(withdrawn, isTrue);
     expect(find.byKey(const Key('estimate-detail')), findsNothing);
   });
@@ -95,7 +109,7 @@ void main() {
     for (final dark in [false, true]) {
       await t.pumpWidget(
         MaterialApp(
-          theme: dark ? zangarDarkTheme() : zangarLightTheme(),
+          theme: dark ? proDarkTheme() : proLightTheme(),
           supportedLocales: const [Locale('ru')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (c, w) => MediaQuery(

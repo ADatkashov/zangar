@@ -5,7 +5,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../disputes/models.dart';
 import '../support/support_api.dart';
 import '../support/support_sla_api.dart';
-import 'support_bubble.dart';
+import 'dispute_v31.dart';
+import 'localization/dispute_v31_loc.dart';
 import 'support_triage.dart';
 import 'strings.dart';
 
@@ -21,7 +22,19 @@ class SupportReplyScreen extends StatefulWidget {
     required this.api,
     this.queueItem,
     this.sla,
+    this.embedded = false,
+    this.onAnswered,
+    this.onChanged,
   });
+
+  /// The thread and its context as two panes inside the queue (Figma 127:245945).
+  final bool embedded;
+
+  /// Embedded only: the reply went out, or the request was answered elsewhere.
+  final VoidCallback? onAnswered;
+
+  /// Priority or assignee changed.
+  final ValueChanged<SupportQueueItem>? onChanged;
 
   /// SLA/assignment state when opened from the SLA queue (slot 075); null shows no triage card.
   final SupportQueueItem? queueItem;
@@ -58,7 +71,12 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     if (!quiet) setState(() => _threadFailed = false);
     try {
       final thread = await widget.api.messages(widget.request.id);
-      if (mounted) setState(() { _thread = thread; _threadFailed = false; });
+      if (mounted) {
+        setState(() {
+          _thread = thread;
+          _threadFailed = false;
+        });
+      }
     } catch (_) {
       if (mounted && !quiet) setState(() => _threadFailed = true);
     }
@@ -80,6 +98,7 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
       _text.clear();
       if (mounted) setState(() => _answeredMine = true);
       await _loadThread();
+      if (mounted) widget.onAnswered?.call();
     } on ControlApiException catch (e) {
       if (!mounted) return;
       if (e.alreadyDecided || e.notFound) {
@@ -102,296 +121,276 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     }
   }
 
-  String get _shortId => widget.request.id.length > 8
-      ? widget.request.id.substring(0, 8)
-      : widget.request.id;
+  String get _shortId => widget.request.id.length > 8 ? widget.request.id.substring(0, 8) : widget.request.id;
 
   @override
   Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.support, onRefresh: () => _loadThread(quiet: true), child: _screen(context));
+      RealtimeRefresh(topics: LiveTopics.support, onRefresh: () => _loadThread(quiet: true), child: v31Scope(_screen));
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final r = widget.request;
+    final item = widget.queueItem;
+    final slaApi = widget.sla;
     final (kind, badgeLabel) = supportBadge(s, r);
-    final facts = ZCard(
-      key: const Key('support-facts'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['supTicket'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          _row(s['supThNumber'], _shortId),
-          _row(s['supCreated'], formatWhen(s.lang, r.createdAt)),
-          _row(s['supCategory'], categoryLabel(s, r.category)),
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    s['supStatus'],
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                ),
-                ZStatusBadge(kind: kind, label: badgeLabel),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    final linked = ZCard(
-      key: const Key('support-linked'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['supLinkedOrder'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          _row(
-            s['supThOrder'],
-            r.orderNumber.isEmpty ? (r.bookingId ?? '—') : r.orderNumber,
-          ),
-          if (r.serviceTitle.isNotEmpty) _row(s['supService'], r.serviceTitle),
-        ],
-      ),
-    );
-    final orderInfo =
-        (r.orderNumber.isEmpty &&
-            r.serviceTitle.isEmpty &&
-            (r.specialistName ?? '').isEmpty)
-        ? null
-        : ZCard(
-            key: const Key('support-order-info'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s['supOrderInfo'], style: t.titleMedium),
-                const SizedBox(height: ZSpace.sm),
-                _row(s['supThOrder'], r.orderNumber),
-                if (r.serviceTitle.isNotEmpty)
-                  _row(s['supService'], r.serviceTitle),
-                _row(s['supSpecialist'], r.specialistName ?? '—'),
-                if (r.slot != null)
-                  _row(s['odWhen'], formatWhen(s.lang, r.slot!)),
-              ],
-            ),
+    final tag = item != null
+        ? supportSlaTag(s, item, textKey: widget.embedded ? const Key('triage-sla') : null)
+        : V31Tag(
+            label: badgeLabel,
+            icon: kind == ZStatusKind.pending ? Icons.schedule : Icons.check_circle_outline,
+            tone: kind == ZStatusKind.pending ? V31Tone.warning : V31Tone.success,
           );
-    final threadCard = ZCard(
-      key: const Key('support-thread'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            '${s['supThTopic']}: ${r.message}',
-            style: t.titleMedium,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: ZSpace.md),
-          SupportBubble(
-            isClient: true,
-            name: s['supClient'],
-            time: r.createdAt,
-            body: r.message,
-            first: true,
-          ),
-          if (_threadFailed)
-            Padding(
-              padding: const EdgeInsets.only(top: ZSpace.sm),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      s['supThreadFailed'],
-                      style: TextStyle(color: z.danger),
-                    ),
-                  ),
-                  TextButton(onPressed: _loadThread, child: Text(s['retry'])),
-                ],
+    final head = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Text(
+              r.message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ZV31Text.title.copyWith(color: z.ink),
+            ),
+            tag,
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          [
+            categoryLabel(s, r.category),
+            if (r.orderNumber.isNotEmpty) '${s['supThOrder']} №${r.orderNumber}',
+            if (r.serviceTitle.isNotEmpty) r.serviceTitle,
+            '${s['supCreated']} ${formatWhen(s.lang, r.createdAt)}',
+          ].join(' · '),
+          style: ZV31Text.caption.copyWith(color: z.inkMuted),
+        ),
+      ],
+    );
+    final messages = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V31Message(
+          key: const Key('support-message'),
+          author: '${s['supClient']} · ${formatWhen(s.lang, r.createdAt)}',
+          body: r.message,
+        ),
+        if (_threadFailed)
+          Row(
+            children: [
+              Expanded(
+                child: Text(s['supThreadFailed'], style: ZV31Text.body.copyWith(color: z.dangerFg)),
               ),
-            )
-          else if (_thread == null)
-            const Padding(
-              padding: EdgeInsets.only(top: ZSpace.sm),
-              child: ZSkeleton(height: 72),
-            )
-          else
-            for (final m in _thread!)
-              SupportBubble(
-                isClient: m.authorRole != 'control',
-                name: m.authorRole == 'control'
-                    ? s['supSupport']
-                    : s['supClient'],
-                time: m.createdAt,
+              TextButton(onPressed: _loadThread, child: Text(s['retry'])),
+            ],
+          )
+        else if (_thread == null)
+          const Padding(padding: EdgeInsets.only(top: 8), child: ZSkeleton(height: 72))
+        else
+          for (final m in _thread!)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: V31Message(
+                author:
+                    '${m.authorRole == 'control' ? s['supSupport'] : s['supClient']} · ${formatWhen(s.lang, m.createdAt)}',
                 body: m.body,
               ),
-          const SizedBox(height: ZSpace.md),
-          if (r.status == 'open' && !_answeredMine) ...[
-            TextField(
+            ),
+      ],
+    );
+    final composer = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (r.status == 'open' && !_answeredMine) ...[
+          const Divider(height: 25),
+          V31Field(
+            label: dv(context, 'replyTo'),
+            child: TextField(
               key: const Key('support-reply'),
               controller: _text,
               maxLength: 1000,
+              minLines: 1,
               maxLines: 4,
-              decoration: InputDecoration(labelText: s['replyLabel']),
+              decoration: InputDecoration(hintText: s['replyLabel'], counterText: ''),
             ),
-            if (_error != null) ...[
-              const SizedBox(height: ZSpace.sm),
-              Text(
-                _error!,
-                key: const Key('reply-error'),
-                style: t.bodyMedium?.copyWith(
-                  color: z.danger,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            const SizedBox(height: ZSpace.sm),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                key: const Key('send-reply'),
-                onPressed: _sending ? null : _send,
-                child: Text(s['sendReply']),
-              ),
-            ),
-          ] else if (_answeredMine && (r.reply ?? '').isNotEmpty) ...[
-            const SizedBox(height: ZSpace.sm),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
             Text(
-              r.reply!,
-              key: const Key('support-reply-done'),
-              style: t.bodyMedium?.copyWith(color: z.muted),
+              _error!,
+              key: const Key('reply-error'),
+              style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg),
             ),
           ],
-        ],
-      ),
-    );
-    final evidence = _evidenceCard(s);
-    final item = widget.queueItem;
-    final slaApi = widget.sla;
-    final triage = item == null || slaApi == null
-        ? null
-        : SupportTriageCard(item: item, api: slaApi);
-    return Scaffold(
-      appBar: AppBar(title: Text('#$_shortId')),
-      body: ListView(
-        key: const Key('support-detail'),
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          Row(
-            children: [
-              ZStatusBadge(kind: kind, label: badgeLabel),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Text(
-                  [
-                    if (r.orderNumber.isNotEmpty)
-                      '${s['supThOrder']}: ${r.orderNumber}',
-                    formatWhen(s.lang, r.createdAt),
-                  ].join(' · '),
-                  style: t.bodyMedium?.copyWith(color: z.muted),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          LayoutBuilder(
-            builder: (context, bounds) {
-              if (bounds.maxWidth < 900) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    facts,
-                    if (triage != null) ...[
-                      const SizedBox(height: ZSpace.md),
-                      triage,
-                    ],
-                    const SizedBox(height: ZSpace.md),
-                    threadCard,
-                    if (evidence != null) ...[
-                      const SizedBox(height: ZSpace.md),
-                      evidence,
-                    ],
-                    const SizedBox(height: ZSpace.md),
-                    linked,
-                    if (orderInfo != null) ...[
-                      const SizedBox(height: ZSpace.md),
-                      orderInfo,
-                    ],
-                  ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 300,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        facts,
-                        if (triage != null) ...[
-                          const SizedBox(height: ZSpace.md),
-                          triage,
-                        ],
-                        const SizedBox(height: ZSpace.md),
-                        linked,
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(child: threadCard),
-                  const SizedBox(width: ZSpace.md),
-                  SizedBox(
-                    width: 300,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ?orderInfo,
-                        if (evidence != null) ...[
-                          if (orderInfo != null)
-                            const SizedBox(height: ZSpace.md),
-                          evidence,
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _row(String label, String value) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              textAlign: TextAlign.end,
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              key: const Key('send-reply'),
+              onPressed: _sending ? null : _send,
+              icon: const Icon(Icons.send_outlined, size: 20),
+              label: Text(s['sendReply']),
             ),
           ),
+        ] else if (_answeredMine && (r.reply ?? '').isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            r.reply!,
+            key: const Key('support-reply-done'),
+            style: ZV31Text.body.copyWith(color: z.inkMuted),
+          ),
+        ],
+      ],
+    );
+    final triage = item == null || slaApi == null
+        ? null
+        : SupportTriageCard(item: item, api: slaApi, showSla: !widget.embedded, onChanged: widget.onChanged);
+    final evidence = _evidence(context, s);
+    final order = _orderBlocks(context, s);
+    final side = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (triage != null) ...[triage, const SizedBox(height: 16)],
+        ...order,
+        if (evidence != null) ...[const SizedBox(height: 16), evidence],
+      ],
+    );
+    if (widget.embedded) {
+      return Row(
+        key: const Key('support-detail'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: V31Pane(
+              key: const Key('support-thread'),
+              child: LayoutBuilder(
+                builder: (context, bounds) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    head,
+                    const SizedBox(height: 12),
+                    Expanded(child: SingleChildScrollView(child: messages)),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: bounds.maxHeight * 0.5),
+                      child: SingleChildScrollView(child: composer),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: v31ContextWidth,
+            child: V31Pane(child: SingleChildScrollView(child: side)),
+          ),
+        ],
+      );
+    }
+    final thread = V31Pane(
+      key: const Key('support-thread'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [head, const SizedBox(height: 12), messages, composer],
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(centerTitle: true, title: Text('#$_shortId')),
+      body: ListView(
+        key: const Key('support-detail'),
+        padding: const EdgeInsets.all(16),
+        children: [
+          LayoutBuilder(
+            builder: (context, bounds) => bounds.maxWidth < 900
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      thread,
+                      const SizedBox(height: 16),
+                      V31Pane(child: side),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: thread),
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: v31ContextWidth,
+                        child: V31Pane(child: side),
+                      ),
+                    ],
+                  ),
+          ),
         ],
       ),
     );
   }
 
-  Widget? _evidenceCard(Strings s) {
+  /// What is known about the request and its order; the queue row carries only the order number.
+  List<Widget> _orderBlocks(BuildContext context, Strings s) {
+    final r = widget.request;
+    final (_, badgeLabel) = supportBadge(s, r);
+    final hasOrder = r.orderNumber.isNotEmpty || r.serviceTitle.isNotEmpty || (r.specialistName ?? '').isNotEmpty;
+    if (widget.embedded) {
+      // The head already carries category and dates; the column shows the order only.
+      return [
+        Column(
+          key: const Key('support-order-info'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            V31Heading(r.orderNumber.isEmpty ? dv(context, 'noOrder') : '${s['supThOrder']} №${r.orderNumber}'),
+            if (r.serviceTitle.isNotEmpty) V31Line(s['supService'], r.serviceTitle),
+            if ((r.specialistName ?? '').isNotEmpty) V31Line(s['supSpecialist'], r.specialistName!),
+            if (r.slot != null) V31Line(s['odWhen'], formatWhen(s.lang, r.slot!)),
+          ],
+        ),
+      ];
+    }
+    return [
+      Column(
+        key: const Key('support-facts'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          V31Heading(s['supTicket']),
+          V31Line(s['supThNumber'], _shortId),
+          V31Line(s['supCreated'], formatWhen(s.lang, r.createdAt)),
+          V31Line(s['supCategory'], categoryLabel(s, r.category)),
+          V31Line(s['supStatus'], badgeLabel),
+        ],
+      ),
+      const SizedBox(height: 16),
+      Column(
+        key: const Key('support-linked'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          V31Heading(s['supLinkedOrder']),
+          V31Line(s['supThOrder'], r.orderNumber.isEmpty ? (r.bookingId ?? '—') : r.orderNumber),
+          if (r.serviceTitle.isNotEmpty) V31Line(s['supService'], r.serviceTitle),
+        ],
+      ),
+      if (hasOrder) ...[
+        const SizedBox(height: 16),
+        Column(
+          key: const Key('support-order-info'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            V31Heading(s['supOrderInfo']),
+            V31Line(s['supThOrder'], r.orderNumber),
+            if (r.serviceTitle.isNotEmpty) V31Line(s['supService'], r.serviceTitle),
+            V31Line(s['supSpecialist'], r.specialistName ?? '—'),
+            if (r.slot != null) V31Line(s['odWhen'], formatWhen(s.lang, r.slot!)),
+          ],
+        ),
+      ],
+    ];
+  }
+
+  Widget? _evidence(BuildContext context, Strings s) {
     final photos = <ThreadPhoto>[];
     final seen = <String>{};
     for (final m in _thread ?? const <ThreadMessage>[]) {
@@ -400,37 +399,24 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
       }
     }
     if (photos.isEmpty) return null;
-    return ZCard(
+    return KeyedSubtree(
       key: const Key('support-evidence'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            s['supEvidence'],
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: ZSpace.sm),
-          EvidencePhotos(
-            load: () async => [
-              for (final p in photos)
-                EvidencePhoto(
-                  id: p.id,
-                  kindLabel: p.contentType.startsWith('image/')
-                      ? s['photoEvidence']
-                      : p.contentType,
-                  sizeBytes: p.sizeBytes,
-                ),
-            ],
-            viewUrl: (photoId) =>
-                widget.api.photoViewUrl(widget.request.id, photoId),
-            title: s['supEvidence'],
-            emptyText: s['dspNoMessages'],
-            errorText: s['dirFailed'],
-            retryLabel: s['retry'],
-            viewFailedText: s['photoViewFailed'],
-            closeLabel: s['close'],
-          ),
+      child: EvidencePhotos(
+        load: () async => [
+          for (final p in photos)
+            EvidencePhoto(
+              id: p.id,
+              kindLabel: p.contentType.startsWith('image/') ? s['photoEvidence'] : p.contentType,
+              sizeBytes: p.sizeBytes,
+            ),
         ],
+        viewUrl: (photoId) => widget.api.photoViewUrl(widget.request.id, photoId),
+        title: s['supEvidence'],
+        emptyText: s['dspNoMessages'],
+        errorText: s['dirFailed'],
+        retryLabel: s['retry'],
+        viewFailedText: s['photoViewFailed'],
+        closeLabel: s['close'],
       ),
     );
   }

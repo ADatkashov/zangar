@@ -53,9 +53,9 @@ public class SupportPhotoRepository {
                 .param("id", photoId).param("o", owner).param("s", supportId).query((rs, n) -> SupportPhotoRow.read(rs)).optional();
     }
 
-    public void markUploaded(UUID photoId) {
-        jdbc.sql("UPDATE thread_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
-                .param("id", photoId).update();
+    public void markUploaded(UUID photoId, String key) {
+        jdbc.sql("UPDATE thread_photo SET storage_key = :key, status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
+                .param("id", photoId).param("key", key).update();
     }
 
     public Optional<String> uploadedKey(UUID photoId, UUID supportId) {

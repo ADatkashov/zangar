@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart' show proLightTheme;
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
@@ -31,7 +32,7 @@ Future<void> pumpApp(WidgetTester t, Widget home, {String lang = 'ru'}) async {
   await t.pumpWidget(
     MaterialApp(
       key: UniqueKey(),
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       localeResolutionCallback: (l, s) => s.firstWhere((x) => x.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
@@ -255,6 +256,35 @@ void main() {
     expectNoRawError();
   });
 
+  testWidgets('support thread: resending after a lost answer keeps the message id', (t) async {
+    final api = ScriptedApi();
+    final ids = <String>[];
+    var lost = true;
+    await pumpApp(
+      t,
+      ThreadView(
+        load: () => api.supportMessages('s1'),
+        post: (id, body) async {
+          ids.add('$id $body');
+          if (lost) throw Exception('answer lost');
+        },
+      ),
+    );
+    await settle(t);
+    Future<void> send(String text) async {
+      await t.enterText(find.byKey(const Key('thread-input')), text);
+      await t.tap(find.byKey(const Key('thread-send')));
+      await settle(t);
+    }
+
+    await send('привет');
+    lost = false;
+    await send('привет');
+    await send('привет');
+    expect(ids[0], ids[1], reason: 'the retry is the same message');
+    expect(ids[2], isNot(ids[1]), reason: 'a new message after success');
+  });
+
   testWidgets('dashboard: a failed silent auto-refresh shows nothing', (t) async {
     final api = ScriptedApi();
     await pumpApp(t, DashboardScreen(api: api, autoRefreshInterval: const Duration(seconds: 30)));
@@ -290,8 +320,6 @@ void main() {
       api.actError = err;
       if (!keepJob) api.jobs = [];
       await t.tap(find.byKey(const Key('action-accept')));
-      await settle(t);
-      await t.tap(find.byKey(const Key('action-confirm')));
       await settle(t);
       return api;
     }

@@ -34,6 +34,7 @@ public class ChangePhoneAction implements RequiredActionProvider {
     }
 
     @Override public void processAction(RequiredActionContext ctx) {
+        ClientIp.stamp(ctx.getEvent(), ctx.getSession());
         MultivaluedMap<String, String> f = ctx.getHttpRequest().getDecodedFormParameters();
         OtpConfig cfg = realmOtpConfig(ctx);
         String pending = ctx.getAuthenticationSession().getAuthNote(NOTE_NEW);
@@ -75,7 +76,7 @@ public class ChangePhoneAction implements RequiredActionProvider {
         UserModel user = ctx.getUser();
         boolean free = PhoneAccounts.usersWithVerifiedPhone(session, ctx.getRealm(), phone).isEmpty();
         boolean deliver = free && !phone.equals(user.getFirstAttribute(PhoneAccounts.ATTR_PHONE));
-        OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver,
+        OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, ClientIp.of(session), cfg, deliver,
                 SmsLanguages.resolve(session, ctx.getRealm(), user, null));
         switch (r) {
             case SENT, COOLDOWN -> {

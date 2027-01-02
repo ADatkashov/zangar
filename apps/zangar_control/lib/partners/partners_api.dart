@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../restrictions/restrictions_api.dart';
 import '../disputes/disputes_api.dart';
 import 'performance.dart';
 import '../net/control_timeouts.dart';
@@ -118,6 +119,30 @@ class GlobalSpecialist {
       );
 }
 
+/// One membership change of a company. Actor and target are account or invitation ids: the contract carries no
+/// names or phones.
+class MemberChange {
+  const MemberChange({
+    required this.id,
+    required this.actor,
+    required this.action,
+    required this.target,
+    required this.occurredAt,
+    this.role,
+  });
+  final int id;
+  final String actor;
+  final String action;
+  final String target;
+  final String? role;
+  final DateTime occurredAt;
+}
+
+/// Read-only membership history of a company (permission AUDIT_READ), newest first.
+abstract class MemberAuditApi {
+  Future<List<MemberChange>> memberAudit(String partnerId, {required int limit});
+}
+
 /// One weekly working day of a specialist (times HH:mm, Asia/Almaty).
 class ScheduleDay {
   const ScheduleDay({required this.weekday, required this.start, required this.end});
@@ -143,11 +168,25 @@ abstract class PartnersApi {
   Future<void> setSpecialistVerified(String specialistId, bool verified);
 
   /// Temporarily restricts (or unrestricts) the specialist account (ADR-011).
-  Future<void> setSpecialistRestricted(String specialistId, bool restricted);
+  /// [terms] carries the mandatory reason; the explanation and expiry apply when restricting.
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted, RestrictionTerms terms);
 }
 
 /// Control onboarding part of the Home Services contract (`/api/v1/control/partners`). Role and audience are enforced by the server.
-class HttpPartnersApi implements PartnersApi, PerformanceApi {
+class HttpPartnersApi implements PartnersApi, PerformanceApi, MemberAuditApi {
+  @override
+  Future<List<MemberChange>> memberAudit(String partnerId, {required int limit}) async => [
+    for (final j in await _list('/api/v1/control/partners/$partnerId/member-audit?limit=$limit'))
+      MemberChange(
+        id: (j['id'] as num).toInt(),
+        actor: j['actor'] as String,
+        action: j['action'] as String,
+        target: j['target'] as String,
+        role: j['role'] as String?,
+        occurredAt: HttpDisputesApi.wall(j['occurredAt'] as String),
+      ),
+  ];
+
   @override
   Future<PerformanceReport> performance({required String id, required bool specialist}) async {
     final uri = Uri.parse('$baseUrl/api/v1/control/performance').replace(
@@ -262,8 +301,8 @@ class HttpPartnersApi implements PartnersApi, PerformanceApi {
   }
 
   @override
-  Future<void> setSpecialistRestricted(String specialistId, bool restricted) async {
-    await controlJson(send, timeout, () => _write('/api/v1/control/specialists/$specialistId/restriction', {'restricted': restricted}, method: 'PUT'));
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted, RestrictionTerms terms) async {
+    await controlJson(send, timeout, () => _write('/api/v1/control/specialists/$specialistId/restriction', {'restricted': restricted, ...restrictionFields(terms)}, method: 'PUT'));
   }
 
   static Specialist _specialist(Map<String, dynamic> j) => Specialist(

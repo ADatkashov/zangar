@@ -15,6 +15,7 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -34,6 +35,29 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
     private static final Pattern ANY_AUTHORITY = Pattern.compile("^hasAnyAuthority\\((.+)\\)$");
     private static final Pattern ROLE_TOKEN = Pattern.compile("'([A-Za-z_]+)'");
 
+    private static final Pattern CONTROL_PERMISSION = Pattern.compile(
+            "^hasAuthority\\('ROLE_control'\\) and @operators\\.can\\(authentication, '([A-Z_]+)'\\)$");
+
+    private static boolean permissionExists(String name) {
+        return java.util.Arrays.stream(com.zangar.beauty.operators.domain.OperatorPermission.values())
+                .anyMatch(p -> p.name().equals(name));
+    }
+
+    /** Only the caller's own access may be read with the bare control role; everything else needs a permission. */
+    @Test
+    void controlOperationsRequireAnOperatorPermission() {
+        List<String> offenders = new ArrayList<>();
+        for (var entry : mapping.getHandlerMethods().entrySet()) {
+            RequestMappingInfo info = entry.getKey();
+            if (info.getPathPatternsCondition() == null) continue;
+            var paths = info.getPathPatternsCondition().getPatternValues();
+            if (paths.stream().noneMatch(p -> p.startsWith("/api/v1/control/")) || paths.contains("/api/v1/control/me")) continue;
+            PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(entry.getValue().getMethod(), PreAuthorize.class);
+            if (pre == null || !CONTROL_PERMISSION.matcher(pre.value()).matches()) offenders.add(paths.toString());
+        }
+        assertThat(offenders).isEmpty();
+    }
+
     @Test
     void everyApiOperationDeclaresAKnownRole() {
         List<String> offenders = new ArrayList<>();
@@ -51,6 +75,20 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
                 continue;
             }
             String rule = pre.value().strip();
+            boolean publicPath = info.getPathPatternsCondition().getPatternValues().stream().allMatch(p -> p.startsWith("/api/v1/public/"));
+            if (publicPath || "permitAll()".equals(rule)) {
+                // Anonymous access exists only as reads under /api/v1/public/.
+                if (!publicPath || !"permitAll()".equals(rule)
+                        || !info.getMethodsCondition().getMethods().equals(Set.of(RequestMethod.GET))) {
+                    offenders.add(where + " is not a public read: " + rule);
+                }
+                continue;
+            }
+            Matcher control = CONTROL_PERMISSION.matcher(rule);
+            if (control.matches()) {
+                if (!permissionExists(control.group(1))) offenders.add(where + " names an unknown permission: " + rule);
+                continue;
+            }
             Matcher single = AUTHORITY.matcher(rule);
             Matcher any = ANY_AUTHORITY.matcher(rule);
             boolean ok;

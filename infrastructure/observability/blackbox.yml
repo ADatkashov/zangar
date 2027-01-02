@@ -1,0 +1,9 @@
+# Anonymous GET only: no credentials are ever sent by a probe. The timeout covers a Render cold start.
+modules:
+  http_2xx:
+    prober: http
+    timeout: 30s
+    http:
+      method: GET
+      follow_redirects: false
+      preferred_ip_protocol: ip4

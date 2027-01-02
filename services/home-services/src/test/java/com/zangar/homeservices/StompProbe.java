@@ -110,6 +110,12 @@ final class StompProbe implements AutoCloseable {
         return null;
     }
 
+    /** The first order signal of this booking, skipping late signals of orders created while the test was set up. */
+    JsonNode nextOrder(String bookingId) throws InterruptedException {
+        for (JsonNode n = next("order"); n != null; n = next("order")) if (n.has("bookingId") && bookingId.equals(n.get("bookingId").asString())) return n;
+        return null;
+    }
+
     /** True when nothing about the order arrives for a while. */
     boolean silentAbout(String bookingId) throws InterruptedException {
         for (JsonNode n = received.poll(1500, TimeUnit.MILLISECONDS); n != null; n = received.poll(200, TimeUnit.MILLISECONDS)) {

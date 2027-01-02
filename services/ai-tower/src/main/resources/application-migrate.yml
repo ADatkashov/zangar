@@ -1,0 +1,18 @@
+# One-shot migration job: SPRING_PROFILES_ACTIVE=migrate. No web server.
+spring:
+  main:
+    web-application-type: none
+  datasource:
+    url: ${DB_URL}
+    username: ${MIGRATION_USER}
+    password: ${MIGRATION_PASSWORD}
+    hikari:
+      maximum-pool-size: 1
+  flyway:
+    enabled: true
+    url: ${DB_URL}
+    user: ${MIGRATION_USER}
+    password: ${MIGRATION_PASSWORD}
+zangar:
+  ai-tower:
+    owner-token: unused-by-the-migration-job-0000000000

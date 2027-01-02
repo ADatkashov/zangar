@@ -4,7 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../reviews/reviews_api.dart';
 import 'localization/wire_strings.dart';
 import 'strings.dart';
-import 'control_palette.dart';
+import 'v2_list.dart';
+import 'review_v31_parts.dart';
 
 /// One review of the moderation queue on narrow layouts.
 class ReviewCard extends StatelessWidget {
@@ -12,7 +13,7 @@ class ReviewCard extends StatelessWidget {
   final ControlReview review;
   final bool busy;
   final void Function(ControlReview review) onOpen;
-  final void Function(ControlReview review, bool published) onToggle;
+  final void Function(ControlReview review, bool published)? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +34,9 @@ class ReviewCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // The list contract carries no client identity, so a tile stands where the reference has initials.
+              const IconTile(icon: Icons.person_outline),
+              const SizedBox(width: ZSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +60,7 @@ class ReviewCard extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.star, size: 18, color: controlAmber),
+                  Icon(Icons.star, size: 18, color: v31Of(context).warningFg),
                   const SizedBox(width: 4),
                   Text('${r.rating}', style: t.titleSmall),
                 ],
@@ -90,17 +94,18 @@ class ReviewCard extends StatelessWidget {
                 : s['reviewsPending'],
           ),
           const SizedBox(height: ZSpace.sm),
+          if (onToggle != null)
           Align(
             alignment: Alignment.centerRight,
             child: r.published
                 ? OutlinedButton(
                     key: Key('review-unpublish-${r.id}'),
-                    onPressed: busy ? null : () => onToggle(r, false),
+                    onPressed: busy ? null : () => onToggle!(r, false),
                     child: Text(s['reviewUnpublish']),
                   )
                 : FilledButton(
                     key: Key('review-publish-${r.id}'),
-                    onPressed: busy ? null : () => onToggle(r, true),
+                    onPressed: busy ? null : () => onToggle!(r, true),
                     child: Text(s['reviewPublish']),
                   ),
           ),

@@ -1,0 +1,35 @@
+# Availability SLO 99.9% over 30 days (docs/engineering/observability/SLO.md). Health checks and scrapes are not user
+# traffic and are excluded. No traffic means no series: unknown, not 100%.
+groups:
+- name: zangar-slo
+  rules:
+  - record: job:slo_errors:ratio_rate5m
+    expr: (sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*",status=~"5.."}[5m])) or sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[5m])) * 0) / sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[5m]))
+  - record: job:slo_errors:ratio_rate30m
+    expr: (sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*",status=~"5.."}[30m])) or sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[30m])) * 0) / sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[30m]))
+  - record: job:slo_errors:ratio_rate1h
+    expr: (sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*",status=~"5.."}[1h])) or sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[1h])) * 0) / sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[1h]))
+  - record: job:slo_errors:ratio_rate6h
+    expr: (sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*",status=~"5.."}[6h])) or sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[6h])) * 0) / sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[6h]))
+  - record: job:slo_errors:ratio_rate30d
+    expr: (sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*",status=~"5.."}[30d])) or sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[30d])) * 0) / sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[30d]))
+  - record: job:slo_fast_requests:ratio_rate1h
+    expr: sum by(job) (rate(http_server_requests_seconds_bucket{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*",le="1.0"}[1h])) / sum by(job) (rate(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*"}[1h]))
+  - record: job:slo_error_budget_remaining:ratio30d
+    expr: 1 - job:slo_errors:ratio_rate30d / 0.001
+  - alert: ErrorBudgetFastBurn
+    expr: job:slo_errors:ratio_rate1h > 14.4 * 0.001 and job:slo_errors:ratio_rate5m > 14.4 * 0.001 and sum by(job) (increase(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*",status=~"5.."}[1h])) > 10
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: ErrorBudgetFastBurn on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#errorbudgetfastburn
+  - alert: ErrorBudgetSlowBurn
+    expr: job:slo_errors:ratio_rate6h > 6 * 0.001 and job:slo_errors:ratio_rate30m > 6 * 0.001 and sum by(job) (increase(http_server_requests_seconds_count{job=~"home-services|beauty|feature-flags|platform-core|control-bff",uri!~"/actuator.*",status=~"5.."}[6h])) > 30
+    for: 15m
+    labels:
+      severity: warning
+    annotations:
+      summary: ErrorBudgetSlowBurn on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#errorbudgetslowburn

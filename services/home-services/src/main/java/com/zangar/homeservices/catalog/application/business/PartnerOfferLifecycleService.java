@@ -59,8 +59,10 @@ public class PartnerOfferLifecycleService {
     }
 
     public ServiceAnalytics analytics(String subject, UUID id, int days) {
-        UUID partner = partners.require(subject, Permission.BOOKINGS_READ_ALL);
+        var member = partners.permitted(subject, Permission.BOOKINGS_READ_ALL);
+        UUID partner = member.partnerId();
         if (!repo.owns(partner, id)) throw missing();
-        return repo.analytics(partner, id, days);
+        ServiceAnalytics analytics = repo.analytics(partner, id, days);
+        return PartnerAccess.allows(member.role(), Permission.FINANCE_READ) ? analytics : analytics.withoutRevenue();
     }
 }

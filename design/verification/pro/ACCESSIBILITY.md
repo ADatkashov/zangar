@@ -9,7 +9,7 @@ Pro theme colours). Tap targets (48 dp) and unlabelled `IconButton`s are already
 
 | Area | Method | Result |
 | --- | --- | --- |
-| Muted/ink/primary/danger text on background, card, primaryContainer (light + dark) | contrast ratio, 4.5:1 | pass, except the package findings below |
+| Muted/ink/primary/danger text on background, card, primaryContainer (light + dark) | contrast ratio, 4.5:1 | pass (Design V2 Pro theme) |
 | On-colour pairs (onPrimary, onDanger, onPrimaryContainer), 4 status colour pairs (light + dark) | contrast | pass |
 | Job status pills, all 7 statuses, light + dark | contrast of rendered text/background | 1 failure fixed (in-progress, light) |
 | Availability card (white text on emerald / slate gradient) | contrast of rendered gradient stops and subtitle | failures fixed (emerald stops, subtitle alpha) |
@@ -32,16 +32,9 @@ Pro theme colours). Tap targets (48 dp) and unlabelled `IconButton`s are already
 
 ## Findings in read-only packages (not fixed)
 
-Token pairs below 4.5:1 for body text in `packages/zangar_design/lib/src/tokens.dart`
-(asserted as "still failing" in the test so a package fix is noticed):
-
-- light `muted` `#6B7280` on `primaryContainer` `#EEF0FF`: 4.26
-- dark `muted` `#A8AABC` on `primaryContainer` `#334282`: 4.23
-- dark `danger` `#EC7C8A` on `primaryContainer` `#334282`: 3.62
-
-Pro overrides `primaryContainer` (`#D1FAE5` light, `#064E3B` dark) so these pairs are not hit by Pro
-screens that use the Pro theme; recorded for the package owner. Light `muted` on the Pro background
-is 4.52:1 (passes with 0.02 margin; any change of background must be re-checked).
+The former `packages/zangar_design` pairs below 4.5:1 (`muted`/`danger` on the package `primaryContainer`) are not
+present in the Pro Design V2 theme, which overrides these colours; the test now requires 4.5:1 for every pair. They
+still apply to the shared package tokens themselves (see the package owner).
 
 ## Fixed (semantics, no visual change)
 

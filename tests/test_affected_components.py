@@ -99,6 +99,16 @@ class PlatformIdentityTest(unittest.TestCase):
         self.assertIn("taxi", affected(["platform/other/x"], self.S))
 
 
+class PlatformLibraryTest(unittest.TestCase):
+    S = {"feature-flags": {"dependencies": []}, "beauty": {"dependencies": ["feature-flags"]},
+         "food": {"dependencies": []}}
+
+    def test_routing_library_selects_itself_and_its_compiling_service(self):
+        result = affected(["platform/db-routing/src/main/java/X.java"], self.S)
+        self.assertLessEqual({"db-routing", "feature-flags", "beauty"}, set(result))
+        self.assertNotIn("food", result)
+
+
 class SharedSdkTest(unittest.TestCase):
     def test_identity_sdk_selects_the_four_apps_only(self):
         S = {"identity": {"kind": "platform", "dependencies": []}, "taxi": {"kind": "business", "dependencies": []}}

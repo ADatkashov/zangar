@@ -11,65 +11,65 @@ groups:
         expr: up{job="zangar-identity"} == 0
         for: 2m
         labels: {severity: critical}
-        annotations: {summary: "Keycloak unreachable; sign-in and refresh are failing"}
+        annotations: {summary: "Keycloak unreachable; sign-in and refresh are failing", runbook: "platform/identity/docs/runbooks.md#identitydown--identityrestarts"}
       - alert: IdentityTokenLatencyHigh
         expr: sum(rate(http_server_requests_seconds_sum{job="zangar-identity",uri=~".*/token"}[5m])) / sum(rate(http_server_requests_seconds_count{job="zangar-identity",uri=~".*/token"}[5m])) > 1
         for: 10m
         labels: {severity: warning}
-        annotations: {summary: "Average token endpoint latency above 1 s (CPU saturated or database slow)"}
+        annotations: {summary: "Average token endpoint latency above 1 s (CPU saturated or database slow)", runbook: "platform/identity/docs/runbooks.md#identitytokenlatencyhigh--identityheaphigh"}
       - alert: IdentityLoginFailuresSpike
         expr: sum(increase(keycloak_user_events_total{job="zangar-identity",event="login",error!=""}[10m])) > 50
         for: 5m
         labels: {severity: warning}
-        annotations: {summary: "Many failed logins (wrong OTP/password, brute force or credential stuffing)"}
+        annotations: {summary: "Many failed logins (wrong OTP/password, brute force or credential stuffing)", runbook: "platform/identity/docs/runbooks.md#identityloginfailuresspike--identitybruteforcelockouts--identityotpverificationfailuresspike"}
       - alert: IdentityBruteForceLockouts
         expr: sum(increase(keycloak_user_events_total{job="zangar-identity",event="user_disabled_by_temporary_lockout"}[15m])) > 5
         labels: {severity: warning}
-        annotations: {summary: "Several accounts were temporarily locked by brute-force protection"}
+        annotations: {summary: "Several accounts were temporarily locked by brute-force protection", runbook: "platform/identity/docs/runbooks.md#identityloginfailuresspike--identitybruteforcelockouts--identityotpverificationfailuresspike"}
       - alert: IdentityRefreshFailures
         expr: sum(increase(keycloak_user_events_total{job="zangar-identity",event="refresh_token",error!=""}[10m])) > 20
         for: 5m
         labels: {severity: warning}
-        annotations: {summary: "Refresh failures: token reuse (parallel refresh bug in an app) or mass session revocation"}
+        annotations: {summary: "Refresh failures: token reuse (parallel refresh bug in an app) or mass session revocation", runbook: "platform/identity/docs/runbooks.md#identityrefreshfailures"}
       - alert: IdentityDbPoolWaiting
         expr: agroal_awaiting_count{job="zangar-identity"} > 0
         for: 5m
         labels: {severity: warning}
-        annotations: {summary: "Threads wait for a database connection (pool exhausted or database slow)"}
+        annotations: {summary: "Threads wait for a database connection (pool exhausted or database slow)", runbook: "platform/identity/docs/runbooks.md#identitydbpoolwaiting"}
       - alert: IdentityHeapHigh
         expr: jvm_memory_used_bytes{job="zangar-identity",area="heap"} / jvm_memory_max_bytes{job="zangar-identity",area="heap"} > 0.9
         for: 10m
         labels: {severity: warning}
-        annotations: {summary: "JVM heap above 90 %"}
+        annotations: {summary: "JVM heap above 90 %", runbook: "platform/identity/docs/runbooks.md#identitytokenlatencyhigh--identityheaphigh"}
       - alert: IdentityRestarts
         expr: changes(process_start_time_seconds{job="zangar-identity"}[30m]) > 2
         labels: {severity: critical}
-        annotations: {summary: "Keycloak restarted repeatedly"}
+        annotations: {summary: "Keycloak restarted repeatedly", runbook: "platform/identity/docs/runbooks.md#identitydown--identityrestarts"}
   - name: zangar-identity-otp-sms
     rules:
       - alert: IdentitySmsDeliveryFailing
         expr: sum(increase(zangar_sms_events_total{job="zangar-identity",outcome=~"failed|timeout"}[10m])) / clamp_min(sum(increase(zangar_sms_events_total{job="zangar-identity",outcome=~"sent|failed|timeout"}[10m])), 1) > 0.2
         for: 10m
         labels: {severity: critical}
-        annotations: {summary: "More than 20 % of SMS sends failing: users cannot sign in by phone"}
+        annotations: {summary: "More than 20 % of SMS sends failing: users cannot sign in by phone", runbook: "platform/identity/docs/runbooks.md#identitysmsdeliveryfailing--identitysmscircuitopen"}
       - alert: IdentitySmsCircuitOpen
         expr: sum(increase(zangar_sms_events_total{job="zangar-identity",outcome="circuit_open"}[5m])) > 0
         labels: {severity: critical}
-        annotations: {summary: "SMS circuit breaker opened: provider outage, sends are refused"}
+        annotations: {summary: "SMS circuit breaker opened: provider outage, sends are refused", runbook: "platform/identity/docs/runbooks.md#identitysmsdeliveryfailing--identitysmscircuitopen"}
       - alert: IdentitySmsSpendLimitHit
         expr: sum(increase(zangar_sms_events_total{job="zangar-identity",outcome="rate_limited_budget"}[1h])) > 0
         labels: {severity: warning}
-        annotations: {summary: "Hourly SMS budget exhausted: possible SMS pumping or real growth, check runbook before raising it"}
+        annotations: {summary: "Hourly SMS budget exhausted: possible SMS pumping or real growth, check runbook before raising it", runbook: "platform/identity/docs/runbooks.md#identitysmsspendlimithit--identitysmsrejecteddestinations-sms-pumping"}
       - alert: IdentitySmsRejectedDestinations
         expr: sum(increase(zangar_sms_events_total{job="zangar-identity",outcome="rejected_destination"}[15m])) > 20
         labels: {severity: warning}
-        annotations: {summary: "Many sends to non-allow-listed country prefixes: SMS pumping attempt"}
+        annotations: {summary: "Many sends to non-allow-listed country prefixes: SMS pumping attempt", runbook: "platform/identity/docs/runbooks.md#identitysmsspendlimithit--identitysmsrejecteddestinations-sms-pumping"}
       - alert: IdentityOtpVerificationFailuresSpike
         expr: sum(increase(zangar_otp_verifications_total{job="zangar-identity",result=~"invalid|too_many_attempts"}[10m])) > 100
         for: 10m
         labels: {severity: warning}
-        annotations: {summary: "Spike of wrong OTP codes: guessing attack or broken SMS delivery"}
+        annotations: {summary: "Spike of wrong OTP codes: guessing attack or broken SMS delivery", runbook: "platform/identity/docs/runbooks.md#identityloginfailuresspike--identitybruteforcelockouts--identityotpverificationfailuresspike"}
       - alert: IdentityOtpRateLimited
         expr: sum(increase(zangar_otp_requests_total{job="zangar-identity",result="rate_limited"}[10m])) > 50
         labels: {severity: warning}
-        annotations: {summary: "Many OTP requests hitting rate limits"}
+        annotations: {summary: "Many OTP requests hitting rate limits", runbook: "platform/identity/docs/runbooks.md#identityotpratelimited"}

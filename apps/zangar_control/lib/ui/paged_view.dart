@@ -212,7 +212,7 @@ class _PagedViewState<T> extends State<PagedView<T>> {
     return Column(
       children: [
         Expanded(child: ListView(padding: const EdgeInsets.all(ZSpace.md), children: rows)),
-        if (_total > _size) Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: pager),
+        if (_total > _size || (widget.sizes.isNotEmpty && _total > widget.sizes.first)) Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: pager),
       ],
     );
   }

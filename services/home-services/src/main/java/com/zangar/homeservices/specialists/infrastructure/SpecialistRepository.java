@@ -144,8 +144,14 @@ public class SpecialistRepository {
     }
 
     public boolean activeSpecialistOf(UUID partnerId, UUID id) {
-        return jdbc.sql("SELECT count(*) FROM specialist WHERE id = :id AND partner_id = :p AND active AND available")
+        return jdbc.sql("SELECT count(*) FROM specialist WHERE id = :id AND partner_id = :p AND active AND available AND NOT restricted")
                 .param("id", id).param("p", partnerId).query(Integer.class).single() > 0;
+    }
+
+    /** Active and not restricted by Control; "on shift" is about today and does not matter here. */
+    public boolean mayKeepJobs(UUID id) {
+        return jdbc.sql("SELECT count(*) FROM specialist WHERE id = :id AND active AND NOT restricted")
+                .param("id", id).query(Integer.class).single() > 0;
     }
 
     /** Updates a specialist of this partner; a null optional field leaves the stored value unchanged. False when not theirs. */

@@ -143,6 +143,10 @@ public final class PushTemplates {
                 "Обращение отклонено|Обращение по заказу[ {order}] отклонено. Подробности — в приложении.",
                 "Өтініш қабылданбады|Тапсырыс[ {order}] бойынша өтініш қабылданбады. Толығырақ қолданбада.",
                 "Dispute rejected|Your dispute for order[ {order}] was rejected. Details are in the app.");
+        reg("client,pro", "order_message", Category.ORDERS, true,
+                "Новое сообщение|Новое сообщение по заказу[ {order}]. Откройте приложение.",
+                "Жаңа хабарлама|Тапсырыс[ {order}] бойынша жаңа хабарлама. Қолданбаны ашыңыз.",
+                "New message|New message on order[ {order}]. Open the app.");
         reg("client,pro,control", "dispute_message", Category.SUPPORT, true,
                 "Новое сообщение по спору|Новое сообщение по обращению[ по заказу {order}]. Ответьте в приложении.",
                 "Дау бойынша жаңа хабарлама|Өтініш бойынша[ тапсырыс {order}] жаңа хабарлама келді. Қолданбада жауап беріңіз.",
@@ -250,9 +254,13 @@ public final class PushTemplates {
                 "Клиент қайтаруды алмады|Тапсырыс[ {order}][ «{service}»] бойынша клиент қайтарым түспегенін хабарлады.",
                 "Return not received|The customer reported not receiving the return for order[ {order}][ «{service}»].");
         reg("business,pro", "dispute_opened", Category.SUPPORT, true,
-                "Открыт спор|Клиент открыл спор по заказу[ {order}]. Ответьте в приложении.",
-                "Дау ашылды|Клиент тапсырыс[ {order}] бойынша дау ашты. Қолданбада жауап беріңіз.",
-                "Dispute opened|The customer opened a dispute for order[ {order}]. Reply in the app.");
+                "Открыт спор|По заказу[ {order}] открыт спор. Ответьте в приложении.",
+                "Дау ашылды|Тапсырыс[ {order}] бойынша дау ашылды. Қолданбада жауап беріңіз.",
+                "Dispute opened|A dispute was opened for order[ {order}]. Reply in the app.");
+        reg("client", "dispute_opened", Category.SUPPORT, true,
+                "Открыт спор|Компания открыла спор по заказу[ {order}]. Ответьте в приложении.",
+                "Дау ашылды|Компания тапсырыс[ {order}] бойынша дау ашты. Қолданбада жауап беріңіз.",
+                "Dispute opened|The company opened a dispute for order[ {order}]. Reply in the app.");
         reg("business,pro", "dispute_resolved", Category.SUPPORT, true,
                 "Спор решён|Спор по заказу[ {order}] решён. Решение — в приложении.",
                 "Дау шешілді|Тапсырыс[ {order}] бойынша дау шешілді. Шешім қолданбада.",
@@ -309,6 +317,24 @@ public final class PushTemplates {
                 "Новая заявка партнёра|Поступила заявка на подключение партнёра.",
                 "Серіктестің жаңа өтінімі|Серіктесті қосуға өтінім түсті.",
                 "New partner application|A partner onboarding application was submitted.");
+
+        // ---- Verification decisions ------------------------------------------------------------------------------
+        reg("business,pro", "verification_approved", Category.SUPPORT, false,
+                "Проверка пройдена|Ваш запрос на проверку одобрен.",
+                "Тексеру өтті|Тексеру сұрауыңыз мақұлданды.",
+                "Verification approved|Your verification request was approved.");
+        reg("business,pro", "verification_rejected", Category.SUPPORT, false,
+                "Проверка отклонена|Запрос на проверку отклонён. Причина — в приложении.",
+                "Тексеру қабылданбады|Тексеру сұрауы қабылданбады. Себебі қолданбада.",
+                "Verification rejected|Your verification request was rejected. See the reason in the app.");
+        reg("business,pro", "verification_revoked", Category.SUPPORT, false,
+                "Проверка отозвана|Ранее одобренная проверка отозвана. Причина — в приложении.",
+                "Тексеру кері қайтарылды|Бұрын мақұлданған тексеру кері қайтарылды. Себебі қолданбада.",
+                "Verification revoked|An approved verification was revoked. See the reason in the app.");
+        reg("business,pro", "verification_expired", Category.SUPPORT, false,
+                "Срок проверки истёк|Срок действия проверки истёк. Подайте запрос снова.",
+                "Тексеру мерзімі өтті|Тексерудің мерзімі аяқталды. Сұрауды қайта жіберіңіз.",
+                "Verification expired|A verification has expired. Submit a new request.");
     }
 
     // ---- Public API ------------------------------------------------------------------------------------------------

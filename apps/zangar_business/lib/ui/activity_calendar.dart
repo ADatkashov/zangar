@@ -1,104 +1,67 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import 'biz_colors.dart';
 import 'strings.dart';
 
-class ActivityWeekStrip extends StatelessWidget {
-  const ActivityWeekStrip({
-    super.key,
-    required this.weekStart,
-    required this.selectedDay,
-    required this.isWorking,
-    required this.onSelect,
-  });
-  final DateTime weekStart;
-  final DateTime? selectedDay;
-  final bool Function(DateTime) isWorking;
+/// The day strip of BZ-V3-081: `V3/DayChip` days scrolled sideways, opening with the
+/// day before the selected one. Other weeks are reached by scrolling.
+class ActivityDayStrip extends StatefulWidget {
+  const ActivityDayStrip({super.key, required this.selectedDay, required this.onSelect});
+  final DateTime selectedDay;
   final ValueChanged<DateTime> onSelect;
+
+  @override
+  State<ActivityDayStrip> createState() => _ActivityDayStripState();
+}
+
+class _ActivityDayStripState extends State<ActivityDayStrip> {
+  /// Days reachable on either side of the day the strip was opened with.
+  static const _span = 366;
+  static const _gap = 8.0;
+
+  late final DateTime _anchor = widget.selectedDay;
+  ScrollController? _controller;
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final labels = [s['mon'], s['tue'], s['wed'], s['thu'], s['fri'], s['sat'], s['sun']];
-    return Row(
-      children: [
-        for (var i = 0; i < 7; i++)
-          Builder(
-            builder: (context) {
-              final day = weekStart.add(Duration(days: i));
-              final selected = selectedDay == day;
-              final working = isWorking(day);
-              final keyDate = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Material(
-                    color: selected
-                        ? BizColors.brand
-                        : !working
-                        ? (dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface)
-                        : colors.card,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: selected || !working ? BorderSide.none : BorderSide(color: colors.outline),
-                    ),
-                    child: InkWell(
-                      key: Key('activity-week-day-$keyDate'),
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => onSelect(day),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          children: [
-                            Text(
-                              labels[i],
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: selected
-                                    ? Colors.white
-                                    : working
-                                    ? colors.muted
-                                    : const Color(0xFFD6455B),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${day.day}',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: selected
-                                    ? Colors.white
-                                    : working
-                                    ? colors.ink
-                                    : const Color(0xFFD6455B),
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: selected
-                                    ? Colors.white
-                                    : working
-                                    ? BizColors.successBright
-                                    : BizColors.alert,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-      ],
+    final scaler = MediaQuery.textScalerOf(context);
+    final width = math.max(56.0, scaler.scale(28) + 20);
+    final height = math.max(68.0, scaler.scale(16 + 24) + 22);
+    _controller ??= ScrollController(initialScrollOffset: (_span - 1) * (width + _gap));
+    return SizedBox(
+      height: height,
+      child: ListView.builder(
+        key: const Key('activity-day-strip'),
+        controller: _controller,
+        scrollDirection: Axis.horizontal,
+        itemExtent: width + _gap,
+        itemCount: 2 * _span + 1,
+        itemBuilder: (context, i) {
+          final day = DateUtils.addDaysToDate(_anchor, i - _span);
+          final keyDate = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+          return Padding(
+            padding: const EdgeInsets.only(right: _gap),
+            child: ZV31DayChip(
+              key: Key('activity-week-day-$keyDate'),
+              weekday: labels[day.weekday - 1],
+              day: '${day.day}',
+              selected: DateUtils.isSameDay(day, widget.selectedDay),
+              onTap: () => widget.onSelect(day),
+            ),
+          );
+        },
+      ),
     );
   }
 }

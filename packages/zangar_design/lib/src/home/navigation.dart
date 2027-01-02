@@ -42,7 +42,13 @@ class ZHomeNavBar extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(i == index ? items[i].activeIcon : items[i].icon, size: u(58), color: i == index ? c.accent : c.navIdle),
+                              // Design V2: the active icon sits on a soft pill.
+                              AnimatedContainer(
+                                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 150),
+                                padding: EdgeInsets.symmetric(horizontal: u(30), vertical: u(4)),
+                                decoration: BoxDecoration(color: i == index ? c.accentSoft : c.navBar, borderRadius: BorderRadius.circular(u(30))),
+                                child: Icon(i == index ? items[i].activeIcon : items[i].icon, size: u(50), color: i == index ? c.accent : c.navIdle),
+                              ),
                               SizedBox(height: u(2)),
                               Text(
                                 items[i].label,

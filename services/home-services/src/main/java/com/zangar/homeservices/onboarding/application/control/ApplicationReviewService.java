@@ -1,5 +1,6 @@
 package com.zangar.homeservices.onboarding.application.control;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.onboarding.application.OnboardingModels.Application;
 import com.zangar.homeservices.onboarding.application.OnboardingModels.Decision;
@@ -16,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.zangar.homeservices.onboarding.domain.ApplicationRules.conflict;
 import static com.zangar.homeservices.onboarding.domain.ApplicationRules.invalid;
 import static com.zangar.homeservices.onboarding.domain.ApplicationRules.requireStatus;
+import com.zangar.homeservices.shared.ControlEventLog;
+import org.springframework.security.oauth2.jwt.Jwt;
+import java.util.Locale;
 
 /** Control's side of onboarding: the queue, history and the moderation decision that creates a partner. */
 @Service
@@ -23,7 +27,12 @@ public class ApplicationReviewService {
     private final BusinessApplicationRepository applications;
     private final PhotoStorage storage;
 
-    ApplicationReviewService(BusinessApplicationRepository applications, PhotoStorage storage) {
+    private final GlobalSync global;
+    private final ControlEventLog audit;
+
+    ApplicationReviewService(BusinessApplicationRepository applications, PhotoStorage storage, GlobalSync global, ControlEventLog audit) {
+        this.audit = audit;
+        this.global = global;
         this.applications = applications;
         this.storage = storage;
     }
@@ -42,7 +51,8 @@ public class ApplicationReviewService {
     }
 
     @Transactional
-    public Application moderate(UUID id, String operator, Decision input) {
+    public Application moderate(UUID id, Jwt actor, Decision input) {
+        String operator = actor.getSubject();
         ApplicationRow row = applications.byId(id, true).orElseThrow(ApplicationRules::notFound);
         if (!input.submissionId().equals(row.submissionId())) {
             throw conflict("stale_application", "Reload the application before making a decision");
@@ -74,6 +84,8 @@ public class ApplicationReviewService {
             }
             default -> throw invalid("invalid_action", "Unsupported moderation decision");
         }
+        // The operator audit log shows who decided; reasons and applicant data stay in the application's own history.
+        audit.record(actor, "business_application." + input.action().toLowerCase(Locale.ROOT), id);
         return load(id).view();
     }
 
@@ -86,6 +98,7 @@ public class ApplicationReviewService {
         applications.createPartner(partner, row.tradeName().strip());
         int inserted = applications.addMember(row.subject(), partner);
         if (inserted != 1) throw conflict("already_linked", "An organization is already linked");
+        global.changed(GlobalSync.Record.COMPANY, partner);
         applications.event(row.id(), operator, "APPROVED", null, null, null, null);
         applications.markActive(row.id(), partner);
         applications.event(row.id(), operator, "ACTIVE", null, null, null, null);

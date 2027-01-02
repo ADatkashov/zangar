@@ -4,17 +4,18 @@ name: Home Services Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['services/home-services/**', '.github/workflows/home-services-image.yml']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', 'platform/global-data/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle', 'docs/database/PARTITIONING.md']
   push:
     branches: [main]
-    paths: ['services/home-services/**', '.github/workflows/home-services-image.yml']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', 'platform/global-data/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle', 'docs/database/PARTITIONING.md']
     tags: ['home-services-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: home-services-image-${{ github.ref }}
-  cancel-in-progress: false
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   IMAGE: ghcr.io/adatkashov/zangar-home-services
 jobs:
@@ -32,8 +33,12 @@ jobs:
       - name: Build (pinned base digest, commit-time timestamps)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: services/home-services
+          context: .
+          file: services/home-services/Dockerfile
           load: true
+          # Layers (dependencies included) are written only outside pull requests. The publish job below never reads them.
+          cache-from: type=gha,scope=home-services
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=home-services,mode=max,ignore-error=true' || '' }}
           tags: zangar-home-services:scan
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
           outputs: type=docker,rewrite-timestamp=true
@@ -82,7 +87,8 @@ jobs:
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: services/home-services
+          context: .
+          file: services/home-services/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

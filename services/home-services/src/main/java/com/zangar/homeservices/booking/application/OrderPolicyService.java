@@ -21,10 +21,22 @@ public class OrderPolicyService {
 
     private final OrderPolicyRepository repo;
     private final ControlEventLog audit;
+    private final BookingGate gate;
 
-    OrderPolicyService(OrderPolicyRepository repo, ControlEventLog audit) {
+    OrderPolicyService(OrderPolicyRepository repo, ControlEventLog audit, BookingGate gate) {
         this.repo = repo;
         this.audit = audit;
+        this.gate = gate;
+    }
+
+    /** Call in the transaction that creates the order; throws {@code booking_limit_reached}. */
+    public void requireMayBook(String consumer) {
+        gate.requireAllowed(consumer);
+    }
+
+    /** Call after such a refusal, outside the rolled back transaction. */
+    public void bookingRefused(String consumer) {
+        gate.refused(consumer);
     }
 
     public Duration decisionWindow() {

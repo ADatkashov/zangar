@@ -35,6 +35,22 @@ void main() {
     expect(find.textContaining('Debt ₸\n4650'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+  testWidgets('the rate confirmation names each field in words', (t) async {
+    t.view.physicalSize = const Size(1200, 4000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: zangarLightTheme(), home: CommercialPage(api: api)));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('bps')), '250');
+    await t.enterText(find.byKey(const ValueKey('start')), '2027-01-01T00:00:00Z');
+    await t.enterText(find.byKey(const ValueKey('reason')), 'New year');
+    await t.ensureVisible(find.text('Save rate'));
+    await t.tap(find.text('Save rate'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Rate: 250 bps (2.50%)'), findsOneWidget);
+    expect(find.textContaining('Reason: New year'), findsOneWidget);
+    expect(find.textContaining('startsAt'), findsNothing);
+  });
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
     testWidgets('commercial capture ${mode.name}', skip: !shotsEnabled, (
       t,

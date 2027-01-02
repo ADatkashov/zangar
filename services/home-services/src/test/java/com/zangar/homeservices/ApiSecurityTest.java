@@ -11,12 +11,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics(export = true)
 class ApiSecurityTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }
@@ -64,7 +66,7 @@ class ApiSecurityTest extends IntegrationBase {
 
     private org.springframework.test.web.servlet.ResultActions control(java.util.List<String> aud, String... roles) throws Exception {
         var auth = java.util.Arrays.stream(roles).map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toArray(SimpleGrantedAuthority[]::new);
-        return mvc.perform(post("/api/v1/control/partners").with(jwt().jwt(j -> j.subject("c").audience(aud)).authorities(auth))
+        return mvc.perform(post("/api/v1/control/partners").with(jwt().jwt(j -> j.subject("ctl").audience(aud)).authorities(auth))
                 .contentType("application/json").content(PARTNER_BODY.formatted(java.util.UUID.randomUUID())));
     }
 
@@ -102,6 +104,19 @@ class ApiSecurityTest extends IntegrationBase {
 
     @Test void openApiDocumentIsServed() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andExpect(jsonPath("$.openapi").exists());
+    }
+
+    @Test void ordinaryAuthenticatedUsersCannotScrape() throws Exception {
+        for (String role : java.util.List.of("consumer", "business", "control", "pro")) {
+            mvc.perform(get("/actuator/prometheus").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role))))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test void dedicatedMetricsRoleCanReadJvmMetrics() throws Exception {
+        mvc.perform(get("/actuator/prometheus").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_metrics-reader"))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("jvm_memory_used_bytes")));
     }
 
     @Test void prometheusEndpointRequiresAuthentication() throws Exception {

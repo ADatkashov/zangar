@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../finance_v31.dart';
 import '../section_layout.dart';
 import '../control_palette.dart';
 
@@ -11,54 +12,131 @@ const anaGreen = controlGreen;
 const anaAmber = controlAmber;
 
 /// Categorical palette for donut slices (primary violet first, neutral grey last for "other").
-const anaPalette = <Color>[
-  controlViolet,
-  Color(0xFF3B82F6),
-  Color(0xFF14B8A6),
-  controlAmber,
-  Color(0xFFEC4899),
-];
+const anaPalette = <Color>[controlViolet, Color(0xFF3B82F6), Color(0xFF14B8A6), controlAmber, Color(0xFFEC4899)];
 const anaOtherColor = Color(0xFF9AA1AD);
 
-Widget anaKpi(BuildContext context, String key, String label, String value, IconData icon, Color tint) =>
-    zKpiTile(context, key, label, value, icon, tint);
+/// A V3.1 KPI tile; the icon and tint of the earlier design are not drawn.
+Widget anaKpi(BuildContext context, String key, String label, String value, IconData icon, Color tint) => V31Surface(
+  child: V31Kpi(key: Key(key), label: label, value: value),
+);
 
 List<MapEntry<String, int>> anaTop(Map<String, int> m, int n) {
   final entries = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   return entries.take(n).toList();
 }
 
-/// Card with a title and horizontal bars (count + share) for [rows].
+/// The KPI tiles of a tab share the row equally (frames 127:250893 to 127:251027); a phone keeps the shared grid.
+Widget anaStrip(BuildContext context, List<Widget> children) => isCompactWidth(context)
+    ? KpiStrip(children: children)
+    : Row(
+        children: [
+          for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: c)],
+        ],
+      );
+
+/// Card with a title and a plain «name — count» list (frames 127:250937, 127:250967, 127:251027).
 class AnaGroupCard extends StatelessWidget {
-  const AnaGroupCard({
-    super.key,
-    required this.title,
-    required this.rows,
-    required this.label,
-    required this.total,
-    required this.emptyText,
-  });
+  const AnaGroupCard({super.key, required this.title, required this.rows, required this.label, required this.emptyText});
   final String title;
   final List<MapEntry<String, int>> rows;
   final String Function(String) label;
-  final int total;
   final String emptyText;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final maxCount = rows.isEmpty ? 0 : rows.first.value;
-    return ZCard(
+  Widget build(BuildContext context) => V31Surface(child: Builder(builder: _card));
+
+  Widget _card(BuildContext context) {
+    final z = ZV31.of(context);
+    return V31Card(
+      title: title,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: t.titleMedium),
-          const SizedBox(height: ZSpace.md),
           if (rows.isEmpty)
-            Text(emptyText, style: t.bodyMedium)
+            V31Note(emptyText)
           else
-            for (final e in rows) AnaBarRow(label: label(e.key), count: e.value, max: maxCount, total: total),
+            for (final e in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label(e.key),
+                        style: ZV31Text.body.copyWith(color: z.inkMuted),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text('${e.value}', style: ZV31Text.label.copyWith(color: z.ink)),
+                  ],
+                ),
+              ),
         ],
+      ),
+    );
+  }
+}
+
+/// Two cards side by side where there is room, one under the other on a narrow screen.
+Widget anaPair(Widget first, Widget second, {int firstFlex = 1, int secondFlex = 1}) => LayoutBuilder(
+  builder: (context, box) => box.maxWidth < 760
+      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [first, const SizedBox(height: 16), second])
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: firstFlex, child: first),
+            const SizedBox(width: 16),
+            Expanded(flex: secondFlex, child: second),
+          ],
+        ),
+);
+
+/// Upright bars with the value above and the label below. A long series scrolls and opens on its end.
+class AnaColumns extends StatelessWidget {
+  const AnaColumns({super.key, required this.values, required this.labels, this.height = 196});
+  final List<num> values;
+  final List<String> labels;
+
+  /// The tallest bar: 196 on the clients card (frame 127:250893), 156 on the report preview (127:251109).
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted);
+    final top = values.fold<num>(1, (a, b) => b > a ? b : a);
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final (i, v) in values.indexed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$v', style: style),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: 28,
+                        height: v <= 0 ? 2 : height * v / top,
+                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(12)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(labels[i], style: style),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -72,49 +150,46 @@ class AnaBarRow extends StatelessWidget {
   final int total;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final frac = max <= 0 ? 0.0 : count / max;
+  Widget build(BuildContext context) => V31Surface(child: Builder(builder: _row));
+
+  Widget _row(BuildContext context) {
+    final z = ZV31.of(context);
     final share = total <= 0 ? 0 : (count * 100 / total).round();
     return Semantics(
       label: '$label, $count, $share%',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: ZSpace.xs),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
             Expanded(
               flex: 3,
-              child: Text(label, style: t.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(
+                label,
+                style: ZV31Text.body.copyWith(color: z.ink),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            const SizedBox(width: ZSpace.sm),
+            const SizedBox(width: 12),
             Expanded(
               flex: 4,
-              child: LayoutBuilder(
-                builder: (context, bounds) => Container(
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: z.outline.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: bounds.maxWidth * frac.clamp(0.0, 1.0),
-                      height: 10,
-                      decoration: BoxDecoration(color: anaViolet, borderRadius: BorderRadius.circular(999)),
-                    ),
-                  ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(z.radiusFull),
+                child: LinearProgressIndicator(
+                  value: max <= 0 ? 0 : (count / max).clamp(0.0, 1.0),
+                  minHeight: 10,
+                  color: z.primary,
+                  backgroundColor: z.surfaceAlt,
                 ),
               ),
             ),
-            const SizedBox(width: ZSpace.sm),
+            const SizedBox(width: 12),
             SizedBox(
               width: 92,
               child: Text(
                 '$count · $share%',
-                style: t.bodySmall?.copyWith(color: z.muted),
+                style: ZV31Text.caption.copyWith(color: z.inkMuted),
                 textAlign: TextAlign.end,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -159,10 +234,7 @@ class AnaDonut extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                CustomPaint(
-                  size: const Size(132, 132),
-                  painter: DonutPainter([for (final e in slices) (e.color, e.value)]),
-                ),
+                CustomPaint(size: const Size(132, 132), painter: DonutPainter([for (final e in slices) (e.color, e.value)])),
                 Padding(
                   padding: const EdgeInsets.all(30),
                   child: Column(
@@ -241,10 +313,7 @@ class AreaPainter extends CustomPainter {
     if (values.isEmpty || size.width <= 0 || size.height <= 0) return;
     final maxV = math.max(1, values.reduce(math.max));
     final stepX = values.length == 1 ? size.width : size.width / (values.length - 1);
-    final points = [
-      for (var i = 0; i < values.length; i++)
-        Offset(i * stepX, size.height - (values[i] / maxV) * (size.height - 8) - 4),
-    ];
+    final points = [for (var i = 0; i < values.length; i++) Offset(i * stepX, size.height - (values[i] / maxV) * (size.height - 8) - 4)];
     final line = Path()..moveTo(points.first.dx, points.first.dy);
     for (final p in points.skip(1)) {
       line.lineTo(p.dx, p.dy);

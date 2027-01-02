@@ -16,6 +16,7 @@ Job job(
   String title = 'Электрик',
   int version = 1,
   String? customerName,
+  String note = 'Домофон 25',
   String? cancelReasonCategory,
   String? orderNumber,
 }) => Job(
@@ -30,7 +31,7 @@ Job job(
   arrivedAt: arrivedAt,
   street: 'Абая 10',
   apartment: '25',
-  note: 'Домофон 25',
+  note: note,
   version: version,
   customerName: customerName,
   cancelReasonCategory: cancelReasonCategory,
@@ -38,7 +39,68 @@ Job job(
 );
 
 /// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
-class FakeApi implements JobsApi, JobPaymentApi {
+class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi, JobStagesApi, OwnHoursApi {
+  /// The work report, as the server holds it; the writes below change it.
+  WorkReport report = const WorkReport();
+  Object? reportError;
+  Object? reportWriteError;
+
+  /// `Idempotency-Key` of every stage request, refused ones included.
+  final stageKeys = <String>[];
+
+  @override
+  Future<WorkReport> workReport(String jobId) async {
+    if (reportError != null) throw reportError!;
+    return report;
+  }
+
+  void _stageWrite(String call) {
+    calls.add(call);
+    if (reportWriteError != null) throw reportWriteError!;
+  }
+
+  @override
+  Future<WorkStage> addStage(String jobId, String title, {required String key}) async {
+    stageKeys.add(key);
+    _stageWrite('stage-add:$jobId:$title');
+    final stage = WorkStage(id: 's${report.stages.length + 1}', position: report.stages.length + 1, title: title, status: StageStatus.pending);
+    report = WorkReport(stages: [...report.stages, stage], comment: report.comment);
+    return stage;
+  }
+
+  @override
+  Future<WorkStage> advanceStage(String jobId, String stageId, StageStatus to) async {
+    _stageWrite('stage:$jobId:$stageId:${to.wire}');
+    final old = report.stages.firstWhere((s) => s.id == stageId);
+    final stage = WorkStage(id: old.id, position: old.position, title: old.title, status: to);
+    report = WorkReport(stages: [for (final s in report.stages) s.id == stageId ? stage : s], comment: report.comment);
+    return stage;
+  }
+
+  @override
+  Future<String> saveMasterComment(String jobId, String comment) async {
+    _stageWrite('comment:$jobId:$comment');
+    report = WorkReport(stages: report.stages, comment: comment);
+    return comment;
+  }
+
+  List<String> problemPhotoIds = [];
+  Object? problemPhotosError;
+  Object? problemUrlError;
+
+  @override
+  Future<List<String>> problemPhotos(String jobId) async {
+    if (problemPhotosError != null) throw problemPhotosError!;
+    return List.of(problemPhotoIds);
+  }
+
+  @override
+  Future<String> problemPhotoUrl(String jobId, String photoId) async {
+    calls.add('problem-url:$photoId');
+    if (problemUrlError != null) throw problemUrlError!;
+    return 'https://storage.test/problem/$photoId';
+  }
+
   Feed feedData = const Feed(unread: 0, items: []);
   bool feedRead = false;
 
@@ -230,10 +292,42 @@ class FakeApi implements JobsApi, JobPaymentApi {
     return meData;
   }
 
+  final timeOffData = <ProTimeOff>[];
+  Object? timeOffError;
+  Object? addTimeOffError;
+  Object? removeTimeOffError;
+
+  @override
+  Future<List<ProTimeOff>> timeOff() async {
+    if (timeOffError != null) throw timeOffError!;
+    return List.of(timeOffData);
+  }
+
+  @override
+  Future<ProTimeOff> addTimeOff(DateTime startsOn, DateTime endsOn) async {
+    calls.add('time-off-add:${startsOn.toIso8601String().substring(0, 10)}:${endsOn.toIso8601String().substring(0, 10)}');
+    if (addTimeOffError != null) throw addTimeOffError!;
+    final added = ProTimeOff(id: 'off-${timeOffData.length + 1}', startsOn: startsOn, endsOn: endsOn);
+    timeOffData.add(added);
+    return added;
+  }
+
+  @override
+  Future<void> removeTimeOff(String id) async {
+    calls.add('time-off-remove:$id');
+    if (removeTimeOffError != null) throw removeTimeOffError!;
+    timeOffData.removeWhere((p) => p.id == id);
+  }
+
   final scheduleData = <ProScheduleDay>[];
 
   @override
   Future<List<ProScheduleDay>> companySchedule() async => List.of(scheduleData);
+
+  final ownScheduleData = <ProScheduleDay>[];
+
+  @override
+  Future<List<ProScheduleDay>> ownSchedule() async => List.of(ownScheduleData);
 
   @override
   Future<List<ProReview>> reviews() async => List.of(reviewsData);
@@ -265,6 +359,9 @@ class FakeApi implements JobsApi, JobPaymentApi {
   @override
   Future<List<SupportReq>> supportRequests() async => List.of(supportData);
 
+  final supportIds = <String>[];
+  bool loseSupportAnswer = false;
+
   @override
   Future<SupportReq> createSupport(
     String id, {
@@ -273,6 +370,11 @@ class FakeApi implements JobsApi, JobPaymentApi {
     String? bookingId,
   }) async {
     calls.add('support-create:$category');
+    supportIds.add(id);
+    if (loseSupportAnswer) {
+      loseSupportAnswer = false;
+      throw Exception('answer lost');
+    }
     final existing = supportData.where((r) => r.id == id);
     if (existing.isNotEmpty) return existing.first;
     final r = SupportReq(

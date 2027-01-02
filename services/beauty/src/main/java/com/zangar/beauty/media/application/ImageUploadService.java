@@ -13,9 +13,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class ImageUploadService {
     private final PhotoStorage storage;
+    private final SealedUploads sealed;
 
-    public ImageUploadService(PhotoStorage storage) {
+    public ImageUploadService(PhotoStorage storage, SealedUploads sealed) {
         this.storage = storage;
+        this.sealed = sealed;
     }
 
     public ImageUpload prepare(String base, ImageSpec spec) {
@@ -24,13 +26,13 @@ public class ImageUploadService {
         return new ImageUpload(target.url(), target.expiresAt().toString(), revision);
     }
 
-    /** Returns the stored key once storage holds the announced object. */
+    /** Returns the key to record once storage holds the announced object: its copy without metadata where possible. */
     public String confirm(String base, ImageSpec spec) {
         if (spec.revision() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "revision_required", "Confirm with the revision returned by the upload request");
         }
-        String key = base + "/" + spec.revision();
-        if (!storage.confirmUpload(key, spec.contentType(), spec.sizeBytes())) {
+        String key = sealed.seal(base + "/" + spec.revision(), spec.contentType(), spec.sizeBytes());
+        if (key == null) {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
         return key;

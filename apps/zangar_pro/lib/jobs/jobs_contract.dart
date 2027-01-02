@@ -1,6 +1,9 @@
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
 import 'models.dart';
+import 'time_off.dart';
+
+export 'time_off.dart' show ProTimeOff;
 
 abstract class JobsApi {
   Future<List<Job>> list();
@@ -44,6 +47,14 @@ abstract class JobsApi {
 
   /// The employing partner's working schedule (empty = every day within offer hours).
   Future<List<ProScheduleDay>> companySchedule();
+  /// The specialist's current and future days off.
+  Future<List<ProTimeOff>> timeOff();
+
+  /// 422 `invalid_time_off`, 409 `too_many_periods`.
+  Future<ProTimeOff> addTimeOff(DateTime startsOn, DateTime endsOn);
+
+  /// 404 `time_off_not_found` when it is already gone.
+  Future<void> removeTimeOff(String id);
   Future<List<ProReview>> reviews();
   Future<List<ProDispute>> disputes();
   Future<List<ThreadMsg>> disputeMessages(String disputeId);

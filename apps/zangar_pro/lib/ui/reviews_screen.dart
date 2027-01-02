@@ -6,6 +6,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'pro_chrome.dart';
+import 'pro_state_image.dart';
 import 'review_card.dart';
 import 'review_details_screen.dart';
 import 'rating_screen.dart';
@@ -30,8 +31,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   Object? _error;
   bool _loading = true;
 
-  /// Ref 61 rating filter: null = all, 5/4/3 = that star, 0 = 1-2 stars.
-  int? _ratingFilter;
 
   @override
   void initState() {
@@ -79,19 +78,25 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     return RealtimeRefresh(
       topics: _topics,
       onRefresh: _refresh,
       child: Scaffold(
-        appBar: AppBar(title: Text(s['reviewsTitle'])),
-        body: _body(s, t, z),
+        body: Column(
+          children: [
+            ZV31AppBar.back(
+              title: s['reviewsTitle'],
+              backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+              onBack: () => Navigator.of(context).maybePop(),
+            ),
+            Expanded(child: _body(s)),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _body(Strings s, TextTheme t, ZangarColors z) {
+  Widget _body(Strings s) {
     if (_loading && _reviews == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -113,84 +118,26 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     }
     final reviews = _reviews ?? const <ProReview>[];
     if (reviews.isEmpty) {
-      final z = ZangarColors.of(context);
-      final dark = Theme.of(context).brightness == Brightness.dark;
       return ProCenteredState(
         key: const Key('reviews-empty'),
-        titleSize: 22,
-        illustration: const ProReviewsStateIllustration(),
+        titleSize: 19,
+        illustration: const ProStateImage.reviews(),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: ProPalette.tile(dark),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline, color: z.primary, size: 24),
-              const SizedBox(width: 12),
-              Expanded(child: Text(s['reviewsEmptyInfo'])),
-            ],
-          ),
-        ),
       );
     }
     final me = _me;
-    final published = reviews.where((r) => r.published).toList();
-    // Ref 61 rating chips: per-star counts are only honest when the loaded list
-    // is the complete published set (the endpoint caps at 200) - hidden otherwise.
-    final showChips =
-        me != null &&
-        me.publishedReviews > 0 &&
-        published.length == me.publishedReviews;
-    int countFor(int rating) => published
-        .where((r) => rating == 0 ? r.rating <= 2 : r.rating == rating)
-        .length;
-    final shown = _ratingFilter == null
-        ? reviews
-        : reviews
-              .where(
-                (r) =>
-                    r.published &&
-                    (_ratingFilter == 0
-                        ? r.rating <= 2
-                        : r.rating == _ratingFilter),
-              )
-              .toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          if (me != null && me.ratingAvg != null)
-            ReviewSummaryCard(me: me, onOpenRating: () => _openRating(me)),
-          const SizedBox(height: ZSpace.md),
-          if (showChips) ...[
-            ReviewFilterChips(
-              total: me.publishedReviews,
-              countFor: countFor,
-              selected: _ratingFilter,
-              onSelected: (value) => setState(() => _ratingFilter = value),
-            ),
-            const SizedBox(height: ZSpace.md),
+          if (me != null) ReviewSummaryCard(me: me, onOpenRating: me.ratingAvg == null ? null : () => _openRating(me)),
+          const SizedBox(height: 8),
+          for (final (i, r) in reviews.indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            ReviewCard(review: r, onTap: () => _open(r)),
           ],
-          if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.md),
-              child: Text(
-                s['reviewsEmptyTitle'],
-                style: t.bodyMedium?.copyWith(color: z.muted),
-              ),
-            ),
-          for (final r in shown)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ReviewCard(review: r, onTap: () => _open(r)),
-            ),
         ],
       ),
     );

@@ -67,8 +67,16 @@ class ApiSecurityTest extends IntegrationBase {
                 .andExpect(header().string("X-Correlation-Id", org.hamcrest.Matchers.not("bad id\twith space")));
     }
 
-    @Test void openApiDocumentIsServed() throws Exception {
-        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andExpect(jsonPath("$.openapi").exists());
+    @Test void openApiDocumentIsNotPublicUnlessSwitchedOn() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/v3/api-docs").with(jwt().jwt(j -> j.subject("u1"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.openapi").exists());
+    }
+
+    @Test void metricsNeedTheMetricsRoleAndOtherActuatorPathsAreClosed() throws Exception {
+        mvc.perform(get("/actuator/prometheus").with(jwt().jwt(j -> j.subject("u1")))).andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/env").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_metrics-reader"))))
+                .andExpect(status().isForbidden());
     }
 
     @Test void prometheusEndpointRequiresAuthentication() throws Exception {

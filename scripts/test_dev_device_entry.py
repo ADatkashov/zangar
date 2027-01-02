@@ -11,6 +11,12 @@ prefix = b"android.permission.POST_NOTIFICATIONS: granted="
 
 
 class DeviceEntryTest(unittest.TestCase):
+    def test_tab_is_tapped_rather_than_a_header_with_the_same_text(self):
+        header = Element("node", text="Сегодня", bounds="[40,700][300,760]")
+        tab = Element("node", text="Сегодня", bounds="[0,2150][216,2270]")
+        self.assertIs(tab, capture["lowest_labelled"]([header, tab], {"Сегодня"}))
+        self.assertIsNone(capture["lowest_labelled"]([header], {"Заказы"}))
+
     def test_permission_state_must_be_present_and_unmodified(self):
         with patch.dict(check.__globals__, adb=Mock(return_value=prefix + b"false, flags=[ USER_SENSITIVE_WHEN_GRANTED ]")):
             check("app")
@@ -35,7 +41,7 @@ class DeviceEntryTest(unittest.TestCase):
                 verify(role, "app", Path("home.png"))
             launch = call("shell", "am", "start", "-W", "-a", "app.OPEN_INBOX", "-n", "app/.MainActivity")
             back = call("shell", "input", "keyevent", "KEYCODE_BACK")
-            self.assertEqual(adb.call_args_list, [launch, back, call("shell", "am", "force-stop", "app"), launch, back])
+            self.assertEqual(adb.call_args_list, [call("shell", "am", "force-stop", "app"), launch, back, launch, back])
             self.assertEqual(shot.call_count, 2)
 
     def test_control_reads_settings_without_inbox_or_permission_grant(self):

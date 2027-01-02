@@ -18,18 +18,16 @@ typedef PaymentReturn = ({
   String? closedByRole,
   String? closeNote,
   String? disputeId,
+  String? partnerName,
+  String? serviceTitle,
+  String? requestedByName,
 });
 
-typedef PaymentReturnPage = ({int total, List<PaymentReturn> items});
+/// [totalAmountTenge] sums everything the filter matches; null from a server that has neither the sum nor the period filter.
+typedef PaymentReturnPage = ({int total, int? totalAmountTenge, List<PaymentReturn> items});
 
 /// Platform payment mode, read only: it is switched by server configuration with the owner's approval.
-typedef PaymentModeInfo = ({
-  String mode,
-  String? provider,
-  int commissionBps,
-  bool onlineReady,
-  List<String> blockers,
-});
+typedef PaymentModeInfo = ({String mode, String? provider, int commissionBps, bool onlineReady, List<String> blockers});
 
 typedef Reconciliation = ({
   int awaitingCount,
@@ -65,6 +63,9 @@ PaymentReturn parsePaymentReturn(Map<String, dynamic> j) => (
   closedByRole: j['closedByRole'] as String?,
   closeNote: j['closeNote'] as String?,
   disputeId: j['disputeId'] as String?,
+  partnerName: j['partnerName'] as String?,
+  serviceTitle: j['serviceTitle'] as String?,
+  requestedByName: j['requestedByName'] as String?,
 );
 
 PaymentModeInfo parsePaymentModeInfo(Map<String, dynamic> j) => (
@@ -102,79 +103,41 @@ abstract class DirectFinanceApi {
 
   Future<Reconciliation> reconciliation();
 
-  Future<PaymentReturnPage> paymentReturns({
-    String? state,
-    int limit = 20,
-    int offset = 0,
-  });
+  /// [from] (inclusive) and [to] (exclusive) bound the creation time.
+  Future<PaymentReturnPage> paymentReturns({String? state, DateTime? from, DateTime? to, int limit = 20, int offset = 0});
 
   /// Operator closes a sent return as received; [reason] is mandatory.
-  Future<FinancePaymentDetail> confirmReturn(
-    String returnId, {
-    required String reason,
-  });
+  Future<FinancePaymentDetail> confirmReturn(String returnId, {required String reason});
 
   /// Control withdraws a return request; [reason] is mandatory.
-  Future<FinancePaymentDetail> cancelReturn(
-    String returnId, {
-    required String reason,
-  });
+  Future<FinancePaymentDetail> cancelReturn(String returnId, {required String reason});
 }
 
 mixin _DirectFinanceCalls implements DirectFinanceApi {
-  Future<Map<String, dynamic>> _call(
-    String method,
-    String path, {
-    Map<String, String?> query = const {},
-    Map<String, Object?>? body,
-  });
+  Future<Map<String, dynamic>> _call(String method, String path, {Map<String, String?> query = const {}, Map<String, Object?>? body});
 
   @override
-  Future<PaymentModeInfo> paymentMode() async =>
-      parsePaymentModeInfo(await _call('GET', '/payment-mode'));
+  Future<PaymentModeInfo> paymentMode() async => parsePaymentModeInfo(await _call('GET', '/payment-mode'));
 
   @override
-  Future<Reconciliation> reconciliation() async =>
-      parseReconciliation(await _call('GET', '/reconciliation'));
+  Future<Reconciliation> reconciliation() async => parseReconciliation(await _call('GET', '/reconciliation'));
 
   @override
-  Future<PaymentReturnPage> paymentReturns({
-    String? state,
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<PaymentReturnPage> paymentReturns({String? state, DateTime? from, DateTime? to, int limit = 20, int offset = 0}) async {
     final j = await _call(
       'GET',
       '/payment-returns',
-      query: {'state': state, 'limit': '$limit', 'offset': '$offset'},
+      query: {'state': state, 'from': from?.toUtc().toIso8601String(), 'to': to?.toUtc().toIso8601String(), 'limit': '$limit', 'offset': '$offset'},
     );
-    return (
-      total: j['total'] as int,
-      items: _list(j['items'], parsePaymentReturn),
-    );
+    return (total: j['total'] as int, totalAmountTenge: j['totalAmountTenge'] as int?, items: _list(j['items'], parsePaymentReturn));
   }
 
-  Future<FinancePaymentDetail> _closeReturn(
-    String returnId,
-    String action,
-    String reason,
-  ) async => parseFinancePaymentDetail(
-    await _call(
-      'POST',
-      '/payment-returns/${Uri.encodeComponent(returnId)}/$action',
-      body: {'reason': reason.trim()},
-    ),
-  );
+  Future<FinancePaymentDetail> _closeReturn(String returnId, String action, String reason) async =>
+      parseFinancePaymentDetail(await _call('POST', '/payment-returns/${Uri.encodeComponent(returnId)}/$action', body: {'reason': reason.trim()}));
 
   @override
-  Future<FinancePaymentDetail> confirmReturn(
-    String returnId, {
-    required String reason,
-  }) => _closeReturn(returnId, 'confirm', reason);
+  Future<FinancePaymentDetail> confirmReturn(String returnId, {required String reason}) => _closeReturn(returnId, 'confirm', reason);
 
   @override
-  Future<FinancePaymentDetail> cancelReturn(
-    String returnId, {
-    required String reason,
-  }) => _closeReturn(returnId, 'cancel', reason);
+  Future<FinancePaymentDetail> cancelReturn(String returnId, {required String reason}) => _closeReturn(returnId, 'cancel', reason);
 }

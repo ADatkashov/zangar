@@ -87,7 +87,7 @@ void registerJobsCaptures() {
       await captureScreen(
         t,
         'pro38$suffix',
-        Pushed(EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне', orderNumber: 'ZP-01458')),
+        Pushed(EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне')),
         logical: size,
         mode: mode,
         settle: (t) async {
@@ -342,15 +342,10 @@ void registerJobsCaptures() {
           api: api,
           jobId: 'a',
           initialTitle: 'Ремонт смесителя на кухне',
-          orderNumber: 'ZP-01458',
         ),
       ),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.enterText(
-          find.byKey(const Key('est-note')),
-          'Демонтаж старого смесителя, установка нового, подключение и проверка на протечки.',
-        );
         await addEstimateLine(t, 'line-kind-material', 'Смеситель кухонный', '35000');
         await addEstimateLine(t, 'line-kind-service', 'Установка смесителя', '12000');
         FocusManager.instance.primaryFocus?.unfocus();
@@ -371,7 +366,7 @@ void registerJobsCaptures() {
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-orders');
-        await t.tap(find.byKey(const Key('jobs-filter')));
+        await t.tap(find.byTooltip('Фильтр'));
         await t.pumpAndSettle();
       },
     );
@@ -409,7 +404,7 @@ void registerJobsCaptures() {
     );
   });
 
-  testWidgets('capture confirm screens 22 28 30 32', skip: !shotsEnabled, (
+  testWidgets('capture confirm screens 30 32 and decline', skip: !shotsEnabled, (
     t,
   ) async {
     Job rich(JobStatus st) => Job(
@@ -449,27 +444,15 @@ void registerJobsCaptures() {
 
     await captureScreen(
       t,
-      'pro22',
-      JobScreen(job: rich(JobStatus.assigned), api: tripApi()),
-      settle: (_) => openAction('action-accept'),
-    );
-    await captureScreen(
-      t,
-      'pro28',
-      JobScreen(job: rich(JobStatus.accepted), api: tripApi()),
-      settle: (_) => openAction('action-depart'),
-    );
-    await captureScreen(
-      t,
       'pro30',
       JobScreen(job: rich(JobStatus.enRoute), api: tripApi()),
-      settle: (_) => openAction('action-arrive'),
+      settle: (_) => openAction('slide-alternative'),
     );
     await captureScreen(
       t,
       'pro32',
       JobScreen(job: rich(JobStatus.arrived), api: tripApi()),
-      settle: (_) => openAction('action-start'),
+      settle: (_) => openAction('slide-alternative'),
     );
     await captureScreen(
       t,
@@ -484,8 +467,7 @@ void registerJobsCaptures() {
     ]) {
       for (final (name, status, trigger) in [
         ('pro23', JobStatus.assigned, 'action-decline'),
-        ('pro28', JobStatus.accepted, 'action-depart'),
-        ('pro30', JobStatus.enRoute, 'action-arrive'),
+        ('pro30', JobStatus.enRoute, 'slide-alternative'),
       ]) {
         await captureScreen(
           t,

@@ -1,3 +1,4 @@
+import 'package:zangar_observability/zangar_observability.dart' as obs;
 import 'package:http/http.dart' as http;
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -20,6 +21,7 @@ RealtimeClient? createRealtimeClient({
   return RealtimeClient(
     RealtimeConfig.forService(
       serviceUrl,
+      observer: (kind, elapsed) => obs.Diagnostics.realtime(kind.name, elapsed),
       replayPath: '/api/v1/realtime/events',
       token: ({bool forceRefresh = false}) async {
         requireUnlocked();

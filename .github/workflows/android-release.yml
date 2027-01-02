@@ -82,6 +82,7 @@ jobs:
         env:
           PROD_IDENTITY_ISSUER: ${{ vars.PROD_IDENTITY_ISSUER }}
           PROD_HOME_SERVICES_URL: ${{ vars.PROD_HOME_SERVICES_URL }}
+          PROD_BEAUTY_URL: ${{ vars.PROD_BEAUTY_URL }}
           PROD_KUNDE_WEB_URL: ${{ vars.PROD_KUNDE_WEB_URL }}
           PROD_KUNDE_SEARCH_URL: ${{ vars.PROD_KUNDE_SEARCH_URL }}
           PROD_KUNDE_ROUTING_URL: ${{ vars.PROD_KUNDE_ROUTING_URL }}
@@ -109,6 +110,7 @@ jobs:
           ZANGAR_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ZANGAR_ISSUER: ${{ vars.PROD_IDENTITY_ISSUER }}
           ZANGAR_HOME_SERVICES_URL: ${{ vars.PROD_HOME_SERVICES_URL }}
+          ZANGAR_BEAUTY_URL: ${{ vars.PROD_BEAUTY_URL }}
           KUNDE_WEB_URL: ${{ vars.PROD_KUNDE_WEB_URL }}
           KUNDE_SEARCH_URL: ${{ vars.PROD_KUNDE_SEARCH_URL }}
           KUNDE_ROUTING_URL: ${{ vars.PROD_KUNDE_ROUTING_URL }}
@@ -116,7 +118,7 @@ jobs:
         run: |
           export ZANGAR_ANDROID_KEY_ALIAS="zangar-$APP-upload"
           flutter pub get
-          flutter build appbundle --release --build-number="$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER))" --dart-define=ZANGAR_ENV=PROD --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=KUNDE_MAPS_PRODUCTION=true --dart-define=KUNDE_WEB_URL="$KUNDE_WEB_URL" --dart-define=KUNDE_SEARCH_URL="$KUNDE_SEARCH_URL" --dart-define=KUNDE_ROUTING_URL="$KUNDE_ROUTING_URL" --dart-define=KUNDE_TILE_URL="$KUNDE_TILE_URL"
+          flutter build appbundle --release --build-number="$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER))" --dart-define=ZANGAR_ENV=PROD --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$ZANGAR_BEAUTY_URL" --dart-define=KUNDE_MAPS_PRODUCTION=true --dart-define=KUNDE_WEB_URL="$KUNDE_WEB_URL" --dart-define=KUNDE_SEARCH_URL="$KUNDE_SEARCH_URL" --dart-define=KUNDE_ROUTING_URL="$KUNDE_ROUTING_URL" --dart-define=KUNDE_TILE_URL="$KUNDE_TILE_URL"
       - name: Remove the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/zangar-release.keystore"

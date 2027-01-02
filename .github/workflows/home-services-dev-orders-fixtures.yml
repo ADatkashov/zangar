@@ -2,6 +2,12 @@ name: Home Services DEV Orders Fixtures
 # Explicitly dispatched DEV-only synthetic orders (all states) for the Client orders screens. Run after home-services-dev-device-fixtures.
 on:
   workflow_dispatch:
+    inputs:
+      set:
+        description: "orders: all order states for the Client screens; pro / client: the extra accounts and orders for the Pro / Client captures; accounts / clean / new: see ops/dev_states.py"
+        type: choice
+        options: [orders, pro, client, accounts, clean, new, solo]
+        default: orders
 permissions:
   contents: read
 concurrency:
@@ -17,7 +23,7 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: '3.12'}
       - run: python -m pip install "PyJWT[crypto]==2.10.1"
       - name: Resolve origins and credentials (masked)
@@ -36,4 +42,7 @@ jobs:
             python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
           echo "identity=$kc home-services=$hs"
       - name: Seed the synthetic client orders
-        run: python -u services/home-services/ops/dev_orders_fixtures.py
+        env:
+          FIXTURE_SET: ${{ inputs.set == 'pro' && 'pro_data' || inputs.set == 'client' && 'client_data' || inputs.set == 'orders' && 'orders_fixtures' || 'states' }}
+          STATE: ${{ inputs.set }}
+        run: python -u "services/home-services/ops/dev_${FIXTURE_SET}.py"

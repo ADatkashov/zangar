@@ -1,5 +1,6 @@
 package com.zangar.beauty.catalog.api.shared;
 
+import com.zangar.beauty.shared.Routed;
 import static com.zangar.beauty.security.PlatformRoles.ANY_ROLE;
 
 import com.zangar.beauty.catalog.application.CatalogQueryService;
@@ -21,12 +22,14 @@ public class CatalogController {
     }
 
     @GetMapping("/api/v1/catalog/categories")
+    @Routed(Routed.By.PRIMARY)
     @PreAuthorize(ANY_ROLE)
     List<CategoryView> categories(@RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return catalog.categories(lang);
     }
 
     @GetMapping("/api/v1/catalog/services")
+    @Routed(Routed.By.CITY)
     @PreAuthorize(ANY_ROLE)
     ServicePage services(
             @RequestParam(required = false) String city,
@@ -39,6 +42,7 @@ public class CatalogController {
     }
 
     @GetMapping("/api/v1/catalog/services/{id}")
+    @Routed(Routed.By.SERVICE)
     @PreAuthorize(ANY_ROLE)
     ServiceView service(@PathVariable UUID id, @RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return catalog.service(id, lang);

@@ -1,0 +1,73 @@
+#cloud-config
+users:
+  - name: deploy
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+ssh_pwauth: false
+# The data disk is formatted only when it has no filesystem yet.
+fs_setup:
+  - device: /dev/disk/by-id/virtio-monitoring
+    filesystem: ext4
+    overwrite: false
+mounts:
+  - [/dev/disk/by-id/virtio-monitoring, /srv/monitoring, ext4, "defaults,nofail", "0", "2"]
+package_update: true
+packages: [docker.io, docker-compose-v2, curl, jq, unattended-upgrades]
+write_files:
+%{ for name, content in files ~}
+  - path: /opt/zangar/${name}
+    permissions: "${endswith(name, ".sh") ? "0755" : "0644"}"
+    encoding: b64
+    content: ${content}
+%{ endfor ~}
+  # Neither Docker nor the target files may start on the boot disk when the data disk is missing.
+  - path: /etc/systemd/system/docker.service.d/zangar-data.conf
+    content: |
+      [Unit]
+      RequiresMountsFor=/srv/monitoring
+  - path: /etc/zangar/monitoring-secret-id
+    content: "${secret_id}"
+  - path: /etc/zangar/monitoring-groups.env
+    content: |
+      ZANGAR_GROUPS="${groups}"
+  - path: /etc/systemd/system/zangar-monitoring-targets.service
+    content: |
+      [Unit]
+      RequiresMountsFor=/srv/monitoring
+      [Service]
+      Type=oneshot
+      EnvironmentFile=/etc/zangar/monitoring-groups.env
+      ExecStartPre=/bin/mkdir -p /srv/monitoring/stack/infrastructure/observability/targets
+      ExecStart=/opt/zangar/monitoring-targets.sh /srv/monitoring/stack/infrastructure/observability/targets
+  - path: /etc/systemd/system/zangar-monitoring-targets.timer
+    content: |
+      [Timer]
+      OnBootSec=1min
+      OnUnitActiveSec=1min
+      [Install]
+      WantedBy=timers.target
+  - path: /etc/systemd/system/zangar-metadata-guard.service
+    content: |
+      [Unit]
+      Description=Containers must not reach the VM metadata service (it issues the host's cloud token)
+      After=docker.service
+      Requires=docker.service
+      PartOf=docker.service
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/sbin/iptables -I DOCKER-USER -d 169.254.169.254 -j DROP
+      [Install]
+      WantedBy=docker.service
+runcmd:
+  # Docker keeps images and volumes on the data disk, so metrics survive a replaced host. Without the disk, stop.
+  - mountpoint -q /srv/monitoring || exit 1
+  - systemctl stop docker
+  - mkdir -p /srv/monitoring/docker /srv/monitoring/stack /etc/docker
+  # Without the containerd image store, images stay under data-root too.
+  - echo '{"data-root":"/srv/monitoring/docker","features":{"containerd-snapshotter":false}}' > /etc/docker/daemon.json
+  - systemctl daemon-reload
+  - systemctl enable --now docker zangar-metadata-guard zangar-monitoring-targets.timer

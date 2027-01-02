@@ -40,7 +40,7 @@ class IosWorkflowSafetyTest(unittest.TestCase):
 
     def test_dev_has_fork_guard_and_is_never_triggered_by_pull_requests(self):
         workflow = load("ios-testflight-dev.yml")
-        self.assertEqual({"workflow_run", "workflow_dispatch"}, set(workflow["on"]))
+        self.assertEqual({"workflow_dispatch"}, set(workflow["on"]))  # automatic start off, owner decision 2026-12-31
         guard = workflow["jobs"]["gate"]["if"]
         for condition in ("conclusion == 'success'", "workflow_run.event == 'push'", "head_branch == 'main'",
                           "head_repository.full_name == github.repository", "github.ref == 'refs/heads/main'"):
@@ -48,8 +48,6 @@ class IosWorkflowSafetyTest(unittest.TestCase):
         for name, job in workflow["jobs"].items():
             if name != "gate":
                 self.assertIn("gate", job["needs"] if isinstance(job["needs"], list) else [job["needs"]])
-        names = {load(f"{app}-app.yml")["name"] for app in ("client", "business", "pro", "control")}
-        self.assertEqual(names, set(workflow["on"]["workflow_run"]["workflows"]))
 
     def test_prod_is_manual_and_confirmed(self):
         workflow = load("ios-testflight-prod.yml")
@@ -86,14 +84,13 @@ class IosWorkflowSafetyTest(unittest.TestCase):
             writes = {k for grant in grants for k, v in grant.items() if v == "write"}
             self.assertEqual({"actions"} if path.name == "ios-runner-recovery.yml" else set(), writes, path.name)
 
-    def test_runner_recovery_follows_only_main_ios_builds(self):
+    def test_runner_recovery_follows_only_own_ios_builds(self):
         workflow = load("ios-runner-recovery.yml")
         self.assertEqual({"workflow_run"}, set(workflow["on"]))
         self.assertEqual([load("ios.yml")["name"]], workflow["on"]["workflow_run"]["workflows"])
-        self.assertEqual(["main"], workflow["on"]["workflow_run"]["branches"])
         guard = workflow["jobs"]["recover"]["if"]
         for condition in ("workflow_run.event == 'push'", "head_branch == 'main'",
-                          "head_repository.full_name == github.repository"):
+                          "workflow_run.event == 'pull_request'", "head_repository.full_name == github.repository"):
             self.assertIn(condition, guard)
 
     def test_dev_gate_run_title_carries_the_judged_commit(self):
@@ -101,11 +98,20 @@ class IosWorkflowSafetyTest(unittest.TestCase):
         self.assertIn("github.event.workflow_run.head_sha || github.sha", workflow["run-name"])
         self.assertEqual(runner_recovery.GATE_JOB, workflow["jobs"]["gate"]["name"])
 
-    def test_ci_gate_requires_ios_build_only_for_relevant_paths(self):
+    def test_app_changes_need_ios_only_after_merge(self):
+        # Owner decision 2026-12-31. Restore the pull request requirement before TestFlight is set up.
         workflows = load_workflows()
-        self.assertIn("ios.yml", required_workflows(workflows, ["apps/zangar_pro/ios/Runner/Info.plist"]))
-        self.assertIn("ios.yml", required_workflows(workflows, ["packages/zangar_push/pubspec.yaml"]))
-        self.assertNotIn("ios.yml", required_workflows(workflows, ["apps/zangar_pro/android/build.gradle"]))
+        for path in ("apps/zangar_pro/ios/Runner/Info.plist", "packages/zangar_push/pubspec.yaml"):
+            self.assertNotIn("ios.yml", required_workflows(workflows, [path]))
+            self.assertIn("ios.yml", required_workflows(workflows, [path], event="push"))
+        self.assertNotIn("ios.yml",
+                         required_workflows(workflows, ["apps/zangar_pro/android/build.gradle"], event="push"))
+
+    def test_ci_gate_still_requires_ios_build_for_changes_to_the_ios_pipeline(self):
+        workflows = load_workflows()
+        for path in (".github/workflows/ios.yml", "scripts/ios/affected_apps.py",
+                     ".github/actions/ios-flutter-setup/action.yml"):
+            self.assertIn("ios.yml", required_workflows(workflows, [path]))
 
 
 if __name__ == "__main__":

@@ -1,16 +1,674 @@
 # Next task
 
+## ZANGAR-BUSINESS: team screens follow their V3.1 frames (2027-01-02, local commit, not yet in a PR)
+Add employee (127:142468), employee orders (127:142645) and reviews (127:142631), Pro connection (127:142563),
+company members (9645:156143). Kept although not drawn: the Pro invitation switch on the add form (the only way to send
+an invitation). Compared on host captures only; no DEV capture yet and no screen status raised.
+
+## ZANGAR-PRO: V3.1 screens against DEV captures (2027-01-02)
+Merged: #1512, #1533, #1545 (sign-in, estimate editor, photos, waiting for company, headers) and the Pro capture steps
+(#1516, #1530, #1540, #1548, #1553). Latest runs: 53262175935, 53266738555. Next: ZANGAR-FIGMA's verdicts, Today with an
+accepted order (010/029/031, needs DEV order states), splash (001). Details: `docs/production/pro/AGENT_STATE.md`.
+
+## ZANGAR-BUSINESS: busy calendar follows BZ-V3-081 (2027-01-01, local commit, not yet in a PR)
+Specialist busy calendar (`employee_activity_screen.dart`, node `127:142668`): the week view is the switch, a
+scrolling day strip and the day's bookings. Removed: «⋯» menu and week grid, week navigator, day heading, free-gap
+rows, three stat cards, schedule footer, muted non-working days. Cancelled and declined requests are not shown.
+Host captures `design/verification/business/bz_v31_081_{before,after}.png`; no DEV capture yet. Month mode has no
+V3.1 frame and is unchanged.
+
+## ZANGAR-CLOUD: global data channel is ON on DEV (2027-01-01)
+Owner-approved in the ZANGAR-CLOUD chat. #1391 merged (de077235); Identity Realm Apply 53177646939 (clients
+`zangar-svc-home`, `zangar-svc-beauty`); Global Channel DEV `on` 53177781996 (trust and identity). All three services
+ready at 18:12 UTC. Home backfilled existing records by itself: at 18:12 `core.identity_record` held 49 profiles (names,
+city), 2 addresses and 1 operator record from `home`. The owner had been told only new records would be copied.
+ZANGAR-DB reports 8 accounts in `zangar-dev` with numbers outside the test patterns (not checked by ZANGAR-CLOUD);
+the owner kept the channel on (said in the ZANGAR-CLOUD chat). ZANGAR-DB checked: none of those 8 had a record in
+`platform_db` after the backfill; their new activity is copied from now on.
+Account deletion end to end passed on DEV (ZANGAR-BEAUTY, run 53196557202, checked by ZANGAR-DB): blocked while a
+Beauty visit was active, then carried out in Home and Beauty, both domains acknowledged, tombstones on both streams.
+Home's deletion execution was switched on for that test only and restored. Off: Global Channel DEV `off` (owner).
+
+## ZANGAR-CLOUD: platform-core is on DEV (2027-01-01)
+Owner-approved in the ZANGAR-CLOUD chat. Render free service `zangar-dev-platform-core` (`srv-dcru09942hec73bomua0`):
+plan 53172008686 (1 add, 0 change, 0 destroy), apply 53172147776, Platform Core DB `rotate` 53172313706 (schema `core`
+of `platform_db`, grants checked), deploy 53172605687 of `sha256:8bd258990ea2fbadcc7fe09777d366e16666e1a825eb8faa73601abb5a3d9209`
+(health UP, anonymous channel read 401). A plain `dev` plan afterwards: No changes (53172918206). Not done: no service
+sends to it, the channel is not switched on. It shares the workspace's free Render instance hours.
+
+## ZANGAR-QA: DEV regression of the day's flows (2027-01-01)
+PASS in the apps on DEV: price proposal chain on Z-100207 (53169185201 completes it), Pro day off add/remove
+(53161037584); Control dispute decisions by ZANGAR-CONTROL (53168456176, 53168951366). Walker fixes up to #1377,
+evidence in `docs/quality/DEV_ACCEPTANCE.md` (#1378, #1380). Open: client and company screens after a dispute
+decision; review in the Client app (H06); demo services without a category are hidden from Client catalog
+categories; the estimate screen shows no «approved» mark after Client approval. DEV is not yet complete.
+
+## ZANGAR-PRO: job in work, stages and profile leftovers (2027-01-01, merged in #1359)
+
+Job in work (Figma `9625:87162`, not yet owner-accepted), «Этапы и комментарий» (`127:203280`), profile and schedule
+leftovers are on `main`; DEV capture run 53166436097. The opt-in capture tests are fixed (#1370). #1385 moves the job
+screen to the V3.1 back app bar. Not seen on DEV: the schedule working-time line. Details:
+`docs/production/pro/AGENT_STATE.md`.
+
+## ZANGAR-BUSINESS: V3.1 (2027-01-01, branch `claude/kind-mayer-uor83j`)
+
+#1234 (bd273797) ported the Business app to V3.1; #1346 (611b509e) added the in-progress dispute, price proposal,
+specialist days off and states 180-191. DEV capture 53155298491 covers #1234 only (15 screens, passed). Next: DEV
+capture of #1346, BZ-HS-029 visual re-check, push settings (134), shared `zangar_design` V3.1 widgets; the DEV company
+has empty profile fields.
+
+## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`; PR #1101 merged as 1e7e64be)
+- 2027-01-01: added the Beauty completion rule and the Home Services A1 dispute (unfinished order) to V3.1; RU Light re-clicked (`qa-report.md`), other variants script-checked. Next: compare new DEV captures of Client/Business/Pro/Control with V3.1 and send differences to the app agents; owner acceptance of V3.1.
+
+Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. Owner decision 2026-12-31: click only RU Light; other variants are script-checked and labelled as not clicked. RU Light click run finished 2026-12-31: 16253 PASS of 18287, 14 FAIL (explained), 1288 not tested. P1 found against the owner final-amount decisions (completion without approved amount) fixed in Figma Pro/Business/Client. DEV capture comparison: docs/design-system/v3.1/app-conformance.md. Next: compare each app with V3.1 from real DEV captures and give app owners the differences. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
+
+## Beauty stream (ZANGAR-BEAUTY): DEV checks with sign-in (2027-01-01)
+
+Merged: #1223 (7eebad8c, salon owner role; Beauty DEV deploy 53069013231, smoke 53069443663), #1245 and #1258 (Client
+Beauty tour). DEV: B11 passed (run 53081612991); B03 passed (ZANGAR-QA). B04 passed (ZANGAR-CLIENT). Open: B10 has no check; account
+deletion through the global channel passed end to end on DEV (#1427, run 53196557202, one synthetic client): held while
+the visit was live, erased and sign-in disabled after the cancel. Home Services DEV was switched to carry out deletions
+for that run with the owner's permission and switched back (deploy dep-dcs10eom7kps73as123g).
+
+API walk of the visit lifecycle on DEV (`beauty-dev-demo.yml`, input `scenarios`; #1355, #1360, #1410): run 53187465569
+passed, DEV_ACCEPTANCE B05-B08 and B12-B14; app screens were not checked. Open: B09 notifications and live updates.
+
+## ZANGAR-HOME-SERVICES: DEV gaps (2027-01-01, branch `claude/vigilant-cannon-3b760s`)
+
+Merged: #1205 (8a158ec0; on DEV per ZANGAR-DB: migrate 53041329384, deploy 53042708647, DEV Smoke 53043341879),
+#1219, #1225 (bdf40d0d, owner decision A1, V132; migrate 53069942329) and #1235 (2878c71f, company estimate), all on
+DEV per ZANGAR-DB (deploy 53073254285, DEV Smoke 53074050697), and #1242 (033243ae, specialist time off, V133; migrate
+53075407115, deploy 53075721514, DEV Smoke 53076046024, per ZANGAR-DB). #1249 estimate history (dbefcfc9, V134; migrate 53085209777, deploy
+53085342409, DEV Smoke 53085645195, per ZANGAR-DB) and #1266 (0c445944, refund audit QA-0012, DEV order fixtures)
+are merged. #1272 (9bc5428d, Home block order of Figma V3.1, V135) is merged, DEV rollout asked of ZANGAR-DB.
+DEV order fixtures passed (run 53087753759). #1280 (9d153528, QA-0021) is merged. V135 DB, Deploy and Smoke runs on DEV passed (53091117682,
+53091302280, 53091671683). #1289 (435bb1e7, QA-0022 Pro part) and #1310 (864e8a29, direction names, V136) are merged and on DEV (ZANGAR-DB: rehearsal 53112440280, migrate 53112758301, deploy 53112959928; DEV Smoke 53116899879 passed, with time off and the operator decision on a started order).
+Next free Home migration: V137. The same smoke covers dispute,
+company price and time off; DEV Smoke 53125364883 covers estimate history and the repeated Pro report; 53162106124 (#1352) the company-opened dispute, company estimate approval and the direct payment record. #1358 is on DEV (deploy 53165747532, Smoke 53166544366); #1362 followed (deploy 53167488642, Smoke 53168081513). The mandatory service category is on DEV (deploy 53172500426, Smoke 53173337576). Next: Device Fixtures run categorises its three services; ZANGAR-BUSINESS removes «no category» from the edit form. Control `scheduled` group (#1475) and #1433 are on DEV (deploy 53225865506, Smoke 53226192187). Control can add a city, and city/banner writes work under the runtime role (#1492, DB run 53238759424, deploy 53238916205, Smoke 53240386236); standing priority is the V3.1 screen port: backend fields and DEV states on the app agents' request. State and open items: `docs/home-services/AGENT_STATE.md`.
+
+**ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
+
+## Database platform: Home DEV at V131, platform-core pipelines (2026-12-31, ZANGAR-DB)
+
+Home DEV: V121-V124, V130, V131 applied (migrate 53022019296 after rehearsal 53021621879 and Neon snapshot
+`snap-cool-salad-bgrtd243`), deploy 53022546185, DEV smoke 53023600524; redeploy of #1188 53030906073. platform-core has
+image, DB and deploy workflows and a Terraform plan input, all manual; nothing of it ran on DEV then.
+Live on DEV since 2027-01-01 (ZANGAR-CLOUD: Terraform Apply 53172147776, DB 53172313706, deploy 53172605687); no channel
+is switched on and no service reads `platform_db`.
+Since then: Platform Core DB rehearsed on a Neon branch (53046670155); Beauty DEV at V41 (migrate 53044265954, deploy
+53045043213); Home redeployed with #1219 (53065274688, smoke 53066636369).
+Home DEV at V136 (migrate 53112758301, deploy 53112959928, smoke 53117094825, 2027-01-01); Beauty DEV at V42. Longer restore points need
+the owner to remove old Neon branches. Next free Home migration number: V137.
+Owner: switching the channel on, retention periods, readers of the central audit. Home migrations V132/V133 are ZANGAR-HOME-SERVICES'; the next free number is V134.
+The section below is the earlier state of the same day.
+
+## Database platform: stage 5 merged, Home rehearsed (2026-12-31, ZANGAR-DB)
+
+All stage 5 code is in `main` (#1148, `0a0b2f32`), off by default; the entries below that say "not pushed" are history. Home
+V121-V124 and V130 passed a rehearsal on a Neon copy of DEV (run 53007761754); DEV stays on V120.
+Next: ZANGAR-BEAUTY rehearses Beauty V40/V41 after #1183; the DEV apply needs a free Neon branch (owner decision).
+The channel end-to-end script now waits until both domains have applied their identity stream before it drops
+restrictions (race seen on #1182).
+
+## Database platform: stage 5, global channel per marketing audience (2026-12-31, branch `s5-audience`, local, not pushed, ZANGAR-DB-AUDIENCE)
+
+#1094 (with main up to `c029bb05`) is merged into the stage 5 work. Home sends consents and delivery preferences of
+CLIENT, PRO and BUSINESS with their audience, applies platform withdrawals, limits, quiet hours, app push opt-outs and
+deletion holds to each audience on its own, backfills and reconciles all three, and purges the new tables on erasure.
+Beauty erasure also deletes refused promo code attempts. Off by default; no DEV/PROD, no paid resources, synthetic data.
+
+Checked locally: Java suites home-services 806 (1 skipped), beauty 239, platform-core 64, global-data 27, db-routing 58,
+0 failures; `unittest discover -s tests` 508 (6 skipped); registry, hardcode, architecture, layering, complexity and API
+contract checks; `migrations.py check` and `validate` (home-services, beauty, platform-core: clean, upgrade from main,
+shards); `global-channel-e2e.py`; Home `ci-db-privileges.sh` (image built from the local jar, not the CI Dockerfile).
+Not run: CI, the Dockerfile builds, Flutter suites (no Flutter change of this work).
+
+Open:
+- Merge order: V120 (#1102, open) must reach main and DEV before Home V121-V124 (#1103, open), or one is renumbered.
+- `mkt_audience_member` is not sent and nothing feeds it: separate decision.
+- Retention of `beauty_promo_redemption` of erased accounts is undecided (kept under the pseudonymous id).
+
+Next: after #1102 merges, push `s5-audience` as the stage 5 wiring pull request (after #1103 if it is ready first).
+
+## Cloud platform for Kazakhstan and self-managed GitLab (2026-12-30, ZANGAR-CLOUD)
+
+Added and locally verified, nothing provisioned: Yandex Cloud KZ Terraform (`infrastructure/terraform/cloud`, roots
+`kz-dev|stage|prod|platform`), release/rollback scripts (`infrastructure/deploy`), GitLab CE server, runner, backup and
+restore (`infrastructure/gitlab`), cost model and docs (`docs/infrastructure`), ADR-026 (proposed). Finding: personal
+data of Kazakhstan users must be stored in Kazakhstan, so Render/Neon (Frankfurt) cannot hold PROD data. Owner
+decisions and next steps: `docs/infrastructure/AGENT_STATE.md`.
+An independent review of PR #1111 found first-deployment defects (database role names, lost hosts, registry access,
+Keycloak clustering, backups); they are fixed and checked locally, not on a cloud.
+2026-12-31: release scripts, a monitoring host, TLS from the load balancer to the hosts (#1122, #1141, #1149) and
+Telegram secret delivery; still nothing provisioned. Before PROD the owner decides on the unverified backend
+certificates (`docs/security/PRODUCTION_READINESS.md`); monitoring hosting options: `docs/infrastructure/COST_MODEL.md`.
+
+## ZANGAR-CONTROL: first audit batch (2026-12-30, branch `claude/beautiful-bell-vb9imu`)
+
+Control pushes now go only to active operators with `ORDERS_READ`; access grants and catalog changes are recorded in
+`control_configuration_event`; the app no longer offers actions the role lacks, confirms session revocation and shows a
+failed permission load. Local: Control 551 Flutter tests, Home Services suite, green. Not verified on DEV. State, open
+defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Menu sections follow the read permissions.
+Merged as #1109 (`151c8c2`). Analytics now says when data is partial. Next action: the open defects listed in the agent
+state file.
+
+## Beauty stream (ZANGAR-BEAUTY): DEV on Beauty V26, demo and QA fixtures (2026-12-31)
+
+Merged #1142 (specialist-service link), #1163, #1165. DEV Beauty migrated and deployed (V25, V26; runs 52974784177,
+52975182634, smoke 52975915795); demo 52976042238 passed with a masked phone and created the QA fixtures. Not done:
+Beauty screens signed in on the four apps; vertical `beauty` enabled on DEV 2026-12-31 (owner; direct SQL, no Control audit entry). B15 deployed. B3 server side done (V41, not on DEV; app screens pending). Next: B5, B6 — details in
+`docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
+
+## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
+
+Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
+
+DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
+in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
+distributed Control APK on a real phone (it kills the CI emulator); Neon rehearsal and restore-point branches stay until
+the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UTC: with the flag
+service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
+200); a future move of Almaty is blocked by 40 companies with another profile city.
+
+Audit 2026-12-30 (`docs/beauty/CAPABILITY_MATRIX.md`, no P0 found by code reading): fixed the specialist decline that
+always answered 404, and uploaded Beauty photos are now recorded as a copy without location and device metadata (not on
+DEV yet). Next: specialist-to-service link (migration after #1094), final amount for "from" prices.
+
+## Quality: Business and Pro screen walkers repaired (2026-12-31, PRs #1088, #1091, #1093)
+
+DEV on main with `169f703`: `--verify-pro` (run 52905920856) passes and captured Pro reviews; `--verify-business`
+(run 52905918418) passes and captured the Business call-through (test-mode dialog). Two Business best-effort steps were
+still skipped, both walker faults: Today summary never passed because the home link reads `Details ›` while the walker
+waited for `Details`; the company edit menu tap is sometimes lost and the walker then tapped the header again. Both are
+fixed in the walker with unit tests, not yet verified on DEV (the workflow runs from main).
+Run 52917135935 after the merge of #1118 (two attempts): the walker now reaches Today summary and the CI emulator dies
+opening it (QA-0026), losing every later screen. The step now runs last (#1125).
+Run 52924864452 on Business APK 52914866107 (`ca23b94`): attempt 1 did not get the phone number into the sign-in field;
+attempt 2 signed in and captured 16 screens including `company-edit`, then the emulator died at Today summary again
+(QA-0026), so the run is red. `company-edit` shows empty name and phone: `GET /partner/profile` returns the stored
+partner columns, so the DEV fixture company most likely has no profile (not checked in the database). The call dialog
+shows the raw provider mode (QA-0027, Business). Next action: check Today summary on a real Android phone.
+
+## Database platform: stage 5, split switches, erasure replay, channel e2e in CI (2026-12-30, branch `s5-final`, local, not pushed, ZANGAR-DB-FINAL)
+
+`s5-domains` + `claude/zealous-davinci-dkx1ic` (the merge changed no file), plus: Beauty has separate identity, companies
+and cities switches on top of `ZANGAR_GLOBAL_ENABLED` (all off; the channel alone sends only audit events); Home and
+Beauty keep pseudonymous ids of erasures (`global_erasure_log`, in the unreleased `V130`/`V40`) and replay them on
+request after a platform restore (platform-core README, "Restore"); `platform-core.yml` builds Home and Beauty and runs
+`scripts/global-channel-e2e.py`. Main up to #1110 and #1112 is merged in (Home keeps main's pooled
+`taskScheduler`; `SchedulingConfig` stays the only scheduling switch). Local runs on the merged tree, synthetic data, no failures:
+Beauty 227, Home 756 (1 skipped), platform-core 64, global-data 26, db-routing 58, python 469 (6 skipped), scripts 58
+(control and dev tests), e2e 13 steps including `pg_restore` with the replay (3 min
+16 s without builds); gitleaks and the quality, migration and API contract checks passed. Nothing on DEV or PROD; the
+workflow change has not run on GitHub. Merge after #1094 (unchanged). `docs/ci-cd/DEPENDENCY_GRAPH.md` was not
+regenerated (shared CI owner).
+
+## Database platform: stage 5, both domains integrated and checked locally (2026-12-30, branch `s5-domains`, not pushed, ZANGAR-DB-MERGE)
+
+#1102 head + `s5-home` + `s5-beauty` + main (#1093, #1095, #1098). Fixed: the migration job of platform-core (identity
+or trust on) and of Home (account deletion execution on) did not exit. Local runs, synthetic data: Java 1150 tests (1
+skipped), python 467 (6 skipped), scripts 90, no failures; `scripts/global-channel-e2e.py` (Home, Beauty,
+platform-core, includes a `pg_restore` of platform_db) passed; migrations validate, three images and both privilege
+scripts passed. Nothing on DEV or PROD, no CI run. Both gaps noted then (one Beauty switch, no replay of deletions after a
+platform restore) are closed on `s5-final` above. Merge after #1094 (#1094 must renumber Home V106-V119 if #1102 goes first).
+
+## Database platform: stage 5, Home wired to identity, companies and cities (2026-12-30, branch `s5-home`, local, not pushed, ZANGAR-DB-HOME)
+
+Home sends identity records, consents, settings, account deletion and company profiles, applies withdrawals and
+erasures, backfills and reconciles; `V130`; every part off by default (`services/home-services/README.md`, "Global data
+channel"). Local evidence only: Home tests and `scripts/global-channel-e2e.py` against a real platform-core, synthetic
+data; nothing on DEV or PROD. Before it can be used: realm client, platform and Home switches, the erasure domain list
+(`home,beauty`), retention decision. Remaining: #1094 is open, so its Pro and Business audience consents
+are not sent or restricted; when it merges, renumbering is not needed (V130 is above V120) but its consent tables need
+the same capture, restriction and hold, and `city_move_catalog()` must be checked. Not done: consuming identity
+profiles, addresses and devices; reporting deletions completed before the switch; several-shard end-to-end run with a
+real platform-core.
+
+## Database platform: stage 5, Beauty wired to platform-core (2026-12-30, branch `s5-beauty`, local, not pushed)
+
+ZANGAR-DB-BEAUTY. Beauty `V40`, off by default (`ZANGAR_GLOBAL_ENABLED`): outbox, relay, city and identity projections, deletion answers
+and purge, backfill and reconciliation (`services/beauty/README.md`, "Global data channel"). Nothing on DEV or PROD, no
+realm client. Merge order: `V40` after #1094 (Beauty `V25`), or #1094 renumbers above it. Before switching on: realm
+client, platform-core modules, retention approval.
+
+## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)
+
+Cities, companies, identity and trust are merged on the stage 5 foundation (#1097). Added: a deletion asked by one
+domain stays pending until every required domain agrees; one minimised identity stream per domain; company profiles
+forget an erased account; `scripts/global-channel-e2e.py` (local, disposable: Home to platform-core, outage, module off,
+Home switch off; passed once). Off by default, nothing deployed. Merge after #1094: its Home V106-V119 are below this
+branch's V120 (CityMoveTest and the channel tests passed with those files added). Not done: wiring Beauty or Home to
+identity, cities or companies; Home's account deletion still disables the shared sign-in without asking the platform.
+
+## Database platform: stage 5, central Security & Trust (2026-12-30, #1102, ZANGAR-DB)
+
+platform-core module `trust` (`core` V40): append-only central audit, pseudonymisation on erasure, optional retention,
+Control read API. Home queues security events and account erasures for it (`V120`, `ZANGAR_GLOBAL_ENABLED`, off by
+default). Nothing deployed; no realm client, no reader list, no retention period. Before merge: #1094 uses Home
+V106-V119 and #1095 edits `AccountDeletionService`; merge `V120` after #1094, or one of the two is renumbered. Not done:
+Beauty wiring, incidents and fraud in platform-core, removal from the domain journals on erasure.
+
+## Database platform: stage 5 foundation, ADR-025 (2026-12-30, merged #1097, ZANGAR-DB)
+
+Independent retest of fixed defects (ZANGAR-QA): 14 moved to VERIFIED. New guards for QA-0018, QA-0019 and QA-0020
+(Java, Pro and Control tests), each shown to fail with its fix reverted. Open: QA-0004..0006, 0012, 0015 (NEW),
+QA-0021..0027 (TRIAGED, owning streams). Merged as `c930f582` (#1144). Final report: `docs/quality/FINAL_REPORT.md`; the task is not fully
+done, its last section lists the rest (Beauty UI E2E first). `main` is not protected on GitHub (owner action).
+
+## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
+
+Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,
+projections, snapshot recovery) and `services/platform-core` (schema `core` of platform_db) with a reference aggregate.
+Off by default; nothing deployed, no domain service wired, no realm client created. Local runs: global-data 23,
+platform-core 12, db-routing 58, python 456 (6 skipped) and scripts 90, no failures. Next: cities, companies, identity
+and consents, central audit, domain integration, migration rehearsal (module boundaries and migration versions in
+ADR-025). Retention and erasure must be verified before personal data is copied.
+
+## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, merged #1092, ZANGAR-DB)
+
+Operator command `globalCopy` (platform/db-routing) copies the platform-bound tables of Home and Beauty into the new
+`global_entity_copy` table of platform_db (registry migration `V6`) and reconciles counts and checksums; personal data
+only with `--include-personal`. Nothing runs it, no service reads or writes the copy, no cutover, nothing on DEV or
+PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `docs/database/GLOBAL_COPY.md`.
+Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
+migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
+
+## CI/CD platform (2026-12-31, ZANGAR-CICD)
+
+Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Dependabot now watches every Java service and library under
+`services/` and `platform/`. #1048 waits for the owner's `@dependabot rebase`. `main` is not protected until the owner
+imports `.github/rulesets/main.json`.
+
+## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
+
+Routing, shard, pool, registry, schema-version and replica-queue meters in db-routing and both services; city-move
+meters in feature-flags; 14 alert rules in `infrastructure/observability` and a feature-flags scrape job. New shared shard
+migration `V5` (`zr_schema_state()`). Nothing is scraped or deployed anywhere; what stays unmeasured:
+`docs/database/MONITORING.md`. Local runs, no failures: db-routing 51, Home 717 (1 skipped), Beauty 202, feature-flags 35, python 455
+(6 skipped), promtool rule tests, migrations validate for Home and Beauty, quality scripts. Next action: push, CI, merge.
+
+## Database platform: moved-shard read cost and security events across shards (2026-12-30)
+
+- V105: `city_id` in the demand-count index. Popular catalogue with policies on, 1 client p50 117 -> 15 ms (routing off 12 ms); numbers in `docs/database/LOAD_TESTING.md`. Text search stays 15-45% slower after a move (JIT). The load harness now builds the Java-migration indexes (V88), which it had skipped.
+- Control security summary and event list query every shard and add up, instead of the `union` report, so the 200000-row cap no longer applies; with several shards the list pages the first 10000 events.
+- The index build in V105 blocks writes to `booking_request` while it runs. Not deployed to DEV.
+
+## Marketing wave 4: content library, agent draft review, metrics, Business screens (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Waves 2a and 3 are merged (PR #1054, PR #1064). This part adds migration V104, a content library with review and
+scheduling (a calendar date only, nothing is published), stored AI agent tasks with human review, marketing counters
+and read-only company promo codes and figures in Business (no creation form: a code has no customer effect yet).
+Counters are not scraped and alerts are only suggested. Nothing deployed or DEV verified. Open owner decision: who
+funds a promo discount. Next action: Control content and review screens, CI, merge.
+
+## Design V3 stream (2026-12-30)
+
+Figma V3 is finished for owner review: per-app UX audit (`docs/design-system/v3/ux-*.md`) and a cross-app pass
+(`consistency.md`); the presentation PDF and prototype links were sent to the owner (PDF not stored in Git). Checked by
+Figma scripts and screenshot samples only: no presentation-mode click-through, device, user test or native KK review.
+`screens-*.md` frame lists are partly stale. Owner to decide: V3 itself, the logo, Pro tab names (mock-ups keep
+"Сегодня"/"Расписание", app says "Главная"/"Календарь"), "bps" versus percent in Control, double Control wordmark. Already
+decided: Control keeps commissions and payouts (0%, Direct Payment Mode), Client keeps the "Сервисы" tab. Product gaps:
+no write-to-support for connected companies in Business; a new support request without photos pushes no operator
+notification. No Flutter rollout before the owner approves.
+
+## Database platform: stages 6-7 merged by #1061 (2026-12-30)
+
+The owner allowed merging after #1050. Routing stays off; nothing was applied on DEV or PROD (Home V90, V91,
+V100-V103 and Beauty V23, V24 run on the next DB migrate, with restore branches). Next: fix the catalog slowdown that a
+city move causes, and the security report row cap, before any real move; then stage 8 metrics and stage 9 load tests.
+
+## Database platform: `stage7` merged with Security & Trust #1050 (2026-12-30)
+
+- V96 (`security_trust`) runs before V100-V103. Its seven tables are `global` in `city_move_catalog()` (V100, V101); `security_event` is gathered by Control reports (V103). New endpoints have shard rules; fraud rules add counts over all shards.
+- With several shards: security events stay on the shard that served the action; the `union` report has a 200000-row cap that the append-only `security_event` will reach.
+- Verification numbers and the gitleaks result are in the #1061 report; re-run CI on the pushed head.
+
+## Database platform: `stage7` on current `origin/main` (2026-12-30)
+
+`origin/main` `02d12e0c` (with #1035, #1034, #1039, #1033, #1037, #1036, #1055-#1058) is merged into `stage7`. Home migrations are now
+`V100`-`V103`, Beauty `V24`; marketing tables and endpoints are classified for city move and routing. Fixed on the way:
+a cross-shard booking self-deadlock, a Beauty migration job that never exited, row-level security that made popular
+search about twelve times slower (now switched on only by a city move), and needless trigger work. Routing-off
+overhead against main: `docs/database/LOAD_TESTING.md`. Open before any real city move: after a move the policies are
+on and the catalog is much slower (not solved), plus the limits in `docs/database/SHARD_ROUTING.md`.
+
+## Database platform: `stage7` on the Beauty #1032 base (2026-12-29, local, not pushed)
+
+`claude/zealous-davinci-dkx1ic` (with main and #1032) is merged into `stage7`. The Beauty city move migration is now
+`V24` and covers `specialist_schedule` and `specialist_break`; contact columns and walk-in `source` move with the visit.
+New endpoints are routed; client list paging, realtime, Control analytics, the booking limit, contact erasure and the
+expiry job work across shards. No new Home endpoints came with the direction switch. Local runs: Beauty 182, Home 595
+(1 skipped), db-routing 49, python 211, quality scripts — no failures.
+
+## Database platform: Home Services request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+One Home instance serves all shards with `ZANGAR_ROUTING_PRIMARY_SHARD` (off by default): a rule per endpoint
+(`routing/endpoints.txt`, unclassified fails closed), merged lists, Control reports over the gathered rows of all
+shards (V103), payment callbacks routed by provider reference, stale moved rows hidden by RLS (V102), jobs and realtime
+per shard, account deletion across shards. `ShardedApiTest` and `ShardedJobsTest` pass on two PostgreSQL 17;
+home-services 563 tests, 0 failed, 1 skipped. Open: retained source copies keep a deleted user's city rows; reports
+copy whole tables per request (row limit, not load tested); limits are listed in `docs/database/SHARD_ROUTING.md`.
+Next: owner decision before any real city move.
+
+## Database platform: Home Services data ownership across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+Home V101: the primary shard owns company-level and person-level tables, other shards hold read copies sent by
+`ReadCopySync` and refuse writes to them (503). A city whose companies share specialists with another city cannot move.
+`ReadCopyTest` (two instances, two PostgreSQL 17,
+HTTP) passes. Behaviour, enable order and limits: `docs/database/SHARD_ROUTING.md`.
+
+Request routing and account deletion across shards were added later (section above).
+
+## Database platform: request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+Beauty: one instance serves every shard of the domain when `ZANGAR_ROUTING_PRIMARY_SHARD` is set (off by default).
+Each endpoint declares its shard with `@Routed`, lists fan out and merge, workers run per shard, an unresolvable or
+unavailable shard fails closed. `ShardRoutingApiTest` moves a city, uses it over HTTP as every role and reverses it on
+two local PostgreSQL 17 servers. `CityMigrationTest` covers a crash in the middle of the switch. Local runs: db-routing
+49 tests, Home 559 (1 skipped), Beauty 156, feature flags 29, no failures; complexity (base cdfbabc3), hardcode,
+layering and architecture scripts exit 0. Nothing applied or deployed. Behaviour and limits:
+`docs/database/SHARD_ROUTING.md`.
+
+Not done: Home Services serves one pinned shard only and refuses two without a pin. Its partners work in several
+cities, and partners, members, schedules and commissions are written through the API, so an owner decision is needed
+first: which database owns them and how shards get copies (or a separate service). Also open: deleting retained source
+copies (needs separate approval; a retained live copy can cause a false `consumer_time_conflict`), snapshot delivery,
+and the `session_replication_role` privilege on the managed database.
+
+## Database platform, stage 7: city move to a second shard and back (2026-12-29, branch `stage7`, local, not pushed)
+
+Home V100 and Beauty V24 (catalog of tables, database write fence on city tables), platform V4 (sequence slot),
+`CityMigrator` with resume/reverse, operator command `cityMove`, optional `ZANGAR_ROUTING_SHARD`. Source data is never
+deleted. Local Testcontainers only; nothing applied or deployed. Runbook and open limits:
+`docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: the items of the section above, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained
+copies.
+
+## Beauty stream (2026-12-30)
+
+Client package merged (#1036, main `02d12e0c`). QA-0001 fix in review: an unanswered direction switch is `503
+direction_unavailable`, not `feature_disabled`, and Beauty wakes the flag service in the background; retest on DEV after
+deploy (`RETEST_REQUIRED`). Before the next PROD build set the repository variable `PROD_BEAUTY_URL`. Flags cannot be
+changed on DEV until `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is set on Home Services DEV.
+
+## DEV rollout after #1032 (2026-12-29)
+
+`main` 1cf3d8f5. Images: feature-flags `sha256:cef5faf6e937ec3669437b15b84a92020fe7f6554a0b52e3692a6dff449f3902`, Beauty
+`sha256:bff9bfc17d12bcc32968d5bdc166058941a01c8a3ef9b549345580f51fb87c61`, Home Services
+`sha256:96ae50e8bb4f625951728e2c7a93ba00f9c603c8fb78c906022d7e5e06c3fec1`.
+Done: Feature Flags DB migrate (run 52577852010) and deploy (run 52578113638); both direction keys read `true` anonymously.
+Neon restore branches: `pre-v20-v22-restore-point-2026-12-29` (Beauty), `pre-v88-v89-restore-point-2026-12-29` (Home
+Services). Done after them: Beauty DB migrate (run 52580378537: V15, V20, V21, V22) and deploy; Home Services DB migrate
+(run 52580381879: V85, V86, V88, V89) and deploy (run 52580834890). The Beauty deploy (run 52580830327) went live but its
+smoke got 403 on `/api/v1/public/categories`; a few minutes later the whole smoke passed. Likely cause, not confirmed: no
+cached flag right after start, so the fail-closed gate closed Beauty until feature-flags answered. Fix before PROD.
+Blocker: `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is not set on Home Services DEV, so nobody can change feature flags.
+Client app: PR #1036.
+
+## CI/CD reliability platform (2026-12-30, merged as #1039, main `acf22087`)
+
+Verified: Gate V2 statuses on `main` and on open PRs; Control emulator smoke; Beauty DEV migration V23 and deploy
+(runs 52677149121, 52677327464). Open: one iOS job on `main` waits for a macOS runner; `main` is not protected (owner
+imports `.github/rulesets/main.json`); Control smoke runs an Impeller-off build. Details and next steps:
+`docs/ci-cd/IMPLEMENTATION_STATUS.md`.
+
+## Quality platform, first layer (2026-12-29, branch `claude/practical-wozniak-46l1bt`)
+
+Added: API breaking-change gate, nightly quality report with flaky tracking, defect register and release gate,
+Beauty cross-role lifecycle test, concurrency tests for Beauty and Home Services. Fixed booking-limit, cancel and
+direct-payment races found by those tests, and the Home Services contract errors. Overview and remaining work:
+`docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
+Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249): backend, apps and packages passed,
+`python:scripts` failed on a stale reference count (fixed in #1056), gate `READY_FOR_DEV`. #1056 adds
+`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests in that run. Merged (#1056, b33e9c6).
+Added tests for 10 of the 12 (applications, platform settings card, Pro linking); the other 2 are dead code (QA-0015).
+They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded by `tests/test_flutter_set_state.py`.
+Merged (#1057, a3b4881). DEV smoke on 4693fb3: Home Services cross-role API flow passed (run 52697822277), Beauty
+read-only smoke passed (run 52697819925). App skips are opt-in screenshot captures; run locally with them enabled,
+one Pro chat capture had rotted (fixed). The nightly now runs them. Next: UI-level cross-app E2E, performance baseline,
+Quality Center view. Nightly 52711708745 on e06f006 passed with captures on (3976 passed, 0 failed, 22 skipped;
+gate READY_FOR_DEV; DEV evidence not collected there); SCREEN_COVERAGE.md is from that run: 2 screens never
+executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
+
+Cross-app UI E2E (docs/quality/README.md): the order-number chain Client -> Business -> Pro -> Client passed end to
+end on DEV on 2026-12-30 with order Z-100111: checkout (run 52763672137; the order was placed, then the emulator died,
+so the run is red), Business confirm and assign (52767793704), Pro accept to complete (52768523997), Client completed
+list (52769746206). On the way the script was fixed for the "New order" screen (#1077) and the numbered order card
+(#1079). It is dispatched by hand, step by step; it is not part of the nightly.
+
+Performance and reliability (docs/quality/PERFORMANCE.md): API lab repeated on 1ae12bd, order chain 100/100 (was 28/100);
+nightly budget added. Fixed QA-0016..0020; open QA-0021..0024 need the owning streams.
+Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
+
+## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Client app only: referral screen, three client events and the
+`referral/code` attribution touch. Widget tests and captures only; not DEV verified. No promo code entry until the
+owner decides who funds a discount (payment ignores it). API gaps: no list of the customer's reward codes, no tracked-link format.
+
+## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Wave 1 is merged (PR #1034, squash 6b94890c). This part adds 13 draft-only marketing agents with an AI Tower port and a
+DEV mock adapter, and mock ad and message providers with dry runs. No migration, no real model, sending or ad account,
+no money spent, nothing deployed. Limits: agent task results live in memory; no approve step for agent drafts; WhatsApp
+has no consent channel; these need a migration numbered after V96 (PR #1050). Next action: get CI green and merge, then
+content management, deep links and app-side events, Client and Pro screens (Client after PR #1036).
+
+## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
+
+In the branch, extending the ADR-014 marketing module (no new service or database): marketing operator roles (V92),
+budgets with owner spend confirmation and Emergency Stop (V93, real budget 0 KZT by default), automation engine (V94),
+partner acquisition CRM and market intelligence (V95), growth analytics and company marketing API, Control screens,
+Almaty launch plans (`docs/marketing/launch/`). Status per area: `docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`.
+Nothing deployed or verified on DEV, no real sending, no advertising provider calls, no money spent.
+#1031 (Home Services V90/V91) and #1032 are merged and already in this branch.
+Next action: get CI green on PR #1034 and merge. Then wave 2: AI agent registry and AI Tower contract, mock ad and channel
+providers, content management, deep links and app-side events, Client, Pro and Business screens, Control analytics screens.
+Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
+(see `docs/marketing/launch/LEGAL_REVIEW.md`).
+
+## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
+
+Merged: batch 1 (#1108), batch 2 (#1134), batch 3 (#1155), the price revision fix (#1166) and batch 4 with V3.1
+Profile, Settings and My orders (#1174, `e91a97b`). Next PR: V3.1 Notifications and the shared V3.1 theme and
+components on the account screens (582 passed, 46 skipped; not run on a device or DEV).
+Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`, port matrix `V31_PORT.md`. Account
+deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge that PR, then the
+next V3.1 frames, My orders on the V3.1 theme and the shared tab bar.
+
+## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
+
+Audit and status: `docs/security/`. Fixed the findings listed in `SECURITY_AUDIT.md` (apps session handling, Home
+Services authorization and limits, actuator, Control Web logout, CI signer pinning, Guava). Not deployed. Session revoke
+is tested against a stub only. The deploy and database workflows now refuse images signed from other branches.
+Next action: merge, then the platform modules (security events, incidents, fraud rules, Control screens) and company
+member removal, numbering Home Services migrations after PR #1034.
+
+## Database platform, stage 8: Control "Database Infrastructure" (2026-12-29, local, not pushed)
+
+Read-only Control section (shards, city routes, migration history, registry changes; RU/KK/EN, light and dark, fails
+closed) over the registry API, plus `GET /control/shard-registry/migrations` and an off-by-default BFF pass-through.
+Grants scripts now include `shard_migration`. No design reference; captures use test fixtures. Local evidence: feature
+flags 29 tests, BFF 20, Control `flutter analyze` and tests green. Not deployed, nothing configured. To switch on later:
+deploy feature-flags, list readers in `ZANGAR_REGISTRY_READERS`, set `ZANGAR_FLAGS_URL` on the Control web
+service. Open: metrics and alerts of stage 8 are not part of this change.
+
+## Database platform, stage 6: router wired, one shard per domain, OFF by default (2026-12-29, local, not pushed)
+
+Home Services and Beauty compile `platform/db-routing`; `ZANGAR_ROUTING_ENABLED` is false by default and nothing is
+enabled, applied or deployed. No new domain migrations. Docker build context of both services is now the repository
+root. Details and enablement order: `docs/database/SHARD_ROUTING.md`. Next (stage 7): a second shard on a DEV copy
+needs fence triggers on city tables (`zr_guard_table`, needs `city_id` NOT NULL), routing of city-less queries and jobs,
+and a way to register cities and deliver snapshots (open owner decisions).
+
+## Database platform, stage 5 (part 1): shard registry and its owner (2026-12-29)
+
+The registry schema of `platform/db-routing` is now part of `platform_db`, migrated and served by `services/feature-flags`
+(ADR-024 amendment). Local evidence on PostgreSQL: Feature Flags 28 tests, routing library 44 tests, DR drill passed.
+The Docker image was not built (only its build layout was checked with Gradle); CI must build it. Nothing applied or
+deployed, no registry data, no service wired to the router. Order for DEV later: new image digest, then Feature Flags DB
+workflow, then deploy. Open owner decisions: who may read the registry (`ZANGAR_REGISTRY_READERS`, empty); how domain
+services receive snapshots (HTTP endpoint and service authentication); signing keys (per domain, later asymmetric); how
+countries, cities and shards get registered; whether to rename the service. Global entities are not moved (rest of stage 5).
+
+## Integration package, PR #1032 (2026-12-29)
+
+Merged into `claude/intelligent-goodall-pdmoqr`: Beauty backend (V20-V22), direction switches, Beauty and Home Services
+Design V2 in Business, Pro and Control. Fixed after CI: the Beauty migration job did not exit (schedulers).
+Local checks: Business 318, Pro 419, Control 452 Flutter tests, repository 206, quality gates, all passing.
+Still open: Client app (branch `claude/beauty-client`, next PR); DEV rollout (Feature Flags image, DB, deploy; Beauty DB
+migrate and deploy; Home Services deploy); Control web needs `ZANGAR_BEAUTY_URL` and `ZANGAR_FLAGS_URL`, the APK needs
+`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream uses Beauty V23 and above; V16-V19 stay unused (V20-V22 are on main).
+
+## Direction switches (2026-12-29, local branch `claude/direction-flags`, on top of `claude/beauty-backend`)
+
+Feature-flags V2 seeds `beauty.enabled` and `home_services.enabled` (on); both are evaluated anonymously; Home Services
+enforces its switch for new business only (ADR-023 amendment, `docs/beauty/RUNBOOKS.md`). Committed locally, not pushed,
+not deployed. Flag writes now need a subject in `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS`; Feature Flags Deploy copies it
+from Home Services DEV. Tests locally: feature-flags 25, beauty 169, home-services 569 (1 skipped), repository 206, all
+passing. The Home Services test context cache is capped (`spring.properties`): the suite filled the 512 MB test heap. Next action: review and merge, then Feature Flags Image, DB (`migrate`), Deploy,
+then Beauty and Home Services Deploy (their workflows set `FEATURE_FLAGS_URL`), then verify an off/on toggle on DEV.
+
+## Beauty full integration (2026-12-29, branch `claude/intelligent-goodall-pdmoqr`)
+
+Owner decision: first PROD release = Home Services + Beauty together, both P0 (`MASTER_STRATEGY.md`). No paid resources
+without budget approval. DB platform work (ADR-024, routing, partitioning) belongs to the database stream: Beauty does
+not change its migrations, ADR or routing.
+In progress: shared `packages/zangar_beauty_api`, new Client references (`design/beauty/client/owner-2026-12-29/`,
+`design/home-services/client/owner-2026-12-29/`), parallel streams Backend, Client, Business, Pro, Control in worktrees.
+
+## Control operator permissions (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
+
+Home Services Control operations now check the operator permission of ADR-016 (new `PARTNERS_MANAGE`, super_admin only),
+pinned by `ControlPermissionMatrixTest`. DEV scripts that call Control use the granted fixture operator; on a fresh DEV run
+device fixtures (creates the account), then the operator grant. Not deployed; the DEV scripts have not been run against DEV.
+Before deploying to any environment, make sure each real operator has a `control_operator` row or is a bootstrap super admin.
+Open: owner decision on which roles besides super_admin get partner onboarding; feature-flags Control endpoints have no
+operator permission model; Control app does not yet hide actions the operator lacks.
+
+Owner decisions (2026-12-29): no backups outside Neon for now; data localisation is deferred while the system is DEV only.
+
+## Database platform: city decision for old orders (2026-12-29, local, not pushed)
+
+Owner decided: moved services/companies do not move order history; unprovable old Home orders and their rows are
+Almaty once (V91); new orders take the service city. Upgrade tests from seeded V86 data. Beauty needs no migration.
+Not deployed; DEV counts unknown (V91 prints them as a NOTICE). Closed locally: Business no longer assumes `almaty`
+for a company without a city (the owner picks one), and `POST /partner/services` rejects an unknown or inactive city
+(422 `invalid_city`). Open: Beauty has no city directory, so salon registration accepts any well-formed slug.
+
+## Database platform, stage 4: cross-boundary keys (2026-12-29, local, not pushed)
+
+Home Services V90 and Beauty V23 drop the 9 foreign keys that cross a future database or shard boundary; application
+checks, `cross_boundary_orphans()`, restore scripts and upgrade tests from seeded V89/V15 are in place. Builds on the
+stage 3 branch. Not deployed. Details: `docs/database/CROSS_SHARD_TRANSACTIONS.md`. Open owner decisions: keep the
+device purge trigger until stage 5; local `city` replica; rule for the 6 specialist/order co-location keys.
+
+## Database platform, stage 3: city_id (2026-12-29, local branch `city-id`)
+
+Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,
+`city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Home V87 and Beauty V14 are unused: do not
+add them later (strict ordering). Beauty V20-V22 belong to the Beauty integration; V23+ to the database stream. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
+Next action: merge, run the report on DEV after the migration, check the V91 notice, before any NOT NULL. Owner decision (2026-12-29): undeterminable old
+orders get Almaty (V91); new orders take the service city, never a default.
+
+## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
+
+Owner request: multi-domain, geo-sharded database platform (ADR-024, `docs/database/`). State: `docs/database/CURRENT_STATUS.md`.
+In the branch: ADR-024, table ownership of 144 tables with its test, performance audit, partitioning
+(Home Services V86, Beauty V13), `platform/db-routing`. Also: backup/restore drill (`infrastructure/database-dr`, synthetic data only; no scheduled off-provider backups exist). Nothing deployed, no infrastructure changed.
+DEV: the missing Beauty sequence grant was fixed by #1023 and applied (see P0.1 below). V86/V13 need a new image before the next DB run: the new grants files require the new functions.
+Next action: finish stage 1 on this branch, then stage 2 (audit findings of high severity, security first).
+
+## Feature flags platform service (2026-12-28, branch `feat/feature-flags-platform`)
+
+`services/feature-flags` graduated from CI fixture to production platform service (ADR-023,
+owner agreement in chat; fulfils ADR-008 point 8): Spring own-pipeline service, own database
+`zangar_feature_flags`, fail-closed evaluation, Control list/toggle with append-only audit,
+signed-image pipeline (`feature-flags.yml`, `feature-flags-image.yml`).
+Beauty is the first declared consumer (`beauty.dependencies: [feature-flags]`): `/api/v1/partner/**`
+is gated on `beauty.partner_cabinet` (seeded true) via `FEATURE_FLAGS_URL`; unset URL or platform
+down fails closed with `403 feature_disabled`, control/public unaffected.
+Local evidence: feature-flags `./gradlew test` 21 tests green; Beauty full suite 128 tests green
+(gate stubbed on in tests). Not deployed: nothing migrated, provisioned or rolled out.
+Next action: after this PR merges, scoped Terraform plan for the `zangar_feature_flags` Neon
+database/roles and a free Render service (owner-approved apply), deploy the platform by digest,
+then set `FEATURE_FLAGS_URL` on Beauty and redeploy Beauty — in that order, or the cabinet stays
+disabled. Then verify signed-in: toggle `beauty.partner_cabinet` off/on from Control on DEV.
+
+## Beauty multi-service (2026-12-28)
+
+PR #1016 merged (e032122). DEV Terraform plan run 52282015885: 3 to add, 0 change, 0 destroy; Beauty database applied (run 52284504609, owner permission); Render service not yet planned.
+PR #1017 merged (31b943b9): Beauty DEV run path, backend stages 1-3, the `pro` role grant, and `design/beauty/` references.
+Beauty is running on DEV (`zangar-dev-beauty`, see PROGRESS); still needed there: `KC_*` and
+`ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` on the service (until then `pro` stays pending and Control calls except
+`/me` are 403).
+PR #1018 merged (dde04d9, squash of a7756bf7): `packages/zangar_workspaces` and the Business Beauty salon cabinet on
+real Beauty API data. All 27 checks green on the merged head, including required foundation-gate, registry, impact,
+gitleaks and ci-gate (Architecture run 52287254633 attempt 2; iOS run 52287254670 succeeded on attempt 4 after the
+business job was cancelled three times without acquiring a macOS runner). Not device-verified and not signed-in
+DEV-verified yet.
+State and next steps: `docs/production/beauty/PROGRESS.md` and `IMPLEMENTATION_PLAN.md`. Next action: take the
+Business APK built from main dde04d9 and run the signed-in DEV capture of the Beauty cabinet, workspace switcher
+included; then the missing Business calendar views, admin booking, blocks/breaks and specialist schedule.
+
+## Beauty integration analysis (2026-12-29, branch `claude/intelligent-tesla-eo9orz`)
+
+Analysis only, no code, schema or deployment change: `docs/beauty/` (start at its README). Beauty already exists
+(service, database, DEV, Business cabinet). Found: runtime role cannot write appointment events (fix is in PR #1021);
+deploying a main Beauty image before feature-flags closes the salon cabinet; partner/pro lists cap at the oldest 200;
+account deletion and client blocks ignore Beauty. Checks: Beauty 133 tests, 0 failures on a copy; Flutter not run.
+P0.1 done (2026-12-29): #1023 (`fdde937`) grants USAGE on `appointment_event_id_seq`; Beauty 134 tests, 0 failures.
+DEV grants applied and checked by Beauty DB run 52485955820 (mode=migrate, deployed digest `75dc4b5f…`, no new
+migration, no deploy). A booking on DEV itself is not verified: there is no salon yet (stage P0.3).
+P0.2 in progress (2026-12-29): feature flags use `platform_db` (ADR-024). Owner approved; Terraform Apply run
+52495461348 created Neon `zangar-platform-dev`/`platform_db`/`platform_migrator` and Render `zangar-dev-feature-flags`
+(4 added). Added workflows Feature Flags DB and Feature Flags Deploy; Beauty Deploy now sets `FEATURE_FLAGS_URL`.
+DEV verified: Feature Flags DB run 52496545369 (V1, grants, password), Deploy run 52496949854 (digest
+`d6f5e7ef…`, https://zangar-dev-feature-flags.onrender.com, readiness UP, anonymous evaluation 401).
+Remaining for P0.2 (needs owner decision): Beauty DB (migrate) and Beauty Deploy with a `main` image, which also
+applies the partitioning migration V13 (#1021) to the DEV Beauty database; Deploy then sets `FEATURE_FLAGS_URL`.
+Not verified: cabinet open and flag toggle from Control. Registry migrations already use `flyway_history_platform`.
+
+## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
+
+Done on the branch, **not deployed, not screen-verified against the V2 reference**:
+- References in `design/home-services/client/v2/`; plan and gaps in `docs/production/client/v2/`.
+- Client: V2 palette, tabs Home/Services/Orders/Profile, Services hub, server-driven verticals (Home Services only), Home blocks.
+- Home Services: V85 verticals + public/control API, favourites `lang` fix, order card payment state and unread count, public published reviews.
+- Beauty: capacity/double-booking fix, multi-service visit, public salons and reviews, favourites, direct payment (V8).
+- Terraform: `zangar_beauty` database in its own Free Neon project (database per domain); plan scope guard widened to it.
+- Multi-service plan: `docs/production/beauty/`.
+
+Local evidence: client analyze clean, 495 passed / 32 skipped (catalog, orders, checkout goldens regenerated for the new palette);
+zangar_design 71 passed; Home Services 505 and Beauty 86 tests, 0 failures (reported by the agents that wrote them); layering,
+hardcode, architecture and complexity gates exit 0.
+
+Next: after merge run `terraform-plan` (environment `dev`, `home_services_free=true`), check it only creates the three Beauty
+resources (project, role, database), then `terraform-apply`. Before deploying Home Services: migrate V85 and re-run `runtime-grants.sql`. Beauty has no
+Render service or deploy workflow yet. Client: Beauty screens, unified orders, checkout/tracking/review per the follow-up
+references, captures against V2.
+
+## Order chat client ↔ specialist, 2026-12-27
+- Branch `claude/magical-ritchie-yxrgb6`: V84, Home Services `orderchat`, `packages/zangar_chat` (Client, Pro), Control read-only view (`CHAT_REVIEW`, case and audit). See [plan and contract](docs/engineering/chat/ORDER_CHAT.md), ADR-022.
+- Local evidence and open checks: readiness table in the plan. Screenshots (test fixtures): `docs/client/chat/`.
+- Merged as `16b93d4e` (#1014). DEV: image `sha256:cb4c715fbc652d02c94bc559819295e16d20d88d76cd543558a41876815bfe68`, migrate run 52166447578 (V84), deploy 52166637235, smoke 52167211585, all green (the smoke does not exercise the chat).
+- DEV APKs from `16b93d4e` given to the owner: Client 52165770091, Business 52165769983, Pro 52165770047, Control 52165769993 (its emulator smoke failed when the emulator dropped; re-run once).
+- Not Production Ready. Next: owner's two-device check; Control Web on `deploy/control-dev` does not have the chat view yet (needs the owner's go-ahead).
+- Found, not changed: the Pro job screen cuts off «Открыть навигатор» and «Позвонить» at 400 dp.
+
 ## Realtime (WebSocket/STOMP) for Home Services, 2026-12-27
 - PR #999, branch `claude/magical-ritchie-yxrgb6`: backend (V83, `/ws`, replay, specialist location), `packages/zangar_realtime`, wiring of all four apps, Control BFF relay. See [plan](docs/engineering/realtime/PLAN.md), [runbook](docs/engineering/realtime/README.md), ADR-021.
 - Local evidence: Home Services 493 tests, package 12, Client 491, Business 288, Pro 384, Control 430, BFF 18; quality gates and `tests/` green. CI result: see the PR.
 - Merged as `b72dca9` (#999); smoke and logging follow-ups #1002, #1003, #1004, #1006.
 - DEV: V83 migrated, Home Services deployed, realtime smoke 52132810495 passed; all four Android apps signed in and opened a socket. Runs, digests and limits: stage 5 in the plan.
 - Not Production Ready. Not verified: live refresh seen between two apps on screen, Control Web, location UI screenshots, physical devices and GPS.
-- Next: redeploy the Control BFF (Render `zangar-control-dev` deploys by hand from `deploy/control-dev`, last moved 2026-12-17; needs the owner's or the Control lane's go-ahead), then check Control Web; drive one order through the Pro app (`verify_pro_lifecycle`) with the Client open and capture the location card.
+- Control Web redeployed with the owner's go-ahead: main merged into `deploy/control-dev` (`053558a6`, same tree as main `669f2bbe`), Render deploy `dep-dcokagrtqb8s7383qiig` live. Checked: page 200, sign-in redirects to Identity, `/ws` and `/control/session` 401 without a session. Signed-in web not checked.
+- DEV APKs from main `8613c4b` given to the owner for a phone check: Client 52139936443, Business 52139936360, Pro 52139936514, Control 52139936352.
+- Next: owner's phone results; drive one order through the Pro app (`verify_pro_lifecycle`) with the Client open and capture the location card.
 
 ## Mobile device integration
 
-Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 45 DEV capture guard tests passed locally. #1000 merged as af8da15. Android 14 Control passed 52121827178. The other apps passed the permission check but timed out on the warm inbox route. #1001 merged as 8613c4b. Repeat verify_device on these APKs and run client_tour=recovery on the synthetic Client account after the capture workflow lands.
+Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 45 DEV capture guard tests passed locally. #1000 merged as af8da15. Android 14 Control passed 52121827178. The other apps passed the permission check but timed out on the warm inbox route. #1001 merged as 8613c4b. Client warm and cold and Control settings passed. Business and Pro warm passed before emulator loss. #1010 (669f2bb) stopped before selecting a photo on an existing avatar. Repeat recovery with the comparison guard and cold intents for Business and Pro.
 
 See [device capabilities](docs/roadmap/device-capabilities.md). After #995 merged (cd47233), verify recovery on physical Android and test role routing through the existing #990 lock. Verified hosts remain unset until signing and association files are available. Calendar, shortcuts, guest category cache and foreground order stages still require device checks. No release approval.
 
@@ -486,7 +1144,6 @@ Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized 
 
 Extracted the estimate tab and shared display functions. Orders screen shrank from 1958 to 1559 lines. Removed both Control cycle edges. Analyzer clean, 102 tests passed, 66 skipped. Order detail still needs decomposition.
 
-
 ### Handoff 2026-12-22 (Batch E)
 Batch D merged as #767 (371bf53). Batch E (27–42, 45, 46) VISUAL_VERIFIED on branch, PR pending/merged per git log. Remaining Client work: screen 26 transcript rebuild, screen 43 post-logout screen, navigation open items (unsaved-changes guards on forms, iOS swipe-back, scroll/filter preservation, duplicate-push guards), screen 5 + 44 BLOCKED, DEV capture via dev-app-login-capture.yml after merges, final docs/report.
 
@@ -497,7 +1154,6 @@ Update: catalog/search favourite hearts now expose checked state (`Semantics(che
 
 DEV captures status (2026-12-22 09:20 UTC): only `--verify-new-screens` passed. `--verify-favorites` failed 6 times on the notification prompt after relaunch; script now pre-grants POST_NOTIFICATIONS (untested). Five logins were used 08:38-09:16 UTC: wait at least until 10:20 UTC (Keycloak 5 SMS/phone/hour), then dispatch favorites once (APK run 51007859668), then details once; if either fails, read the diagnostic artifact and stop after one more attempt.
 
-
 ## Control production track — handoff 2026-12-22 (session after B2)
 - Merged to main: #741, #745–#747, #750 (B1), #776/#780 (006 dashboard insights API + cards), #784/#788 (007 events API + screen), #791 (B11 admins blocker, disputes tab short label, DEV capture `--verify-control`).
 - DEV: Home Services migrate + deploy of f0efb0f done (runs 51024812705, 51025324790). Control capture (APK run 51024578057, capture run 51026508471) shows Home with the Event center entry on the real device.
@@ -505,12 +1161,10 @@ DEV captures status (2026-12-22 09:20 UTC): only `--verify-new-screens` passed. 
 - Blocked, owner decision needed (docs/production/control/BLOCKERS.md): B11 (Administrators 102–108), B12 (Clients 010–014), B3 role model, B4 Keycloak web client. Independent sections continue: Specialists, Reviews, Finance, Disputes/support, Catalog, Geography, Analytics, Settings.
 DEV captures update (2026-12-22 10:30 UTC): `--verify-favorites` (run 51032529824) and `--verify-details` (run 51033869157) PASSED after the pre-grant fix; evidence in `design/verification/client/dev-2026-12-22/`. DEV-verified so far: search x3, favorites screen + toggle persistence, security hub, dispute thread, service details. Not yet DEV-verified: catalog (`--verify-catalog`), orders/review (`--verify_orders`, needs fixtures), checkout, city picker. Keycloak limit: 2 logins used since 10:22 UTC; spread the rest, one flag per run.
 
-
 Section F merged in #803 (f79e5dc). Sections G+H on the branch: 46 DESIGN_LOCAL_VERIFIED (drop zone, tonal actions); 47/48 NOT_APPLICABLE (OS pickers); 49-52 AUDITED with GAP majors (thumbnail strip, upload queue screen, error modal, thumbnail grid); 53-55 AUDITED, structure matches. Next action: PR for G+H on green CI, then section I (schedule 56-60).
 DEV catalog capture PASSED (run 51048983997, 2026-12-22 11:50 UTC); evidence in `design/verification/client/dev-2026-12-22/`. Open minor finding: keyboard reopens on Back from service details when the catalog search field was left focused (fix needs unfocus before pushing details; catalog_tab.dart is size-capped, extract first). Remaining DEV captures: orders/review (`--verify-orders`, fixtures), checkout, city. Logins used in the last hour: 11:10, 11:23, 11:35, 11:47 UTC; wait until after 12:10 UTC for another.
 
 Keyboard-on-return finding FIXED in code (picking a category unfocuses the catalog search field; `test/catalog_test.dart` pins it, fails without the change); needs a DEV re-check with the next catalog capture run.
-
 
 Sections G+H merged in #806 (e447423). Section I (schedule 56-60) audited in round 1, no code change: structure matches for 56-58 (nav order and brand header kept, no breaks in API, day-badge truncation at 369dp to fix); 59 and 60 are GAP major (dedicated screen / only the availability toggle is backed by the API). Next action: section J (reviews/disputes 61-65).
 
@@ -551,7 +1205,6 @@ DEV city capture run 51148612510 timed out waiting for the current city in the H
 
 2026-12-23 07:47 UTC: DEV city capture PASSED (run 51279421518): picker, selection and dark variant captured; evidence in dev-2026-12-22/. Remaining DEV checks: city persistence after restart, checkout tracking/restart, screen 26. Login used 07:51 UTC.
 
-
 ## Business handoff 2026-12-23
 - PR #821 merged to main as 80d04b8 (service lifecycle V66, D6 complete via Business, work stages/estimate edit V65, services UI). Ops: re-run `ops/runtime-grants.sql` after migrating (new tables offer_addon, offer_view_daily, order_stage, order_work_note; estimate_line DELETE).
 - DEV capture: login works; run 51285221922 captured the Orders list then the emulator died (see MATRIX). Next: one more dispatch of `dev-app-login-capture.yml` (role=business, apk_run_id 51279506356, verify_business) when the emulator is stable; compare against references.
@@ -585,7 +1238,6 @@ Open: DEV checkout capture loses the emulator about 60s after "SMS challenge sub
 
 DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 51553394666) and the delete-account and agreement screens (run 51556731002; the run then failed at the dispute-thread step). Registration and dispute details are still unseen on DEV; city persistence and checkout tracking/restart are unchecked. The emulator still dies in some runs (51555104571).
 
-
 ## Mobile P0 audit, 2026-12-26
 - 96a4930 and 659e49f — docs/roadmap/device-capabilities.md, picker privacy and native configuration tests. Python device/iOS/Android suites 56 passed, 1 skipped. No local Flutter SDK, device runs or deployments. Next verify limited photo access, cancellation and upload across roles, then Android picker recovery. Keep Passkey work separate (#984).
 - PR #985 follow-up: Control picker error handling and retry widget test. Four static checks passed again. Verify Flutter CI on latest head before merge.
@@ -602,3 +1254,193 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 
 ## Android picker recovery
 - Base 64b91fd includes #990. Added shared picker recovery and simulated process-loss tests. Validate actual Android lifecycle, lock and account changes separately. No release or deployment.
+
+## Observability integration
+Branch feat/observability rebased on 8613c4b. See docs/engineering/observability/IMPLEMENTATION_MATRIX.md and FINAL_AUDIT.md. a51247d integrates current realtime, local drills and correlation. Python 164 tests with 1 skip, 52 PromQL expressions validated. No deployment. Check PR CI first, rerun Docker verification and restore with more disk, then complete consent and privacy review before enabling telemetry.
+Follow-up #1011: synthetic PostgreSQL restore passed locally and on Actions 52140820798. Retest updated Grafana readiness, OTLP and opt-in settings before any deployment.
+2ea5f31: Actions 52141386670 passed Grafana provisioning, Tempo redaction, service startup and restore. Next verify BFF role enforcement, replay counters, updated consent handling, Loki and all 56 expressions on current head. Recheck PR #1011 before merge.
+
+## PR #1011 · reliability follow-up
+Integrated main dfa537b in ec3c1a3. 216ff5a shares only overlapping public listings, removes raw exception logging and maps database acquisition failures to 503. Two local catalog tests passed before adding the 503 mapping. Python tests passed with one skip. Three lab trials are in docs/engineering/observability/results. The last run failed under saturation and during cold recovery. Recheck CI, including iOS runner allocation, before review. Do not release. Investigate booking pool waits and cold readiness next. No production change.
+Review follow-up: the shared catalog JDBC statement now also has a 3 s timeout. Local Home tests passed (OfferCatalogServiceTest 3, DatabaseFailureTest 2). Recheck current PR checks, review and driver cancellation. Existing load evidence predates the JDBC timeout.
+
+PR #1011 update. Disposable PG17 verified JDBC cancellation on b686bfb (200 → 503 catalog_busy in 3.107 s → 200). d343e17 merges main f89f732, keeping Beauty workspace and 499 Home operations. Python 179 tests, one skip. Recheck latest PR SHA on macOS and ci-gate. No release or deployment.
+
+## Design system platform (2026-12-29, branch `claude/sharp-galileo-snb2u9`)
+
+Token snapshot and generator, `zangar_design` wired to it (Pro theme too), catalog goldens and accessibility tests,
+component and screen registries, `design-system.yml`, docs in `docs/design-system/`, Figma file
+`7kPoFF8gwuCOJSOe2rkZzU` (variables, components, sample screens). Local: `zangar_design`, Client and Pro tests and
+analyze green; Business and Control rely on CI. Not DEV- or device-verified.
+The design stream owns Figma variables, the component library and `zangar_design`. Business and Control `lib/` were not
+touched (PRs #1032, #1031). Blocked on owner: paid Figma plan (see `docs/design-system/FIGMA_SETUP.md`).
+Next action: `docs/design-system/ROADMAP.md` item 1.
+
+## Security & Trust (2026-12-30, PR #1050)
+
+Batch 1 is merged (#1035, 4a715ceb; not deployed). #1050 adds security events, incidents, monitor-only fraud rules,
+company member removal (V96), the Control section (dashboard, events, incidents, fraud cases, risk rules;
+SECURITY_READ/MANAGE, RU/KK/EN) and `docs/security/`. Home Services and Control tests pass locally; the screens were
+checked with headless captures and a fake API only, not against a running backend or DEV. Not offered: a city on a new
+incident (the API has no directory of city ids). Next: Business member removal, event retention, verification,
+moderation, account restrictions, privacy requests.
+
+## Security & Trust, batch 3 (2026-12-30)
+
+#1050 is merged (b35bd98c; not deployed). This batch adds the Business "Company members" screen with removal and the
+Control history of other actions (`GET /api/v1/control/configuration-log`). Fake APIs and local tests only; registry
+BZ-HS-069; the member list has no names or phones in its contract.
+Open before the account deletion executor (`ZANGAR_ACCOUNT_DELETION_EXECUTE`, off) is ever enabled: its staff and
+active order checks cover Home Services only, not Beauty; the Platform/Identity stream owns account deletion.
+
+## Security & Trust, batch 4 (2026-12-30)
+
+#1067 is merged (13830d6f; not deployed). This batch adds Control «Roles and permissions» and «Deletion requests»
+(read only, `GET /api/v1/control/security/roles` and `/deletion-requests`, SECURITY_READ) and the remaining documents
+in `docs/security/`. Fake APIs and local tests only. Next: event retention, verification, moderation, appeals.
+
+## Security & Trust, batch 5 (2026-12-30)
+
+#1075 is merged (8e063e3b; not deployed). This batch adds CSP and browser headers to the Control Web server and fixes
+the order of one-time-code send limits in the Keycloak extension. Local checks only; neither is deployed. Verify on DEV:
+photos and logos in Control Web, maps, CSV download, upload, `/ws`. Still open: account enumeration by response timing
+where self-registration is off (needs a design), photo metadata, city scoping of operators, verification, moderation.
+
+## Security & Trust, batch 6 (2026-12-30)
+
+#1078 is merged (83ce6e7c; not deployed). This batch adds the company membership history to the Control company card
+(AUDIT_READ) and "report review" to Business. Widget tests and local captures only; nothing run against DEV. Contract
+gaps: history carries raw ids and no paging; a partner cannot read its complaints back. Still open: photo metadata,
+city scoping of operators, verification center, moderation, appeals, restrictions with reason, privacy export.
+
+Also in #1085: photos picked in the apps are cleaned of location and device metadata before upload (shared
+`zangar_device`; unit tests with synthetic images, not checked on a device or browser). Still open: the same on the
+server at upload confirmation, and a separately approved clean-up of already stored photos.
+
+## Photo metadata on the server (2026-12-30)
+
+Home Services now copies each confirmed upload (and the company logo) without location and device metadata under a new
+object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
+in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
+`services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
+
+## Security & Trust: restrictions and appeals (V121, 2026-12-30)
+
+Local branch, not pushed or deployed. Client and specialist restrictions have a mandatory reason, optional explanation
+and expiry, history, security events and one appeal each; Control has the list and appeal decisions. A client block
+refuses new orders, a specialist restriction refuses the Pro workspace. Deploy API and Control together: restricting
+and lifting a specialist now require a reason. Merge after #1094 (V106-V119) so Flyway versions stay in order. Still
+open: restricted-party screens in Pro/Client (API only), company restrictions (do not exist), behaviour across a city
+move on several shards, DEV verification.
+
+## Trust & Verification center (2026-12-30)
+
+Branch work, not pushed or deployed: Home Services API and `V122__verification_center.sql`, Control tab in Security &
+Trust. Local tests only. `V122` must merge after #1094 (V106-V119) and the `V121` branch; recheck
+`city_move_catalog()` composition after them. Next: Business and Pro submission screens, private storage check on DEV,
+owner decisions on document retention and on how specialist or business accounts are deleted.
+
+Open gap (ZANGAR-SECURITY): account deletion never completes for a linked specialist, company member or operator and no
+manual step exists, so their verification documents are not erased. Abandoned drafts keep unconfirmed uploads.
+
+## Privacy basics (2026-12-30)
+
+Home Services only, V123, API only, local tests, not pushed or deployed: `POST /api/v1/me/data-export` (own data as
+JSON, 3 per day, recorded as a security event) and `GET /api/v1/me/legal` with `POST /api/v1/me/legal/acceptances`
+(append-only version records, erased with the account; nothing requires one). The version names default to
+`draft-2026-12-23`, the date of the draft texts in the apps (`ZANGAR_LEGAL_TERMS_VERSION`, `..._PRIVACY_VERSION`);
+change them when the texts change. Open: Client entry points, Beauty and Identity data in the export.
+The export also lists the person's restrictions, restriction appeals and verification requests and appeals, without
+staff data or files. On several shards a restriction of a specialist who moved city without an appeal can be missed.
+
+## ZANGAR-SECURITY-FRAUD: anti-fraud slice (V124, 2026-12-31)
+
+Local commit only, not pushed or deployed. Adds `ENFORCE` for `client_booking_burst` alone (refuses a new order; off by
+default), signal facts, the monitor-only `client_dispute_burst` rule, and erasure of signals and cases with the account.
+Deploy API and Control together. Flyway `V124` must merge after V121-V123. Next: a Client app text for
+`booking_limit_reached`, DEV verification, thresholds from monitor data.
+
+### ZANGAR-SECURITY: anti-fraud limits known before ENFORCE is used
+- Signals and cases of accounts deleted before V124 (or by an old instance during rollout) stay; removing them is a data operation that needs the owner's approval.
+- The Client app shows a generic error for booking_limit_reached.
+- Apply runtime grants before the new code serves, or account deletion fails on the fraud tables.
+
+## ZANGAR-FLUTTER-DS: shared Flutter foundation for Design V3.1 (2026-12-30)
+
+Added to `zangar_design` (additive, no screen changed): breakpoint tokens 1.1.0, window classes, reduced motion,
+loading / no access / session expired states, `zTenge`, component showcase with a matrix test; readiness registry
+(`docs/design-system/registry/readiness.json`, checked in CI), apps audit and port plan. No block of V3.1 is accepted,
+so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
+your apps are in `docs/design-system/APPS_AUDIT.md`.
+
+## AI Tower (ZANGAR-ORCHESTRATOR): first working increment (2026-12-30, branch `claude/lucid-knuth-r70c5x`)
+
+Local agent management platform `services/ai-tower` with a Claude Code runner (ADR-026); piloted with real headless runs.
+Not deployed, existing agent chats untouched, not complete.
+Recovery of agent chats after limit stops: `docs/ai-tower/RECOVERY.md` (not yet observed on a real stop). State and next step: `docs/ai-tower/AGENT_STATE.md`.
+
+## ZANGAR-PRO: specialist app audit and first defect fixes (2026-12-30, PR #1106)
+
+The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jobs`), a cancelled photo upload was
+still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
+(64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
+`docs/production/pro/AGENT_STATE.md`.
+
+## Customer business models (2026-12-31, documentation)
+
+Owner approved the customer value propositions for [Beauty](docs/strategy/BUSINESS_MODEL_BEAUTY.md) and [Home Services](docs/strategy/BUSINESS_MODEL_HOME-SERVICES.md). Document commits `685b01e8` and `8aae098f`. These are product acceptance targets, not implementation claims. No code, migrations, deployments or paid resources changed; no runtime tests run. Next: ZANGAR-ORCHESTRATOR and existing domain/app/QA agents use these documents to reconcile their current tasks and acceptance criteria, without duplicating work or changing the joint launch gate. Merge only after the required CI and review.
+
+## Marketing waves 5 and 6 (2026-12-31)
+
+Owner of this section: agent `ZANGAR-GROWTH` (Marketing, Growth & AI Automation); state: `docs/marketing/AGENT_STATE.md`.
+
+Merged: wave 5 (PR #1094, `9928446b`: business-funded promo codes, Pro/Business audiences, lead retention, provider adapters,
+deep link server part) and wave 6 (PR #1146, `5469c56e`: Control screens, deep link landing page and app handling, Beauty
+members in audiences).
+
+DEV (2026-12-31): Home Services is on `5469c56e`, schema V120. Rehearsal run 52975024016, restore point branch
+`restore-point-pre-v106-2026-12-31`, migrate run 52977977210, deploy run 52978261883. Health is 200, marketing endpoints refuse
+anonymous calls, deep link association files are 404 until signing data is configured. Beauty DEV (V26, includes promo codes
+V25) was migrated and deployed by the Beauty session. Smoke run 52978879716 failed because the script uploaded bytes that
+are no longer a readable image; fixed in #1170, rerun 52985656449 passed on `a6756274`.
+
+DEV verified (2026-12-31): Home Services DEV is on V131 (ZANGAR-DB). Smoke 53030689663 on `e94dc6e8` passed the marketing
+checks: consents of three audiences, a business promo code on a Direct Payment order, a 0 KZT campaign whose launch is
+refused, content that its author cannot approve, a synthetic partner lead, a deep link and a mock AI draft. Nothing was sent
+or spent.
+
+Not verified: marketing screens of the four apps against DEV and on a device; Beauty promo code on DEV.
+
+Next: Beauty promo code step in the Beauty smoke (with ZANGAR-BEAUTY); app screens against DEV; referral invitations for
+companies and specialists; Beauty promo administration in Control; WhatsApp consent. The Neon DEV project has 10 of 10
+branches: deleting an old restore point needs the owner.
+
+## ZANGAR-FLUTTER-DS: V3.1 foundations, porting allowed (2026-12-31)
+
+The owner allowed every app agent to port its V3.1 screens before acceptance. `zangar_design` has the foundations
+(`zangarV31Theme`, tokens 1.2.0, Golos Text): see "Porting V3.1" in `docs/design-system/COORDINATION.md`. No screen
+is changed. Next: shared V3.1 components the app agents request.
+
+Update 2026-12-31: foundations merged (#1160, `1e6dcfd0`). In review: `ZV31NavBar`, `ZV31AppBar` (root, back),
+`ZV31ListRow`/`ZV31ListGroup`, line icons. Next: StatusTag, order and service cards, price bar, Search, Segmented, Avatar.
+
+Update 2026-12-31: #1180 merged (`4b94eaa5`). In review: StatusTag, Search, Segmented, Avatar, ServiceCard, OrderCard,
+PriceBar. Next: what the app agents request.
+
+## ZANGAR-SECURITY: versioned security policies (V131, 2026-12-31)
+
+Control, Security & Trust, Policies: versions per policy, approval by another operator, restore of an earlier text,
+audit and security events. Records only: nothing enforces the texts and none is written. Home Services tests 832 (0
+failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after #1148 (V130). Note:
+`scripts/db_inventory.py` refuses to regenerate on `main` because `dependencies` of `run`, `review` (ai-tower) and
+`specialist_service` (beauty) are not sorted in `table-ownership.yaml`; generated here with a temporary sort.
+
+## ZANGAR-SECURITY: DEV security pass (2026-12-31)
+
+- Merged: #1182 (V131), #1199 (metrics client), #1222. Realm with `zangar-metrics` applied on DEV (run 53044983163).
+- Home Services DEV security checks: 95/95 passed (run 53075417835, `f931495f`, #1236 incident and risk-rule checks).
+- #1233 (per-IP SMS limit counted the client-written address) merged and verified on DEV on 2027-01-01.
+- #1254 (phone sign-in events record the edge address) merged, deployed on Identity DEV and verified on 2027-01-01.
+- Verification with documents and one fraud rule opening a case: DEV run 53089584711 (`1e4155cb`), 146/146.
+- Open: services on DEV need an image with #1199 before metrics can be scraped (Prometheus side: ZANGAR-SRE).
+- Next: see `docs/security/AGENT_STATE_ZANGAR-SECURITY.md`.

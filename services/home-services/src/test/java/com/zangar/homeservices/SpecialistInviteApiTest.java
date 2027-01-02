@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,7 +17,9 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -32,6 +35,8 @@ class SpecialistInviteApiTest extends IntegrationBase {
 
     static final Map<String, String> PHONES = new ConcurrentHashMap<>();
 
+    static final AtomicBoolean IN_TRANSACTION = new AtomicBoolean();
+
     @TestConfiguration
     static class FakeIdentities {
         @Bean @Primary
@@ -42,6 +47,7 @@ class SpecialistInviteApiTest extends IntegrationBase {
                 @Override public List<Credential> credentials(String userId) { return List.of(); }
                 @Override public void deleteCredential(String userId, String credentialId) {}
                 @Override public Optional<String> verifiedPhone(String userId) {
+                    IN_TRANSACTION.set(TransactionSynchronizationManager.isActualTransactionActive());
                     return Optional.ofNullable(PHONES.get(userId));
                 }
             };
@@ -95,6 +101,7 @@ class SpecialistInviteApiTest extends IntegrationBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(specialist.toString()))
                 .andExpect(jsonPath("$.available").value(true));
+        assertFalse(IN_TRANSACTION.get(), "Identity must be asked without holding a database connection");
         mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(pro, "pro"))).andExpect(status().isOk());
         // idempotent: accepting again returns the same profile
         mvc.perform(post("/api/v1/pro/invite/accept").with(BookingApiTest.as(pro, "pro")))

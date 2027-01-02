@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/ui/control_theme.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 /// Opt-in design captures: set ZANGAR_SHOTS (output dir), ZANGAR_FONTS
@@ -30,6 +31,13 @@ Future<void> loadShotFonts() async {
   final d = Platform.environment['ZANGAR_DESIGN_FONTS'];
   await _font('Inter', '$d/Inter-Variable.ttf');
   await _font('Manrope', '$d/Manrope-Variable.ttf');
+  await _font('packages/zangar_design/Manrope', '$d/Manrope-Variable.ttf');
+  await _font('packages/zangar_design/Inter', '$d/Inter-Variable.ttf');
+  final golos = FontLoader('packages/zangar_design/Golos Text');
+  for (final f in Directory(d!).listSync().whereType<File>().where((f) => f.path.contains('GolosText_'))) {
+    golos.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+  }
+  await golos.load();
 }
 
 /// Renders [screen] in the ZANGAR theme at [logical] size and writes
@@ -56,8 +64,8 @@ Future<void> captureScreen(
         locale: locale,
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: zangarLightTheme(),
-        darkTheme: zangarDarkTheme(),
+        theme: controlTheme(zangarLightTheme()),
+        darkTheme: controlTheme(zangarDarkTheme()),
         themeMode: mode,
         home: screen,
       ),

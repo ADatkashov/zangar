@@ -7,6 +7,7 @@ import com.zangar.homeservices.support.application.SupportModels.SupportView;
 import com.zangar.homeservices.support.infrastructure.SupportRequestRepository;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -66,6 +67,12 @@ public class SupportRequestService {
             }
         }
         return new Result(requests.get(id), true);
+    }
+
+    /** The still unanswered request a repeated send already created, so that it is not raised twice. Runs in the caller's transaction. */
+    public Optional<SupportView> unanswered(String owner, UUID bookingId, String message) {
+        requests.lockOwner(owner);
+        return requests.openSame(owner, bookingId, message.strip()).map(requests::get);
     }
 
     public SupportView own(String owner, UUID id) {

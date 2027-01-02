@@ -12,3 +12,10 @@ bool pushOnce(NavigatorState nav, String name, WidgetBuilder builder) {
   nav.push(MaterialPageRoute<void>(settings: RouteSettings(name: name), builder: builder));
   return true;
 }
+
+/// Closes [route] after its work is done: popped when it is on top, removed from under a screen opened meanwhile, left
+/// alone when the user has already closed it.
+void closeRoute(NavigatorState navigator, ModalRoute<Object?>? route) {
+  if (route == null || !route.isActive) return;
+  route.isCurrent ? navigator.pop() : navigator.removeRoute(route);
+}

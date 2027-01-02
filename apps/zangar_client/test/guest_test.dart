@@ -48,26 +48,20 @@ void main() {
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
   });
 
-  testWidgets('orders tab guard: cancel keeps context, sign-in resumes into orders', (t) async {
+  testWidgets('guest orders tab: an invitation (127:104162), sign-in stays on the tab', (t) async {
     final h = await bootGuest(t);
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);
-    expect(find.byKey(const Key('auth-guard-reason')), findsOneWidget);
-    expect(find.text('Войдите, чтобы просматривать свои заказы'), findsOneWidget);
-    await t.tap(find.byKey(const Key('auth-guard-cancel')));
-    await pause(t);
+    expect(find.byKey(const Key('guest-orders')), findsOneWidget);
     expect(find.byKey(const Key('auth-guard-reason')), findsNothing);
-    expect(find.byKey(const Key('orders-title')), findsNothing); // still on Home, nothing lost
-
-    await t.tap(find.byKey(const Key('tab-requests')));
-    await pause(t);
-    await t.tap(find.byKey(const Key('auth-guard-login')));
+    await t.tap(find.byKey(const Key('guest-orders-login')));
     await pause(t);
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
     await nativeSignIn(t);
     await pause(t);
     expect(h.controller.phase, SignInPhase.signedIn);
-    expect(find.byKey(const Key('orders-title')), findsOneWidget); // resumed into the interrupted action
+    expect(find.byKey(const Key('guest-orders')), findsNothing);
+    expect(find.byKey(const Key('orders-title')), findsOneWidget);
   });
 
   testWidgets('sign-out lands on the logged-out screen; continuing as guest enters the shell', (t) async {

@@ -60,9 +60,15 @@ public class WorkPhotoRepository {
                 .param("p", photo).query(Integer.class).single() == 1;
     }
 
-    public boolean markUploaded(UUID photo) {
-        return jdbc.sql("UPDATE booking_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :p AND status = 'requested'")
-                .param("p", photo).update() == 1;
+    public boolean markUploaded(UUID photo, String key) {
+        return jdbc.sql("UPDATE booking_photo SET storage_key = :key, status = 'uploaded', uploaded_at = current_timestamp WHERE id = :p AND status = 'requested'")
+                .param("p", photo).param("key", key).update() == 1;
+    }
+
+    /** The removed row's storage key, or empty when the specialist has no such photo on this job. */
+    public Optional<String> deletePhoto(UUID booking, UUID photo, UUID specialist) {
+        return jdbc.sql("DELETE FROM booking_photo WHERE id = :p AND booking_id = :b AND uploaded_by = :s RETURNING storage_key")
+                .param("p", photo).param("b", booking).param("s", specialist).query(String.class).optional();
     }
 
     public PhotoView photo(UUID id) {

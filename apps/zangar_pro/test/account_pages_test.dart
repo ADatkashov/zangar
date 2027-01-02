@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
+import 'package:zangar_pro/ui/dashboard_screen.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'support/fake_jobs.dart' show FakeApi;
 
@@ -17,8 +19,8 @@ Future<void> _boot(WidgetTester t, FakeApi api, {Size size = const Size(400, 800
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
   await t.pumpWidget(
     MaterialApp(
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: proLightTheme(),
+      darkTheme: proDarkTheme(),
       themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
@@ -55,9 +57,9 @@ void main() {
       ..meError = const JobsApiException(403, 'not_a_specialist')
       ..acceptClearsError = true;
     await _boot(t, api, size: const Size(320, 640), scale: 2, b: Brightness.dark);
-    await t.ensureVisible(find.byKey(const Key('account-waiting-accept')));
+    await t.ensureVisible(find.byKey(const Key('account-waiting-check')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('account-waiting-accept')));
+    await t.tap(find.byKey(const Key('account-waiting-check')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('linked-success')), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -69,9 +71,9 @@ void main() {
       ..acceptClearsError = true;
     await _boot(t, api);
     expect(find.byKey(const Key('tab-orders')), findsNothing);
-    await t.ensureVisible(find.byKey(const Key('account-waiting-accept')));
+    await t.ensureVisible(find.byKey(const Key('account-waiting-check')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('account-waiting-accept')));
+    await t.tap(find.byKey(const Key('account-waiting-check')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-waiting')), findsNothing);
     // ref 6: the success page is full screen as well, the bars return after "continue"
@@ -83,6 +85,35 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('linked-success')), findsNothing);
     expect(find.byKey(const Key('tab-orders')), findsOneWidget);
+  });
+
+  testWidgets('a second reload does not bring the bars back under the success page', (t) async {
+    final api = FakeApi([])
+      ..meError = const JobsApiException(403, 'not_a_specialist')
+      ..acceptClearsError = true;
+    await _boot(t, api);
+    await t.ensureVisible(find.byKey(const Key('account-waiting-check')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('account-waiting-check')));
+    await t.pumpAndSettle();
+    await t.widget<RealtimeRefresh>(find.descendant(
+      of: find.byType(DashboardScreen),
+      matching: find.byType(RealtimeRefresh),
+    ).first).onRefresh();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('linked-success')), findsOneWidget);
+    expect(find.byKey(const Key('tab-orders')), findsNothing);
+  });
+
+  testWidgets('«check again» that finds no company says the account is not linked', (t) async {
+    final api = FakeApi([])..meError = const JobsApiException(403, 'not_a_specialist');
+    await _boot(t, api);
+    expect(find.text('Ожидание подключения'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('account-waiting-check')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('account-waiting-check')));
+    await t.pumpAndSettle();
+    expect(find.text('Аккаунт мастера не привязан'), findsOneWidget);
   });
 }
 

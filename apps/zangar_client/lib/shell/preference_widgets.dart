@@ -1,76 +1,48 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/strings.dart';
+/// One option of a single choice (V3.1 language and theme, 127:104363 / 127:104384): title, optional line under it
+/// and a radio ring, divided from the next one. The choice is local until «Сохранить».
+class ChoiceRow extends StatelessWidget {
+  const ChoiceRow({super.key, required this.title, required this.selected, required this.onTap, this.subtitle, this.divider = true});
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final bool divider;
+  final VoidCallback onTap;
 
-/// Centered title header (refs 33/34): back at left, balanced spacer at right.
-Widget settingsHeader(BuildContext context, String title) {
-  final u = context.hpx;
-  final c = ZHomeColors.of(context);
-  return Padding(
-    padding: EdgeInsets.fromLTRB(u(14), u(14), u(14), u(8)),
-    child: Row(
-      children: [
-        Semantics(
-          button: true,
-          label: Strings.of(context)['detailsBack'],
-          child: InkWell(
-            key: const Key('checkout-back'),
-            customBorder: const CircleBorder(),
-            onTap: () => Navigator.of(context).maybePop(),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              child: SizedBox(
-                width: u(96),
-                height: u(96),
-                child: Icon(Icons.arrow_back_rounded, size: u(54), color: c.accent),
-              ),
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 65),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: divider ? BoxDecoration(border: Border(bottom: BorderSide(color: z.divider))) : null,
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                if (subtitle != null) Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              ]),
             ),
-          ),
+            const SizedBox(width: 12),
+            Container(
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? z.primary : null, border: selected ? null : Border.all(color: z.controlBorder, width: 2)),
+              child: selected ? Container(width: 10, height: 10, decoration: BoxDecoration(color: z.onPrimary, shape: BoxShape.circle)) : null,
+            ),
+            const SizedBox(width: 12),
+          ]),
         ),
-        Expanded(
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: zHomeText(
-              size: u(38),
-              weight: FontWeight.w800,
-              color: c.ink,
-              height: 1.15,
-            ),
-          ),
-        ),
-        SizedBox(width: u(96)),
-      ],
-    ),
-  );
-}
-
-/// Radio ring of the language/theme option cards (refs 35/37): violet ring + dot when
-/// selected, empty ring otherwise. Selection is local until «Сохранить».
-Widget preferenceRadioRing(BuildContext context, bool selected) {
-  final u = context.hpx;
-  final c = ZHomeColors.of(context);
-  return Container(
-    width: u(52),
-    height: u(52),
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: selected ? c.accent : c.dotIdle, width: 2.5),
-    ),
-    child: selected
-        ? Center(
-            child: Container(
-              width: u(26),
-              height: u(26),
-              decoration: BoxDecoration(
-                color: c.accent,
-                shape: BoxShape.circle,
-              ),
-            ),
-          )
-        : null,
-  );
+      ),
+    );
+  }
 }

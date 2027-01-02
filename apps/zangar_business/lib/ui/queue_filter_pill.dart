@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 class QueueFilterPill extends StatelessWidget {
   const QueueFilterPill({
@@ -9,61 +10,40 @@ class QueueFilterPill extends StatelessWidget {
     required this.onTap,
   });
   final String label;
-  final int count;
+  /// Null for tabs shown without a figure.
+  final int? count;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? const Color(0xFF5B21D9) : Colors.white;
+    final z = ZV31.of(context);
+    final fg = selected ? z.onPrimarySoft : z.ink;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Semantics(
         button: true,
         selected: selected,
         child: Material(
-          color: selected ? Colors.white : Colors.white.withValues(alpha: .16),
-          borderRadius: BorderRadius.circular(22),
+          color: selected ? z.primarySoft : z.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: selected ? z.primary : z.controlBorder),
+          ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(12),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFFEDE3FE)
-                          : Colors.white.withValues(alpha: .18),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      child: Text(
-                        '$count',
-                        style: TextStyle(
-                          color: fg,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              child: Text.rich(
+                TextSpan(
+                  text: label,
+                  children: [
+                    if (count != null)
+                      TextSpan(text: ' $count', style: TextStyle(color: selected ? fg : z.inkMuted)),
+                  ],
+                ),
+                style: ZV31Text.label.copyWith(color: fg),
               ),
             ),
           ),

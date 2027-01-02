@@ -1,6 +1,7 @@
-/// RU/KK/EN copy of the marketing consent screen. KK is written by the team and not yet reviewed by a native speaker.
+/// RU/KK/EN copy of the marketing screens (consent, referral). KK is written by the team and not yet reviewed by a native speaker.
 const marketingStrings = <String, Map<String, String>>{
   'ru': {
+    'mktLinkBusiness': 'Регистрация партнёров проходит в приложении ZANGAR Business.',
     'mktRow': 'Рассылки и акции',
     'mktTitle': 'Рассылки и акции',
     'mktIntro': 'Присылаем акции и новости ZANGAR только с вашего согласия. Согласие можно отозвать в любой момент; уведомления о заказах от этого не зависят.',
@@ -20,8 +21,13 @@ const marketingStrings = <String, Map<String, String>>{
     'mktSaveFailed': 'Не удалось сохранить. Проверьте соединение и повторите.',
     'mktLess': 'Меньше',
     'mktMore': 'Больше',
+    'mktNoConnection': 'Не удалось связаться с сервером. Проверьте соединение и повторите.',
+    'mktChecking': 'Проверяем…',
+    'mktErr_rate_limited': 'Слишком много попыток. Повторите позже.',
+    'mktErr_feature_disabled': 'Сейчас эта программа недоступна.',
   },
   'kk': {
+    'mktLinkBusiness': 'Серіктестер ZANGAR Business қосымшасында тіркеледі.',
     'mktRow': 'Жаңалықтар мен акциялар',
     'mktTitle': 'Жаңалықтар мен акциялар',
     'mktIntro': 'ZANGAR акциялары мен жаңалықтарын тек сіздің келісіміңізбен жібереміз. Келісімді кез келген уақытта қайтарып алуға болады; тапсырыс хабарламалары бұған тәуелді емес.',
@@ -41,8 +47,13 @@ const marketingStrings = <String, Map<String, String>>{
     'mktSaveFailed': 'Сақталмады. Байланысты тексеріп, қайталап көріңіз.',
     'mktLess': 'Азырақ',
     'mktMore': 'Көбірек',
+    'mktNoConnection': 'Сервермен байланысу мүмкін болмады. Байланысты тексеріп, қайталап көріңіз.',
+    'mktChecking': 'Тексеріп жатырмыз…',
+    'mktErr_rate_limited': 'Әрекет тым көп. Кейінірек қайталаңыз.',
+    'mktErr_feature_disabled': 'Бұл бағдарлама қазір қолжетімсіз.',
   },
   'en': {
+    'mktLinkBusiness': 'Partners sign up in the ZANGAR Business app.',
     'mktRow': 'News and offers',
     'mktTitle': 'News and offers',
     'mktIntro': 'We send ZANGAR offers and news only with your consent. You can withdraw it at any time; order notifications do not depend on it.',
@@ -62,5 +73,9 @@ const marketingStrings = <String, Map<String, String>>{
     'mktSaveFailed': 'Could not save. Check your connection and try again.',
     'mktLess': 'Fewer',
     'mktMore': 'More',
+    'mktNoConnection': 'Could not reach the server. Check your connection and try again.',
+    'mktChecking': 'Checking…',
+    'mktErr_rate_limited': 'Too many attempts. Try again later.',
+    'mktErr_feature_disabled': 'This program is not available right now.',
   },
 };

@@ -78,7 +78,7 @@ Future<void> _tap(WidgetTester t, Finder finder) async {
 }
 
 void main() {
-  testWidgets('app scope: the queue card builds a route from coordinates only and the choice is remembered in the settings store', (t) async {
+  testWidgets('app scope: an order opened from the list shows the point from coordinates only and the choice is remembered in the settings store', (t) async {
     _phone(t);
     final links = _Links();
     final store = InMemoryStore();
@@ -87,7 +87,8 @@ void main() {
     final launcher = MapsLauncher(store: settings.navigatorStore, links: links, platform: TargetPlatform.android, isWeb: false);
     await t.pumpWidget(BusinessApp(
       auth: auth,
-      api: FakeApi([_order(OrderStatus.confirmed)]),
+      // A pending request opens the decision screen, whose address row opens the point without an in-app map.
+      api: FakeApi([_order(OrderStatus.pending)]),
       services: FakeServices(),
       settings: settings,
       maps: launcher,
@@ -97,19 +98,40 @@ void main() {
     await t.tap(find.byKey(const Key('tab-queue')));
     await t.pumpAndSettle();
 
-    await _tap(t, find.byKey(const Key('map-route')));
+    await _tap(t, find.byKey(const Key('order-o1')));
+    await _tap(t, find.byKey(const Key('incoming-open-map')));
     await _tap(t, find.byKey(const Key('maps-remember')));
     await _tap(t, find.byKey(const Key('maps-app-dgis')));
 
-    expect(links.opened.single.toString(), 'dgis://2gis.ru/routeSearch/rsType/car/to/76.889709,43.238949');
+    expect(links.opened.single.toString(), 'dgis://2gis.ru/geo/76.889709,43.238949');
     expect(await store.read(NavigatorChoiceStore.key), 'dgis');
     await launcher.setPreferred(null);
     expect(await store.read(NavigatorChoiceStore.key), isNull);
   });
 
-  testWidgets('order screen offers both actions and keeps the in-app map', (t) async {
+  testWidgets('before the start the address row opens the point in a maps app (V3.1: no embedded map)', (t) async {
     final links = _Links();
     await _pumpOrder(t, _order(OrderStatus.confirmed), links);
+    expect(find.byKey(const Key('order-map')), findsNothing);
+    await _tap(t, find.byKey(const Key('order-address')));
+    await _tap(t, find.byKey(const Key('maps-app-dgis')));
+    expect(links.opened.single.toString(), 'dgis://2gis.ru/geo/76.889709,43.238949');
+    expect(find.byKey(const Key('map-route')), findsOneWidget);
+  });
+
+  testWidgets('an order under way has no embedded map: the address row opens the point (BZ-V3-035)', (t) async {
+    final links = _Links();
+    await _pumpOrder(t, _order(OrderStatus.inProgress), links);
+    expect(find.byKey(const Key('order-map')), findsNothing);
+    expect(find.byKey(const Key('map-route')), findsNothing);
+    await _tap(t, find.byKey(const Key('order-address')));
+    await _tap(t, find.byKey(const Key('maps-app-dgis')));
+    expect(links.opened.single.toString(), 'dgis://2gis.ru/geo/76.889709,43.238949');
+  });
+
+  testWidgets('a completed order offers both actions and keeps the in-app map', (t) async {
+    final links = _Links();
+    await _pumpOrder(t, _order(OrderStatus.completed), links);
     expect(find.byKey(const Key('order-map')), findsOneWidget);
     await _tap(t, find.byKey(const Key('map-show')));
     await _tap(t, find.byKey(const Key('maps-app-dgis')));
@@ -119,24 +141,23 @@ void main() {
 
   testWidgets('without coordinates the address can only be copied: no route and no URL', (t) async {
     final links = _Links();
-    await _pumpOrder(t, _order(OrderStatus.confirmed, latitude: null, longitude: null), links);
+    await _pumpOrder(t, _order(OrderStatus.arrived, latitude: null, longitude: null), links);
     expect(find.byKey(const Key('map-route')), findsNothing);
-    await _tap(t, find.byKey(const Key('map-show')));
+    await _tap(t, find.byKey(const Key('order-address'))); // no point, no map: the address row offers the copy
     expect(find.byKey(const Key('maps-copy-address')), findsOneWidget);
     expect(find.byKey(const Key('maps-app-dgis')), findsNothing);
     expect(links.opened, isEmpty);
   });
 
   testWidgets('without coordinates and address nothing is drawn', (t) async {
-    await _pumpOrder(t, _order(OrderStatus.confirmed, latitude: null, longitude: null, street: ''), _Links());
+    await _pumpOrder(t, _order(OrderStatus.arrived, latitude: null, longitude: null, street: ''), _Links());
     expect(find.byKey(const Key('map-show')), findsNothing);
     expect(find.byKey(const Key('map-route')), findsNothing);
   });
 
   testWidgets('a cancelled order offers no route', (t) async {
     await _pumpOrder(t, _order(OrderStatus.cancelled), _Links());
-    await _tap(t, find.byKey(const Key('closed-row-details')));
-    expect(find.byKey(const Key('map-show')), findsOneWidget);
+    expect(find.byKey(const Key('map-show')), findsNothing);
     expect(find.byKey(const Key('map-route')), findsNothing);
   });
 
@@ -151,7 +172,9 @@ void main() {
       ),
     ));
     await t.pumpAndSettle();
-    final scroll = find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first;
+    await t.tap(find.byKey(const Key('open-app-settings')));
+    await t.pumpAndSettle();
+    final scroll = find.descendant(of: find.byKey(const Key('app-settings')), matching: find.byType(Scrollable)).first;
     await t.scrollUntilVisible(find.byKey(const Key('navigator-preference')), 100, scrollable: scroll);
     expect(find.byKey(const Key('map-show')), findsNothing);
     expect(find.text('Always ask'), findsOneWidget);

@@ -37,7 +37,8 @@ public class CatalogRepository {
     }
 
     private static final String SEARCH_WHERE = """
-            o.active AND p.active AND o.city = :city
+            o.active AND p.active AND o.suspended_at IS NULL AND p.suspended_at IS NULL
+              AND o.city = :city
               AND (CAST(:category AS uuid) IS NULL OR o.category_id = :category)
               AND (o.category_id IS NULL OR c.active)
               AND (:query = '' OR strpos(lower(concat_ws(' ', o.title_ru, o.title_kk, o.title_en,
@@ -72,7 +73,7 @@ public class CatalogRepository {
                         FROM service_offer o
                         JOIN partner p ON p.id = o.partner_id
                         LEFT JOIN service_category c ON c.id = o.category_id
-                        WHERE o.id = :id AND o.active AND p.active
+                        WHERE o.id = :id AND o.active AND p.active AND o.suspended_at IS NULL AND p.suspended_at IS NULL
                           AND (o.category_id IS NULL OR c.active)
                         """)
                 .param("id", id)

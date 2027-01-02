@@ -42,18 +42,24 @@ dependencies:
   url_launcher: ^6.3.2
   zangar_app_lock:
     path: ../../packages/zangar_app_lock
+  zangar_beauty_api:
+    path: ../../packages/zangar_beauty_api
   zangar_device:
     path: ../../packages/zangar_device
   zangar_design:
     path: ../../packages/zangar_design
   zangar_identity:
     path: ../../packages/zangar_identity
+  zangar_observability:
+    path: ../../packages/zangar_observability
   zangar_push:
     path: ../../packages/zangar_push
   zangar_phone_signin:
     path: ../../packages/zangar_phone_signin
   zangar_realtime:
     path: ../../packages/zangar_realtime
+  zangar_workspaces:
+    path: ../../packages/zangar_workspaces
   # External navigators (2GIS, Google, Yandex, Apple) through public deep links.
   zangar_maps_launcher:
     path: ../../packages/zangar_maps_launcher
@@ -89,9 +95,6 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
-  assets:
-    - assets/welcome_briefcase.png
-    - assets/onboarding/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../onboarding/onboarding_api.dart';
 import '../access/partner_access.dart';
+import '../marketing/marketing_api.dart';
 import '../orders/orders_api.dart';
 import 'finance.dart';
 import '../services/services_api.dart';
@@ -9,8 +11,9 @@ import '../shell/app_settings.dart';
 import '../shell/company_edit_screen.dart';
 import '../shell/company_profile.dart';
 import '../shell/profile_screen.dart';
-import 'biz_chrome.dart';
+import 'calendar_screen.dart';
 import 'disputes_screen.dart';
+import 'marketing_screen.dart';
 import 'notifications_screen.dart';
 import 'overview_screen.dart';
 import 'queue_screen.dart';
@@ -18,6 +21,7 @@ import 'reviews_screen.dart';
 import 'services_screen.dart';
 import 'strings.dart';
 import 'team_screen.dart';
+import 'v31_work_theme.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.api, required this.services, required this.onSignOut, this.settings, this.onboarding, this.autoRefreshInterval});
@@ -60,45 +64,56 @@ class _HomeShellState extends State<HomeShell> {
             api: widget.api,
             services: widget.services,
             openQueue: () => _select(1),
-            openTeam: () => _select(3),
-            openServices: () => _select(2),
+            openCalendar: () => _select(2),
             openProfile: () => _select(4),
             openNotifications: () => _openNotifications(s),
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
             autoRefreshInterval: widget.autoRefreshInterval,
           ),
-        1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
-        2 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),
+        1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval, onSignOut: widget.onSignOut),
+        2 => CalendarScreen(key: const Key('tab-body-calendar'), api: widget.api),
         3 => TeamScreen(key: const Key('tab-body-team'), api: widget.api, services: widget.services),
         _ => ProfileScreen(
             settings: _settings,
             onSignOut: widget.onSignOut,
+            services: widget.services,
+            onOpenServices: _openServices,
             onOpenReviews: _openReviews,
             onOpenDisputes: _openDisputes,
             onOpenNotifications: () => _openNotifications(s),
             onOpenPayments: widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canHandlePayments
                 ? () => openCompanyPayments(context, widget.api as HttpOrdersApi)
                 : null,
-            onEditCompany: widget.onboarding == null ? null : _openCompanyEdit,
+            onOpenMarketing: _openMarketing(PartnerAccessScope.of(context)),
+            onEditCompany: widget.onboarding == null || !PartnerAccessScope.of(context).canEditProfile ? null : _openCompanyEdit,
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
             scheduleLoader: widget.api.schedule,
           ),
       },
-      bottomNavigationBar: BizNavFrame(
-        child: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _select,
-        destinations: [
-          NavigationDestination(key: const Key('tab-overview'), icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: s['overview']),
-          NavigationDestination(key: const Key('tab-queue'), icon: const Icon(Icons.assignment_outlined), selectedIcon: const Icon(Icons.assignment), label: s['queue']),
-          NavigationDestination(key: const Key('tab-services'), icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view_rounded), label: s['svcTitle']),
-          NavigationDestination(key: const Key('tab-team'), icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: s['team']),
-          NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
+      bottomNavigationBar: V31WorkTheme(child: ZV31NavBar.work(
+        index: _tab,
+        onSelected: _select,
+        items: [
+          ZV31NavItem(ZV31Glyph.inbox, s['v2Today'], key: const Key('tab-overview')),
+          ZV31NavItem(ZV31Glyph.list, s['queue'], key: const Key('tab-queue')),
+          ZV31NavItem(ZV31Glyph.calendar, s['navSchedule'], key: const Key('tab-calendar')),
+          ZV31NavItem(ZV31Glyph.team, s['team'], key: const Key('tab-team')),
+          ZV31NavItem(ZV31Glyph.store, s['navBusiness'], key: const Key('tab-profile')),
         ],
-      ),
-      ),
+      )),
       ),
     );
+  }
+
+  Future<void> _openServices() => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => ServicesScreen(key: const Key('tab-body-services'), api: widget.services)),
+  );
+
+  /// Figures need BOOKINGS_READ_ALL, codes FINANCE_READ: a role with neither gets no entry.
+  VoidCallback? _openMarketing(PartnerPermissions permissions) {
+    final marketing = marketingOf(widget.api);
+    if (marketing == null || !(permissions.canReadAllBookings || permissions.canSeeFinance)) return null;
+    return () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MarketingScreen(api: marketing)));
   }
 
   Future<void> _openDisputes() async {

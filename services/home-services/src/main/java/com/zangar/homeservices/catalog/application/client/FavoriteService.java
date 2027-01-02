@@ -27,10 +27,10 @@ public class FavoriteService {
         return repo.favorites(subject, CatalogLanguage.of(lang), images::url);
     }
 
-    /** Only active services can be added. */
+    /** Only services that can be ordered now can be added. */
     @Transactional
     public void add(String subject, UUID serviceId) {
-        if (!repo.offerActive(serviceId)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+        if (!repo.orderable(serviceId)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
         repo.add(subject, serviceId);
     }
 

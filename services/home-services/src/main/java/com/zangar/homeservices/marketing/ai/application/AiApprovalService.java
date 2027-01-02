@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 import com.zangar.homeservices.marketing.ai.application.AiModels.Approval;
 import com.zangar.homeservices.marketing.ai.application.AiModels.Settings;
+import com.zangar.homeservices.marketing.ai.domain.AgentCatalog;
 import com.zangar.homeservices.marketing.ai.domain.AutonomyPolicy;
 import com.zangar.homeservices.marketing.ai.infrastructure.AiApprovalRepository;
 import com.zangar.homeservices.marketing.application.CampaignModels.CampaignView;
@@ -58,6 +59,7 @@ public class AiApprovalService {
     }
 
     public Approval request(String actor, UUID campaignId, String rationale, String idempotencyKey) {
+        requireHuman(actor);
         flags.require(AiMarketingService.FLAG);
         if (idempotencyKey != null) {
             var existing = repository.findByIdempotencyKey(actor, idempotencyKey);
@@ -81,6 +83,7 @@ public class AiApprovalService {
     }
 
     public Approval decide(String actor, UUID id, String decision, String note) {
+        requireHuman(actor);
         Approval a = get(id);
         if (!"PENDING_APPROVAL".equals(a.status()) && !("cancel".equals(decision) && "APPROVED".equals(a.status()))) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The approval is " + a.status());
@@ -106,6 +109,7 @@ public class AiApprovalService {
 
     /** Runs the approved action once. The claim is an atomic status change, so a double click or retry cannot execute twice. */
     public Approval execute(String actor, UUID id) {
+        requireHuman(actor);
         Approval a = get(id);
         if (!"APPROVED".equals(a.status())) throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The approval is " + a.status());
         check(AutonomyPolicy.Kind.valueOf(a.kind()), a.spendTenge());
@@ -118,6 +122,13 @@ public class AiApprovalService {
             repository.markFailed(id, code.length() > 60 ? code.substring(0, 60) : code);
         }
         return get(id);
+    }
+
+    /** An agent can neither ask for, decide nor run an approval, its own included, whatever the four-eyes setting is. */
+    private static void requireHuman(String actor) {
+        if (actor.startsWith(AgentCatalog.PRINCIPAL_PREFIX)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "agent_not_permitted", "Agents cannot use the Approval Center");
+        }
     }
 
     /** Policy check against owner settings and registered spend; called at request, approval and execution time. */

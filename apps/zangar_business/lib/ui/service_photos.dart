@@ -8,7 +8,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'service_field.dart';
+import 'service_v31.dart';
 import 'strings.dart';
+import 'v31_work_theme.dart';
 
 /// The gallery contract accepts JPEG, PNG or WebP up to 2 MiB (`ImageSpec`); the server re-checks both.
 const maxGalleryPhotoBytes = 2 * 1024 * 1024;
@@ -172,17 +174,29 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
     final s = Strings.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s['svcGalleryDeleteTitle']),
-        content: Text(s['svcGalleryDeleteBody']),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s['back'])),
-          TextButton(
-            key: const Key('svc-gallery-delete-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(s['svcGalleryDelete']),
-          ),
-        ],
+      builder: (_) => V31WorkTheme(
+        child: Builder(
+          builder: (context) {
+            final z = ZV31.of(context);
+            return AlertDialog(
+              title: Text(s['svcGalleryDeleteTitle']),
+              content: Text(s['svcGalleryDeleteBody']),
+              actionsOverflowDirection: VerticalDirection.down,
+              actions: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const Key('svc-gallery-delete-confirm'),
+                    onPressed: () => Navigator.pop(context, true),
+                    style: FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg),
+                    child: Text(s['svcGalleryDelete']),
+                  ),
+                ),
+                SizedBox(width: double.infinity, child: TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s['cancel']))),
+              ],
+            );
+          },
+        ),
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -285,38 +299,35 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final existing = _existingLoaded ? _visibleExisting() : const <GalleryImage>[];
-    return SoftCard(
+    return Column(
       key: const Key('svc-photos'),
-      padding: const EdgeInsets.all(ZSpace.sm + 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.sm,
-            children: [
-              for (final (i, image) in existing.indexed) _existingTile(s, colors, image, main: i == 0),
-              for (var i = 0; i < _photos.length; i++) _tile(s, colors, i, _photos[i]),
-              AddPhotoTile(key: const Key('svc-photos-add'), label: s['svcPhotosAdd'], onTap: _busy ? null : _add),
-            ],
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: ZSpace.sm),
-            Text(_error!, key: const Key('svc-photos-error'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger, fontWeight: FontWeight.w600)),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (i, image) in existing.indexed) _existingTile(s, z, image, main: i == 0),
+            for (var i = 0; i < _photos.length; i++) _tile(s, z, i, _photos[i]),
           ],
-          if (_hasPending || _busy) ...[
-            const SizedBox(height: ZSpace.sm),
-            FilledButton(
-              key: const Key('svc-photos-upload'),
-              onPressed: _busy || !_hasPending ? null : _upload,
-              child: _busy ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s['svcPhotosUpload']),
-            ),
-          ],
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton(key: const Key('svc-photos-add'), onPressed: _busy ? null : _add, child: Text(s['svcPhotosAdd'])),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, key: const Key('svc-photos-error'), style: ZV31Text.captionStrong.copyWith(color: z.dangerFg)),
         ],
-      ),
+        if (_hasPending || _busy) ...[
+          const SizedBox(height: 8),
+          FilledButton(
+            key: const Key('svc-photos-upload'),
+            onPressed: _busy || !_hasPending ? null : _upload,
+            child: _busy ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s['svcPhotosUpload']),
+          ),
+        ],
+      ],
     );
   }
 
@@ -328,31 +339,31 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
     ];
   }
 
-  Widget _existingTile(Strings s, ZangarColors colors, GalleryImage image, {required bool main}) {
+  Widget _existingTile(Strings s, ZV31 z, GalleryImage image, {required bool main}) {
     return SizedBox(
       key: Key('svc-gallery-${image.id}'),
-      width: 104,
+      width: 110,
       child: Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(ZSpace.radius),
+            borderRadius: BorderRadius.circular(z.radiusControl),
             child: image.url == null
                 ? Container(
-                    width: 104,
-                    height: 104,
-                    color: colors.primaryContainer,
-                    child: Icon(Icons.photo_outlined, color: colors.primary),
+                    width: 110,
+                    height: 96,
+                    color: z.surfaceAlt,
+                    child: Icon(Icons.photo_outlined, color: z.inkMuted),
                   )
                 : Image.network(
                     image.url!,
-                    width: 104,
-                    height: 104,
+                    width: 110,
+                    height: 96,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
-                      width: 104,
-                      height: 104,
-                      color: colors.primaryContainer,
-                      child: Icon(Icons.broken_image_outlined, color: colors.primary),
+                      width: 110,
+                      height: 96,
+                      color: z.surfaceAlt,
+                      child: Icon(Icons.broken_image_outlined, color: z.inkMuted),
                     ),
                   ),
           ),
@@ -367,44 +378,44 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
     );
   }
 
-  Widget _tile(Strings s, ZangarColors colors, int index, _SessionPhoto item) {
+  Widget _tile(Strings s, ZV31 z, int index, _SessionPhoto item) {
     final (icon, label, color) = switch (item.status) {
       _PhotoStatus.selected => (
         Icons.photo_outlined,
         s['svcPhotosSelected'],
-        colors.muted,
+        z.inkMuted,
       ),
       _PhotoStatus.uploading => (
         Icons.upload_outlined,
         s['svcPhotosSelected'],
-        colors.primary,
+        z.primary,
       ),
       _PhotoStatus.uploaded => (
         Icons.check_circle_outline,
         s['svcPhotosUploaded'],
-        colors.success.fg,
+        z.successFg,
       ),
       _PhotoStatus.failed => (
         Icons.error_outline,
         s['svcPhotosFailed'],
-        colors.danger,
+        z.dangerFg,
       ),
     };
     return SizedBox(
       key: Key('svc-photo-$index'),
-      width: 104,
+      width: 110,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Stack(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(ZSpace.radius),
+                borderRadius: BorderRadius.circular(z.radiusControl),
                 child: Image.memory(
                   item.photo.bytes,
                   key: Key('svc-photo-preview-$index'),
-                  width: 104,
-                  height: 104,
+                  width: 110,
+                  height: 96,
                   fit: BoxFit.cover,
                 ),
               ),
@@ -416,11 +427,11 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
                 ),
             ],
           ),
-          const SizedBox(height: ZSpace.xs),
+          const SizedBox(height: 4),
           Row(
             children: [
               Icon(icon, size: 16, color: color),
-              const SizedBox(width: ZSpace.xs),
+              const SizedBox(width: 4),
               Expanded(
                 child: Text(label, style: TextStyle(color: color)),
               ),
@@ -430,4 +441,22 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
       ),
     );
   }
+}
+
+/// The photo page of one service (BZ-V3-105).
+class ServicePhotosScreen extends StatelessWidget {
+  const ServicePhotosScreen({super.key, required this.api, required this.serviceId, this.picker, this.uploader});
+  final ServicesApi api;
+  final String serviceId;
+  final ServicePhotoPicker? picker;
+  final ServicePhotoUploader? uploader;
+
+  @override
+  Widget build(BuildContext context) => ServicePage(
+    title: Strings.of(context)['svcPhotosRow'],
+    builder: (context) => ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [ServicePhotosSection(api: api, serviceId: serviceId, picker: picker, uploader: uploader)],
+    ),
+  );
 }

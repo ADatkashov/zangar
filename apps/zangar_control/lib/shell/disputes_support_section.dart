@@ -1,11 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../admin/access.dart';
+import '../admin/access_scope.dart';
+import '../disputes/dispute_cases_api.dart';
 import '../disputes/disputes_api.dart';
 import '../support/support_api.dart';
+import '../support/support_sla_api.dart';
+import '../ui/dispute_v31.dart';
+import '../ui/localization/phone_queue_loc.dart';
+import '../ui/phone_queue.dart';
 import '../ui/queue_screen.dart';
 import '../ui/strings.dart';
 import '../ui/support_queue_screen.dart';
+import '../ui/wired/derive.dart';
 
 /// Disputes and support behind one menu entry, switched by two chips.
 class DisputesSupportSection extends StatelessWidget {
@@ -17,8 +25,12 @@ class DisputesSupportSection extends StatelessWidget {
     required this.onSegment,
     required this.onGoHome,
     required this.onGoSettings,
+    this.cases,
   });
   final DisputesApi disputes;
+
+  /// Overrides the dispute-case client derived from [disputes] (tests).
+  final DisputeCasesApi? cases;
   final SupportApi support;
 
   /// 0 = disputes, 1 = support.
@@ -30,37 +42,50 @@ class DisputesSupportSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    Widget chip(String key, String label, int value) => ChoiceChip(
-      key: Key(key),
-      label: Text(s[label]),
-      selected: segment == value,
-      onSelected: (_) => onSegment(value),
-    );
+    // Every support endpoint needs DISPUTES_RESOLVE; the queue itself is readable without it.
+    final canSupport = AccessScope.can(context, Perm.disputesResolve);
+    Widget chip(String key, String label, int value) =>
+        ChoiceChip(key: Key(key), label: Text(s[label]), selected: (canSupport ? segment : 0) == value, onSelected: (_) => onSegment(value));
+    final showSupport = segment != 0 && canSupport;
+    // On a phone the queues draw their own chip row (Figma 127:245769, 127:251977). The disputes frame has no switch
+    // (support opens from Today); the support sheet keeps the way back.
+    final inRow = phoneQueue(context) && (showSupport ? supportSlaOf(support) != null : (cases ?? deriveDisputeCases(disputes)) != null);
+    final switcher = !inRow || !showSupport
+        ? null
+        : Builder(
+            builder: (sheet) => V31Pill(
+              key: const Key('seg-disputes'),
+              label: pq(context, 'toDisputes'),
+              onTap: () {
+                Navigator.of(sheet).pop(); // the switch sits in the queue's sheet
+                onSegment(0);
+              },
+            ),
+          );
     return Column(
       children: [
-        SafeArea(
-          bottom: false,
-          child: SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
-              children: [
-                Padding(padding: const EdgeInsets.only(right: ZSpace.xs), child: chip('seg-disputes', 'tabQueue', 0)),
-                chip('seg-support', 'tabSupport', 1),
-              ],
+        if (!inRow)
+          SafeArea(
+            bottom: false,
+            child: SizedBox(
+              height: 52,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg, vertical: ZSpace.xs),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: ZSpace.xs),
+                    child: chip('seg-disputes', 'tabQueue', 0),
+                  ),
+                  if (canSupport) chip('seg-support', 'tabSupport', 1),
+                ],
+              ),
             ),
           ),
-        ),
         Expanded(
-          child: segment == 0
-              ? QueueScreen(key: const Key('tab-body-queue'), api: disputes, onGoHome: onGoHome, onGoSettings: onGoSettings)
-              : SupportQueueScreen(
-                  key: const Key('tab-body-support'),
-                  api: support,
-                  onGoHome: onGoHome,
-                  onGoSettings: onGoSettings,
-                ),
+          child: !showSupport
+              ? QueueScreen(key: const Key('tab-body-queue'), api: disputes, cases: cases, onGoHome: onGoHome, onGoSettings: onGoSettings)
+              : SupportQueueScreen(key: const Key('tab-body-support'), api: support, switcher: switcher, onGoHome: onGoHome, onGoSettings: onGoSettings),
         ),
       ],
     );

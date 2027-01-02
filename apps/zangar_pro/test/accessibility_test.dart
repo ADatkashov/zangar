@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/profile_company_screen.dart';
 import 'package:zangar_pro/shell/profile_green_scaffold.dart';
 import 'package:zangar_pro/shell/profile_header.dart';
@@ -21,6 +22,7 @@ import 'package:zangar_pro/ui/report_photos.dart';
 import 'package:zangar_pro/ui/review_details_screen.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
 import 'package:zangar_pro/ui/schedule_screen.dart';
+import 'package:zangar_pro/ui/availability_card.dart';
 import 'package:zangar_pro/ui/state_illustrations.dart';
 import 'package:zangar_pro/ui/strings.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
@@ -92,13 +94,6 @@ Future<void> _pump(WidgetTester t, Widget home, {bool dark = false}) async {
 
 void main() {
   group('contrast (WCAG AA 4.5:1 body text)', () {
-    // Token pairs below 4.5:1 that live in packages/zangar_design (read-only);
-    // recorded as findings, not fixed here.
-    const packageFindings = {
-      'light muted on primaryContainer',
-      'dark muted on primaryContainer',
-      'dark danger on primaryContainer',
-    };
     for (final dark in [false, true]) {
       final theme = dark ? proDarkTheme() : proLightTheme();
       final z = theme.extension<ZangarColors>()!;
@@ -119,11 +114,7 @@ void main() {
           final name = '$mode ${f.key} on ${s.key}';
           test(name, () {
             final r = contrast(f.value, s.value);
-            if (packageFindings.contains(name)) {
-              expect(r, lessThan(4.5), reason: 'finding resolved? update doc');
-            } else {
-              expect(r, greaterThanOrEqualTo(4.5), reason: '$name = $r');
-            }
+            expect(r, greaterThanOrEqualTo(4.5), reason: '$name = $r');
           });
         }
       }
@@ -181,7 +172,8 @@ void main() {
     }
 
     testWidgets('availability card white text on the gradient', (t) async {
-      await _pump(t, shell(tripApi()));
+      // The full card lives on the schedule screen; the Today screen uses its one-line form.
+      await _pump(t, Scaffold(body: AvailabilityCard(api: tripApi(), initialAvailable: true, onChanged: (_) {})));
       final card = find.byKey(const Key('availability-card'));
       final deco =
           t
@@ -295,7 +287,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('reviews: one rating value, order, filters', (t) async {
+    testWidgets('reviews: one rating value and order', (t) async {
       final h = t.ensureSemantics();
       final api = tripApi()
         ..meData = const ProMe(
@@ -314,14 +306,14 @@ void main() {
       expect(card, isNot(contains('4.0')));
       _expectOrder(card.split('\n'), [
         'Rating 4 out of 5',
-        'Neat work',
         'Tap repair',
-        'Z-10458',
+        'Neat work',
       ]);
+      // Frame 127:203922: the row carries no order number; the review's own screen reads it.
+      expect(card, isNot(contains('Z-10458')));
       _expectOrder(_spoken(t), [
-        'Customer reviews',
+        'Reviews',
         'Rating 4,0 out of 5',
-        'Rating 5 out of 5, reviews: 0',
         'Neat work',
       ]);
       h.dispose();
@@ -333,11 +325,11 @@ void main() {
       final h = t.ensureSemantics();
       await _pump(t, ReviewDetailsScreen(review: _review, onOpenJob: (_) {}));
       _expectOrder(_spoken(t), [
-        'Z-10458',
         'Rating 4 out of 5',
         'Neat work',
-        'Punctuality: yes',
+        'Arrived on time: yes',
         ': no',
+        'Z-10458',
       ]);
       expect(_spoken(t).join(), isNot(contains('4.0')));
       h.dispose();
@@ -364,15 +356,12 @@ void main() {
           const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
         );
       await _pump(t, Scaffold(body: ScheduleScreen(api: api)));
-      expect(
-        t.getSemantics(find.text('Day schedule')),
-        _heading('Day schedule'),
-      );
-      _expectOrder(_spoken(t), ['Day schedule', 'Day', 'Week', 'Month', 'Today']);
-      expect(find.byTooltip('Previous day'), findsOneWidget);
-      expect(find.byTooltip('Next day'), findsOneWidget);
-      // Time first, then the card of that job.
-      _expectOrder(_spoken(t), ['08:00', 'Z-10432', '10:00', 'Z-10453']);
+      // Design V2: the screen title is in the app header, the screen starts at its mode switch.
+      _expectOrder(_spoken(t), ['Day', 'Week', 'Month', '4 jobs']);
+      expect(find.byTooltip('Previous week'), findsOneWidget);
+      expect(find.byTooltip('Next week'), findsOneWidget);
+      // Each row starts with its time; earliest first.
+      _expectOrder(_spoken(t), ['08:00 · ', '10:00 · ', '14:00 · ', '16:00 · ']);
 
       await t.tap(find.byKey(const Key('schedule-mode-week')));
       await t.pumpAndSettle();
@@ -419,8 +408,8 @@ void main() {
           ),
         ),
       );
+      // Design V2: the title is in the app header; the card starts with the name.
       _expectOrder(_spoken(t), [
-        'Profile',
         'Master',
         'Company',
         'Rating 4.8 out of 5',
@@ -453,26 +442,23 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('choice screen announces the selected option', (t) async {
+    testWidgets('choice sheet announces the selected option', (t) async {
       final h = t.ensureSemantics();
       await _pump(
         t,
-        ProfileChoiceScreen<String>(
-          title: 'Language',
-          hint: 'Pick one',
-          current: 'en',
-          confirmKey: const Key('ok'),
-          onConfirm: (_) {},
-          options: const [
-            ('en', 'English', Key('en')),
-            ('ru', 'Русский', Key('ru')),
-          ],
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showProfileLanguageSheet(context, AppSettings()),
+            child: const Text('open'),
+          ),
         ),
       );
-      _expectOrder(_spoken(t), ['Language', 'Pick one', 'English', 'Русский']);
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      _expectOrder(_spoken(t), ['Language', 'Қазақша', 'Русский', 'English']);
       for (final (key, checked) in [
-        ('en', CheckedState.isTrue),
-        ('ru', CheckedState.isFalse),
+        ('lang-opt-en', CheckedState.isTrue),
+        ('lang-opt-ru', CheckedState.isFalse),
       ]) {
         final n = t.getSemantics(find.byKey(Key(key)));
         expect(n.flagsCollection.isChecked, checked);
@@ -494,7 +480,7 @@ void main() {
       );
       expect(
         t.getSemantics(find.byKey(const Key('availability-back'))).label,
-        'Back',
+        'Close',
       );
       expect(
         t.getSemantics(find.byKey(const Key('availability-screen-switch'))).label,
@@ -508,17 +494,14 @@ void main() {
     testWidgets('dashboard: headings, switch label, bottom nav', (t) async {
       final h = t.ensureSemantics();
       await _pump(t, shell(tripApi()));
-      expect(
-        t.getSemantics(find.text('My jobs today')),
-        isA<SemanticsNode>().having((n) => n.label, 'label', 'My jobs today').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
-      );
       final sw = t.getSemantics(find.byKey(const Key('availability-switch')));
       expect(sw.label, 'Available for new jobs');
       expect(sw.flagsCollection.isToggled, isNot(Tristate.none));
       for (final (key, label, selected) in [
-        ('tab-home', 'Home', true),
+        ('tab-home', 'Today', true),
         ('tab-orders', 'Orders', false),
         ('tab-schedule', 'Schedule', false),
+        ('tab-income', 'Income', false),
         ('tab-profile', 'Profile', false),
       ]) {
         final n = t.getSemantics(find.byKey(Key(key)));
@@ -553,7 +536,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('job details: heading, progress steps, one node per pill', (
+    testWidgets('job details: heading, stage, labelled call, the slide as one button', (
       t,
     ) async {
       final h = t.ensureSemantics();
@@ -561,7 +544,7 @@ void main() {
         t,
         JobScreen(
           job: ui.job(
-            JobStatus.enRoute,
+            JobStatus.inProgress,
             id: 'x',
             slot: DateTime(2026, 12, 14, 14),
             title: 'Fix tap',
@@ -575,18 +558,11 @@ void main() {
         t.getSemantics(find.text('Order №Z-1')),
         isA<SemanticsNode>().having((n) => n.label, 'label', 'Order №Z-1').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
       );
-      final cur = t.getSemantics(find.byKey(const Key('job-step-enRoute')));
-      expect(cur.label, 'On the way');
-      expect(cur.flagsCollection.isSelected, Tristate.isTrue);
-      final other = t.getSemantics(find.byKey(const Key('job-step-arrived')));
-      expect(other.flagsCollection.isSelected, Tristate.isFalse);
-      // The status pill is a single labelled node: the inner icon and text
-      // must not be announced a second time.
-      for (final p in find.byType(ProStatusPill).evaluate()) {
-        final n = t.getSemantics(find.byWidget(p.widget));
-        expect(n.label, isNotEmpty);
-        expect(n.childrenCount, 0);
-      }
+      // The bar itself is decoration: the stage is read once, as text.
+      expect(t.getSemantics(find.text('Stage 4 of 5')).label, contains('Stage 4 of 5'));
+      expect(t.getSemantics(find.byKey(const Key('today-call'))).tooltip, isNotEmpty);
+      final slide = t.getSemantics(find.bySemanticsLabel('Work completed').first);
+      expect(slide.flagsCollection.isButton, isTrue);
       h.dispose();
     });
   });

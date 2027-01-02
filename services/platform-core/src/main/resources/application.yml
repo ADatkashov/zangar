@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: ${SERVICE_NAME:platform-core-service}
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:20s}
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      # This service owns only the core schema of platform_db (ADR-025).
+      schema: core
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:3000}
+  flyway:
+    # Runtime never migrates and never holds migration credentials. See application-migrate.yml.
+    enabled: false
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+logging:
+  structured:
+    format:
+      console: ecs
+zangar:
+  core:
+    # "client=domain,..." of the confidential Identity clients of the domain services. Empty: nobody is accepted.
+    clients: ${ZANGAR_CORE_CLIENTS:}
+    service-audience: ${ZANGAR_CORE_SERVICE_AUDIENCE:zangar-platform-core}
+    reference:
+      enabled: ${ZANGAR_CORE_REFERENCE_ENABLED:false}
+    # City and company modules: off, and nobody may use them until control operator subjects are listed.
+    cities:
+      enabled: ${ZANGAR_CORE_CITIES_ENABLED:false}
+      admins: ${ZANGAR_CORE_CITY_ADMINS:}
+    companies:
+      enabled: ${ZANGAR_CORE_COMPANIES_ENABLED:false}
+      admins: ${ZANGAR_CORE_COMPANY_ADMINS:}
+    # Central security audit (ADR-025). Off: no inbound type is accepted and the Control API does not exist.
+    trust:
+      enabled: ${ZANGAR_CORE_TRUST_ENABLED:false}
+      # Identity subjects of the Control operators who may read the audit. Empty: nobody.
+      readers: ${ZANGAR_CORE_TRUST_READERS:}
+      # 0 keeps every record; otherwise at least 30 days. No period is decided yet.
+      retention-days: ${ZANGAR_CORE_TRUST_RETENTION_DAYS:0}
+      retention-interval: ${ZANGAR_CORE_TRUST_RETENTION_INTERVAL:PT6H}
+  security:
+    issuer: ${OIDC_ISSUER}
+    audience: ${OIDC_AUDIENCE:zangar-api}
+    jwk-set-uri: ${OIDC_JWK_SET_URI}
+management:
+  metrics:
+    distribution:
+      slo:
+        http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s,30s
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db

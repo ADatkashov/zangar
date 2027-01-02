@@ -63,18 +63,14 @@ const _tall = Size(1487, 1058);
 
 void main() {
   for (final entry in const {
-    'specialist-performance': ['tab-specialists', 'specialist-sp1', 'sp-performance'],
-    'company-performance': ['tab-business', 'company-p1', 'biz-performance'],
-    'company-history': ['tab-business', 'company-p1', 'biz-orders'],
-    'company-accrual': ['tab-business', 'company-p1', 'biz-accrual'],
     'payout-details': ['tab-finance', 'fin-tab-payouts', 'payout-p1'],
     'payment-details': ['tab-finance', 'payment-pay-1'],
     'payment-refunds': ['tab-finance', 'fin-seg-refunds'],
     'payment-export': ['tab-finance', 'fin-export'],
-    'company-profile': ['tab-business', 'company-p1'],
-    'specialist-history-all': ['tab-specialists', 'specialist-sp2', 'sp-open-history', 'history-completed-false'],
-    'specialist-history': ['tab-specialists', 'specialist-sp2', 'sp-open-history'],
-    'specialist-detail': ['tab-specialists', 'specialist-sp2'],
+    'company-profile': ['tab-business', 'company-p1', 'biz-open-card'],
+    'specialist-history-all': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2', 'sp-open-history', 'history-completed-false'],
+    'specialist-history': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2', 'sp-open-history'],
+    'specialist-detail': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2'],
     'analytics-business': ['tab-analytics', 'ana-tab-business'],
     'analytics-specialists': ['tab-analytics', 'ana-tab-specialists'],
     'analytics-services': ['tab-analytics', 'ana-tab-services'],
@@ -157,17 +153,11 @@ void main() {
   testWidgets('capture settings', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-settings-light', _shell(), logical: const Size(1671, 941), settle: (WidgetTester t) async {
       await _go('tab-settings')(t);
-      await t.scrollUntilVisible(
-        find.byKey(const Key('set-security-card')),
-        120,
-        scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first,
-      );
-      await t.pumpAndSettle();
     });
   });
 
   testWidgets('capture specialists', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-specialists-light', _shell(), logical: _tall, settle: _go('tab-specialists'));
+    await captureScreen(t, 'ctrl-specialists-light', _shell(), logical: _tall, settle: _go('tab-business'));
   });
 
   testWidgets('capture orders map', skip: !shotsEnabled, (t) async {

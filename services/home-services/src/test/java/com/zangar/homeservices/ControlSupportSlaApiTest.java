@@ -68,6 +68,8 @@ class ControlSupportSlaApiTest extends IntegrationBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.priority").value("high"));
         mvc.perform(put(base + "/priority").with(BookingApiTest.control()).contentType("application/json").content("{\"priority\":\"urgent\"}"))
                 .andExpect(status().isBadRequest());
+        jdbc.sql("INSERT INTO control_operator (subject, display_name, role, invited_by) VALUES (:s, 'Support', 'support', 'seed')")
+                .param("s", "op-" + tag).update();
         mvc.perform(put(base + "/assignment").with(operator("op-" + tag)).contentType("application/json")
                 .content("{\"assigneeSubject\":\"someone-else\"}")).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("invalid_assignee"));

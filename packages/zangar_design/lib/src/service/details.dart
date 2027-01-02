@@ -45,7 +45,10 @@ class ZServiceRating extends StatelessWidget {
 
 /// Main card: title, description, rating and the price.
 class ZServiceInfoCard extends StatelessWidget {
-  const ZServiceInfoCard({super.key, required this.title, required this.description, required this.rating, required this.price, this.footer});
+  const ZServiceInfoCard({super.key, required this.title, required this.description, required this.rating, required this.price, this.footer, this.badges = const []});
+
+  /// Short facts above the title (category, fixed price).
+  final List<String> badges;
   final String title;
   final String description;
   final Widget rating;
@@ -70,6 +73,17 @@ class ZServiceInfoCard extends StatelessWidget {
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (badges.isNotEmpty) ...[
+          Wrap(spacing: u(14), runSpacing: u(10), children: [
+            for (final b in badges)
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: u(20), vertical: u(8)),
+                decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(u(24))),
+                child: Text(b, style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.ink, height: 1.2)),
+              ),
+          ]),
+          SizedBox(height: u(18)),
+        ],
         Text(
           title,
           key: const Key('details-title'),
@@ -253,6 +267,34 @@ class _CardShell extends StatelessWidget {
         border: Border.all(color: c.cardBorder, width: 1.2),
       ),
       child: child,
+    );
+  }
+}
+
+/// A tinted reassurance line with a shield, e.g. «Оплата после работы · 0% комиссии».
+class ZServiceNote extends StatelessWidget {
+  const ZServiceNote({super.key, required this.title, required this.body});
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ZHomeColors.of(context);
+    final u = context.hpx;
+    return Container(
+      padding: EdgeInsets.all(u(28)),
+      decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(u(30))),
+      child: Row(children: [
+        Icon(Icons.verified_user_rounded, color: c.accent, size: u(52)),
+        SizedBox(width: u(24)),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink, height: 1.25)),
+            SizedBox(height: u(4)),
+            Text(body, style: zHomeText(size: u(24), color: c.hint, height: 1.3)),
+          ]),
+        ),
+      ]),
     );
   }
 }

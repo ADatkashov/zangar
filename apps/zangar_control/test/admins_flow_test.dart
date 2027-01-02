@@ -12,33 +12,31 @@ Future<FakeAdmin> open(WidgetTester t, {Size size = const Size(1400, 900), Strin
 }
 
 void main() {
-  testWidgets('wide: operator table with role and status badges, self and bootstrap rows have no menu', (t) async {
+  testWidgets('wide: operator table with role and status badges, actions sit in the panel, no export', (t) async {
     await open(t);
     expect(find.byKey(const Key('operators-table')), findsOneWidget);
     expect(find.text('Aigerim Support'), findsOneWidget);
     expect(find.text('Супер-администратор'), findsWidgets);
     expect(find.text('Неактивен'), findsOneWidget);
-    expect(find.byKey(const Key('op-menu-s-2')), findsOneWidget);
-    expect(find.byKey(const Key('op-menu-me-1')), findsNothing); // self
+    expect(find.byKey(const Key('op-menu-s-2')), findsNothing);
+    expect(find.byKey(const Key('admin-export')), findsNothing);
+    await t.tap(find.byKey(const Key('op-me-1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('op-panel-role')), findsNothing); // self
     expect(find.text('Это вы'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('export sends the current search to the server', (t) async {
-    final api = await open(t);
-    await t.enterText(find.byKey(const Key('admin-search')), 'aig');
-    await t.pump(const Duration(milliseconds: 400));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('admin-export')));
-    await t.pump();
-    expect(api.exports.single, (null, null, 'aig'));
-  });
-
-  testWidgets('compact: cards, no overflow, invite is an icon button', (t) async {
+  testWidgets('phone: flat operator rows only, the row opens the actions', (t) async {
     await open(t, size: const Size(390, 800));
     expect(find.byKey(const Key('operators-table')), findsNothing);
-    expect(find.byKey(const Key('op-s-2')), findsOneWidget);
-    expect(find.byKey(const Key('admin-invite')), findsOneWidget);
+    expect(find.byKey(const Key('admin-invite')), findsNothing);
+    expect(find.byKey(const Key('admin-search')), findsNothing);
+    expect(find.byKey(const Key('admin-tab-audit')), findsNothing);
+    await t.tap(find.byKey(const Key('op-s-2')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('op-role-s-2')), findsOneWidget);
+    expect(find.byKey(const Key('op-toggle-s-2')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -142,9 +140,9 @@ void main() {
 
   testWidgets('change role sends role and reason, then reloads', (t) async {
     final api = await open(t);
-    await t.tap(find.byKey(const Key('op-menu-s-2')));
+    await t.tap(find.byKey(const Key('op-s-2')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('op-role-s-2')));
+    await t.tap(find.byKey(const Key('op-panel-role')));
     await t.pumpAndSettle();
     expect(t.widget<FilledButton>(find.byKey(const Key('role-confirm'))).onPressed, isNull); // unchanged role
     await t.tap(find.byKey(const Key('role-field')));
@@ -160,17 +158,17 @@ void main() {
 
   testWidgets('deactivate asks for confirmation with a reason; cancel changes nothing', (t) async {
     final api = await open(t);
-    await t.tap(find.byKey(const Key('op-menu-s-2')));
+    await t.tap(find.byKey(const Key('op-s-2')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('op-toggle-s-2')));
+    await t.tap(find.byKey(const Key('op-panel-toggle')));
     await t.pumpAndSettle();
     expect(find.textContaining('Деактивировать Aigerim Support?'), findsOneWidget);
     await t.tap(find.text('Отмена'));
     await t.pumpAndSettle();
     expect(api.calls, isEmpty);
-    await t.tap(find.byKey(const Key('op-menu-s-2')));
+    await t.tap(find.byKey(const Key('op-s-2')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('op-toggle-s-2')));
+    await t.tap(find.byKey(const Key('op-panel-toggle')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('reason-field')), 'увольнение');
     await t.tap(find.byKey(const Key('reason-confirm')));
@@ -181,9 +179,9 @@ void main() {
 
   testWidgets('activate an inactive operator; conflicting state shows the message and reloads', (t) async {
     final api = await open(t);
-    await t.tap(find.byKey(const Key('op-menu-s-3')));
+    await t.tap(find.byKey(const Key('op-s-3')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('op-toggle-s-3')));
+    await t.tap(find.byKey(const Key('op-panel-toggle')));
     await t.pumpAndSettle();
     api.writeError = const ControlApiException(409, 'last_super_admin');
     await t.tap(find.byKey(const Key('reason-confirm')));
@@ -191,9 +189,9 @@ void main() {
     expect(find.text('Должен остаться хотя бы один активный супер-администратор'), findsOneWidget);
     api.writeError = null;
     await t.pump(const Duration(seconds: 5));
-    await t.tap(find.byKey(const Key('op-menu-s-3')));
+    await t.tap(find.byKey(const Key('op-s-3')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('op-toggle-s-3')));
+    await t.tap(find.byKey(const Key('op-panel-toggle')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('reason-confirm')));
     await t.pumpAndSettle();
@@ -225,8 +223,34 @@ void main() {
     expect(find.byKey(const Key('audit-table')), findsOneWidget);
   });
 
+  testWidgets('audit log: the changes history is filtered by object and can be left', (t) async {
+    final api = await open(t);
+    api.changes = [
+      (id: 1, actorSubject: 'op-1', action: 'settings.orders', resourceId: 'platform', createdAt: DateTime.utc(2026, 12, 1)),
+      (id: 2, actorSubject: 'op-2', action: 'service.moderated', resourceId: 'svc-9', createdAt: DateTime.utc(2026, 12, 2)),
+    ];
+    await t.tap(find.byKey(const Key('admin-tab-audit')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('audit-action-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('audit-action-changes')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('change-1')), findsOneWidget);
+    expect(find.byKey(const Key('change-2')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('changes-filter-resource')), 'svc-9');
+    await t.tap(find.byKey(const Key('changes-apply')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('change-1')), findsNothing);
+    expect(find.byKey(const Key('change-2')), findsOneWidget);
+    await t.tap(find.byKey(const Key('audit-action-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('audit-action-all')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('audit-table')), findsOneWidget);
+  });
+
   testWidgets('audit log on compact width uses cards', (t) async {
-    await open(t, size: const Size(390, 800));
+    await open(t, size: const Size(620, 800));
     await t.tap(find.byKey(const Key('admin-tab-audit')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('audit-table')), findsNothing);
@@ -234,12 +258,9 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('sessions and security events are honest absences, never fake data', (t) async {
+  testWidgets('security events are an honest absence, never fake data', (t) async {
     await open(t);
-    await t.tap(find.byKey(const Key('admin-tab-sessions')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('admin-absent-sessions')), findsOneWidget);
-    expect(find.textContaining('Недоступно из этого сервиса'), findsOneWidget);
+    expect(find.byKey(const Key('admin-tab-sessions')), findsNothing);
     await t.tap(find.byKey(const Key('admin-tab-security')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('admin-absent-security')), findsOneWidget);

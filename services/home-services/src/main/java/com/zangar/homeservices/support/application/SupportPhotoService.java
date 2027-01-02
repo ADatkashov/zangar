@@ -5,6 +5,7 @@ import com.zangar.homeservices.booking.application.Dtos.PhotoViewUrl;
 import com.zangar.homeservices.booking.application.Dtos.RequestThreadPhoto;
 import com.zangar.homeservices.booking.application.Dtos.ThreadPhotoUpload;
 import com.zangar.homeservices.booking.application.Dtos.ThreadPhotoView;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.support.infrastructure.SupportPhotoRepository;
 import com.zangar.homeservices.support.infrastructure.SupportRequestRepository;
@@ -28,11 +29,13 @@ public class SupportPhotoService {
     private final SupportPhotoRepository photos;
     private final SupportRequestRepository supports;
     private final PhotoStorage storage;
+    private final SealedUploads uploads;
     private final Clock clock;
     private final SupportRequestService requests;
 
     public SupportPhotoService(SupportPhotoRepository photos, SupportRequestRepository supports, PhotoStorage storage, Clock clock,
-                               SupportRequestService requests) {
+                               SupportRequestService requests, SealedUploads uploads) {
+        this.uploads = uploads;
         this.requests = requests;
         this.photos = photos;
         this.supports = supports;
@@ -56,9 +59,9 @@ public class SupportPhotoService {
     private void removeObject(String key, UUID id) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(key);
+                storage.deletePhoto(key);
             } catch (RuntimeException e) {
-                log.warn("could not remove abandoned support thread photo object {}", id);
+                log.warn("could not remove abandoned support thread photo object");
             }
         });
     }
@@ -91,19 +94,23 @@ public class SupportPhotoService {
         return new ThreadPhotoUpload(new ThreadPhotoView(p.id(), p.contentType(), p.sizeBytes(), p.status(), p.createdAt()), target.url(), target.expiresAt().toString());
     }
 
-    /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
+    /**
+     * Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent.
+     * Not transactional: copying the image must not hold a pooled connection; the one write is conditional on `requested`.
+     */
     public ThreadPhotoView confirmPhoto(String owner, UUID supportId, UUID photoId) {
         ownOrPending(owner, supportId);
         var p = photos.owned(photoId, owner, supportId)
                 .orElseThrow(this::photoNotFound);
         if (!"uploaded".equals(p.status())) {
-            if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
+            String key = uploads.seal(p.storageKey(), p.contentType(), p.sizeBytes());
+            if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            photos.markUploaded(photoId);
+            photos.markUploaded(photoId, key);
+            if (photos.photo(photoId).isEmpty()) uploads.forget(key); // removed meanwhile
         }
-        var done = photos.photo(photoId).orElseThrow();
+        var done = photos.photo(photoId).orElseThrow(this::photoNotFound); // deleted while the image was copied
         return new ThreadPhotoView(done.id(), done.contentType(), done.sizeBytes(), done.status(), done.createdAt());
     }
 

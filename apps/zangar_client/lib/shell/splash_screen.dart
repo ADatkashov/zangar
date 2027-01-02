@@ -3,62 +3,77 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 
-/// Shown while the stored session is restored (reference 24: near-black indigo with glowing ribbon rims, the gem
-/// mark, ZANGAR wordmark, tagline). No network is needed for this step, so it is brief. The reference draws three
-/// pager dots; here they are the loading indicator itself ([ZangarLoadingDots]) rather than carousel decoration,
-/// so the splash shows an honest loading state without implying navigation.
+/// The frame's ground, also the native window behind the first Flutter frame (android colors.xml, iOS LaunchBackground).
+const splashColor = Color(0xFF1B0462);
+const _glow = Color(0xFF7C5CFF);
+const _mark = Color(0xFFB3A2FF);
+const _ink = Color(0xFFF7F3F8);
+const _tagline = Color(0xFFD9D2F5);
+
+/// V3.1 127:102718, shown while the stored session is restored: three soft circles, the mark beside the wordmark, the
+/// tagline and the loading dots. No network is needed for this step, so it is brief. The mark is the app's current one:
+/// the frame's new Z is a proposal the owner has not approved.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
-
-  /// Wordmark tracking: the reference lettering is wider than the bundled face, so it is opened up by spacing.
-  static const _tracking = 3.2;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return ZIosStatusBarOnDark(child: Scaffold(
-      backgroundColor: const Color(0xFF1B0462),
-      body: ZangarSplashBackdrop(
-        key: const Key('splash'),
-        child: SafeArea(
-          child: Stack(
-            children: [
-              Align(
-                alignment: const Alignment(0, -0.10),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // The mark's artwork leaves air around it inside its box; trim it so the wordmark sits as close as the reference.
-                      const SizedBox(height: 135, child: OverflowBox(maxHeight: 148, child: ZangarGemMark(size: 148))),
-                      // Trailing tracking after the last glyph would shift the word left; balance it.
-                      Padding(
-                        padding: const EdgeInsets.only(left: _tracking),
-                        child: Text(
-                          'ZANGAR',
-                          textScaler: TextScaler.noScaling,
-                          style: zHomeText(size: 48, weight: FontWeight.w800, color: Colors.white, letterSpacing: _tracking, height: 1.1),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        s['splashTagline'],
-                        textAlign: TextAlign.center,
-                        style: zHomeText(size: 16, weight: FontWeight.w400, color: Colors.white.withValues(alpha: 0.82), height: 1.25),
-                      ),
-                    ],
-                  ),
+    return ZIosStatusBarOnDark(
+      child: Scaffold(
+        backgroundColor: splashColor,
+        body: CustomPaint(
+          key: const Key('splash'),
+          painter: const _GlowPainter(),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // It shrinks instead of breaking on narrow screens.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const SizedBox(width: 44, height: 37, child: CustomPaint(painter: ZangarMarkPainter(_mark))),
+                        const SizedBox(width: 12),
+                        Text('ZANGAR', textScaler: TextScaler.noScaling, style: ZV31Text.headline.copyWith(color: _ink, fontSize: 34)),
+                      ]),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(s['splashTagline'], textAlign: TextAlign.center, style: ZV31Text.title.copyWith(color: _tagline)),
+                    const SizedBox(height: 20),
+                    ZangarLoadingDots(semanticLabel: s['splashLoading']),
+                  ],
                 ),
               ),
-              Align(
-                alignment: const Alignment(0, 0.615),
-                child: ZangarLoadingDots(semanticLabel: s['splashLoading']),
-              ),
-            ],
+            ),
           ),
         ),
       ),
-    ));
+    );
   }
+}
+
+/// The frame's blurred circles, placed on its 390x844 canvas and scaled to the screen.
+class _GlowPainter extends CustomPainter {
+  const _GlowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 390;
+    for (final (x, y, r, alpha) in const [(50.0, 100.0, 190.0, 0.35), (380.0, 730.0, 210.0, 0.3), (310.0, 180.0, 60.0, 0.18)]) {
+      canvas.drawCircle(
+        Offset(x * k, y / 844 * size.height),
+        r * k,
+        Paint()
+          ..color = _glow.withValues(alpha: alpha)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 45 * k),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlowPainter old) => false;
 }

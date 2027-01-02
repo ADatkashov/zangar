@@ -13,7 +13,7 @@ import java.util.UUID;
  */
 public record Viewer(ClientApp app, String subject, UUID partnerId, boolean partnerWide, UUID specialistId,
                      Set<String> permissions) {
-    /** Control events that every holder of the control role may see. */
+    /** Control events that every active operator may see. */
     public static final String ANY_OPERATOR = "ANY";
 
     public static Viewer client(String subject) { return new Viewer(ClientApp.CLIENT, subject, null, false, null, Set.of()); }
@@ -39,7 +39,8 @@ public record Viewer(ClientApp app, String subject, UUID partnerId, boolean part
             case CLIENT -> subject.equals(r.clientSubject());
             case BUSINESS -> partnerId != null && partnerId.equals(r.partnerId()) && (partnerWide || isMine(r));
             case PRO -> !"location".equals(event.topic()) && isMine(r);
-            case CONTROL -> r.controlPermission() != null
+            // No permission at all means no active operator assignment: such a session is told nothing.
+            case CONTROL -> !permissions.isEmpty() && r.controlPermission() != null
                     && (ANY_OPERATOR.equals(r.controlPermission()) || permissions.contains(r.controlPermission()));
         };
     }

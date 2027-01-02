@@ -20,6 +20,12 @@ variable "service" {
   }
 }
 
+variable "database_name" {
+  type        = string
+  default     = null
+  description = "Physical database name when it is not zangar_<service> (ADR-024: platform_db)."
+}
+
 locals {
   slug = replace(var.service, "-", "_")
 }
@@ -33,7 +39,7 @@ resource "neon_role" "migration_owner" {
 resource "neon_database" "this" {
   project_id = var.project_id
   branch_id  = var.branch_id
-  name       = "zangar_${local.slug}"
+  name       = coalesce(var.database_name, "zangar_${local.slug}")
   owner_name = neon_role.migration_owner.name
 
   lifecycle {

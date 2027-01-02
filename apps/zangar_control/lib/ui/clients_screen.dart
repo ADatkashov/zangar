@@ -1,28 +1,27 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+
 import '../admin/access.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/models.dart';
 import 'access_denied_screen.dart';
 import 'client_card/client_card_screen.dart';
 import 'clients_kpi.dart';
-import 'localization/admin_strings.dart';
+import 'client_card/client_side_panel.dart';
+import 'localization/people_loc.dart';
+import 'clients_table.dart';
+import 'people_v31.dart';
 import 'strings.dart';
-import 'control_palette.dart';
+import '../shell/shell_layout.dart';
 import '../net/server_caps.dart';
 
 /// Clients list (ref 130) over `GET /control/clients`: customers who placed orders,
 /// with order counts and first/last order activity. Phone, registration date and
 /// account status live in Keycloak and are not in this contract — not shown.
 class ClientsScreen extends StatefulWidget {
-  const ClientsScreen({
-    super.key,
-    required this.api,
-    this.onGoHome,
-    this.onGoSettings,
-    this.access,
-  });
+  const ClientsScreen({super.key, required this.api, this.onGoHome, this.onGoSettings, this.access});
   final CatalogApi api;
 
   /// Operator permissions; the client card and the blocked badge appear only when the operator may read clients.
@@ -64,9 +63,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
   bool _loading = true;
   String _query = '';
   int _page = 0;
+  bool _filtersOpen = false;
   static const _size = 10;
   String _status = 'filterAll';
-  String _sort = 'cliThLast';
   final _search = TextEditingController();
 
   @override
@@ -85,17 +84,13 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
   bool _blocked(ClientRow c) => widget.access?.clients?.isBlocked(c.subject) ?? false;
 
+  String? _selected;
+
   VoidCallback? _open(ClientRow c) {
     final access = widget.access;
     if (access?.clients == null) return null;
     return () => openClientCard(context, access!, c.subject, c.displayName);
   }
-
-  (ZStatusKind, String) _badge(Strings s, ClientRow c, DateTime now) => _blocked(c)
-      ? (ZStatusKind.danger, AdminStrings.of(context)['cdBlockedBadge'])
-      : _isActive(c, now)
-      ? (ZStatusKind.success, s['cliStActive'])
-      : (ZStatusKind.neutral, s['cliStInactive']);
 
   @override
   void dispose() {
@@ -126,12 +121,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
               'cliNew7' => 'recent',
               _ => 'all',
             },
-            sort: switch (_sort) {
-              'cliThOrders' => 'orders',
-              'cliThFirst' => 'first',
-              'cliThClient' => 'name',
-              _ => 'last',
-            },
+            sort: 'last',
           );
         } on ControlApiException catch (e) {
           if (!mounted || generation != _generation) return;
@@ -162,15 +152,15 @@ class _ClientsScreenState extends State<ClientsScreen> {
     }
   }
 
-  bool _isActive(ClientRow c, DateTime now) =>
-      c.lastOrderAt != null &&
-      !c.lastOrderAt!.isBefore(now.subtract(const Duration(days: 30)));
+  bool _isActive(ClientRow c, DateTime now) => c.lastOrderAt != null && !c.lastOrderAt!.isBefore(now.subtract(const Duration(days: 30)));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PeopleTheme(builder: (context) => LayoutBuilder(builder: (context, bounds) => _screen(context, bounds.maxWidth)));
+
+  Widget _screen(BuildContext context, double width) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final p = PeopleStrings.of(context);
+    final z = ZV31.of(context);
     final all = _items;
     final now = DateTime.now();
     final query = _query.trim().toLowerCase();
@@ -181,263 +171,226 @@ class _ClientsScreenState extends State<ClientsScreen> {
               if ((_status == 'filterAll' ||
                       (_status == 'cliStActive' && _isActive(c, now)) ||
                       (_status == 'cliStInactive' && !_isActive(c, now)) ||
-                      (_status == 'cliNew7' &&
-                          c.firstOrderAt != null &&
-                          !c.firstOrderAt!.isBefore(
-                            now.subtract(const Duration(days: 7)),
-                          ))) &&
-                  (query.isEmpty ||
-                      '${c.displayName ?? ''} ${c.subject}'
-                          .toLowerCase()
-                          .contains(query)))
+                      (_status == 'cliNew7' && c.firstOrderAt != null && !c.firstOrderAt!.isBefore(now.subtract(const Duration(days: 7))))) &&
+                  (query.isEmpty || '${c.displayName ?? ''} ${c.subject}'.toLowerCase().contains(query)))
                 c,
           ];
-    int recent(DateTime? a, DateTime? b) => a == null
-        ? (b == null ? 0 : 1)
-        : b == null
-        ? -1
-        : b.compareTo(a);
+    // Newest order first; clients without orders last.
     visible.sort((a, b) {
-      final order = switch (_sort) {
-        'cliThClient' => _name(
-          a,
-          s,
-        ).toLowerCase().compareTo(_name(b, s).toLowerCase()),
-        'cliThOrders' => b.orders.compareTo(a.orders),
-        'cliThFirst' => recent(a.firstOrderAt, b.firstOrderAt),
-        _ => recent(a.lastOrderAt, b.lastOrderAt),
-      };
+      final x = a.lastOrderAt, y = b.lastOrderAt;
+      final order = x == null || y == null ? (x == null ? (y == null ? 0 : 1) : -1) : y.compareTo(x);
       return order == 0 ? a.subject.compareTo(b.subject) : order;
     });
     final matched = _result?.matched ?? visible.length;
-    final rows =
-        _result?.items ?? visible.skip(_page * _size).take(_size).toList();
-    final wide =
-        MediaQuery.sizeOf(context).width >= 1180 &&
-        MediaQuery.textScalerOf(context).scale(16) <= 20;
-    Widget menu(
-      String key,
-      String label,
-      String current,
-      List<String> options,
-      IconData icon,
-      ValueChanged<String> select,
-    ) {
-      return PopupMenuButton<String>(
-        key: Key(key),
-        tooltip: '${s[label]} · ${s[current]}',
-        initialValue: current,
-        onSelected: (value) => _change(() {
-          select(value);
+    final rows = _result?.items ?? visible.skip(_page * _size).take(_size).toList();
+    final activeCount = _result?.active ?? all?.where((c) => _isActive(c, now)).length;
+    final newCount = _result?.recent ?? all?.where((c) => c.firstOrderAt != null && !c.firstOrderAt!.isBefore(now.subtract(const Duration(days: 7)))).length;
+    final framed = isFramed(context, width);
+    final compact = MediaQuery.sizeOf(context).width < 700;
+    final side = framed ? 24.0 : 12.0;
+    final panel = framed && width >= sidePanelFrom && widget.access?.clients != null && widget.access?.directory != null;
+    final selected = panel ? rows.where((c) => c.subject == _selected).firstOrNull : null;
+    final capped = !_remote && (all?.length ?? 0) >= ServerCaps.clients;
+    final filtered = _query.isNotEmpty || _status != 'filterAll';
+
+    final search = KeyedSubtree(
+      key: const Key('clients-search'),
+      child: PSearch(
+        controller: _search,
+        hint: p['searchClient'],
+        maxLength: 128,
+        onChanged: (v) => _change(() {
+          _query = v;
+          _page = 0;
+        }, delay: true),
+      ),
+    );
+    final chips = [
+      PFilterChip(
+        key: const Key('clients-status'),
+        label: s['cliThStatus'],
+        value: _status,
+        neutral: 'filterAll',
+        options: {
+          for (final k in ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7']) k: s[k],
+        },
+        onSelected: (v) => _change(() {
+          _status = v;
           _page = 0;
         }),
-        itemBuilder: (_) => [
-          for (final option in options)
-            PopupMenuItem(value: option, child: Text(s[option])),
-        ],
-        child: Container(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          decoration: BoxDecoration(
-            color: z.card,
-            border: Border.all(color: z.outline),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
+      ),
+    ];
+    final kpis = all == null
+        ? null
+        : ClientKpis(
+            total: capped ? '≥${all.length}' : '${_result?.total ?? all.length}',
+            active: '${capped ? '≥' : ''}$activeCount',
+            recent: '${capped ? '≥' : ''}$newCount',
+          );
+    final header = <Widget>[
+      // The shell already names the section.
+      if (!ShellTitle.above(context))
+        Padding(
+          padding: EdgeInsets.fromLTRB(side, 16, side, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                icon,
-                size: 20,
-                color: current == options.first ? z.muted : z.primary,
+              if (MediaQuery.sizeOf(context).width >= 900)
+                Text(
+                  s['cliTitle'],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ZV31Text.title.copyWith(color: z.ink),
+                ),
+              Text(
+                capped ? s['cliCap'] : s['cliSubtitle'],
+                key: const Key('cli-subtitle'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: ZV31Text.body.copyWith(color: z.inkMuted),
               ),
-              if (wide) ...[
-                const SizedBox(width: 8),
-                Text(s[current]),
-                const Icon(Icons.expand_more, size: 18),
-              ],
             ],
           ),
-        ),
-      );
-    }
-
-    final activeCount =
-        _result?.active ?? all?.where((c) => _isActive(c, now)).length;
-    final newCount =
-        _result?.recent ??
-        all
-            ?.where(
-              (c) =>
-                  c.firstOrderAt != null &&
-                  !c.firstOrderAt!.isBefore(
-                    now.subtract(const Duration(days: 7)),
-                  ),
-            )
-            .length;
-    final header = <Widget>[
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md,
-          0,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (MediaQuery.sizeOf(context).width >= 900)
-                    Text(s['cliTitle'], maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(fontSize: wide ? 32 : null, fontWeight: FontWeight.w800)),
-                  Text(
-                    all != null && !_remote && all.length >= ServerCaps.clients
-                        ? s['cliCap']
-                        : s['cliSubtitle'],
-                    key: const Key('cli-subtitle'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              key: const Key('clients-refresh'),
-              tooltip: s['refresh'],
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
-      ),
-      if (all != null)
+        )
+      else if (capped)
         Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-          child: ClientKpis(
-            total: !_remote && all.length >= ServerCaps.clients ? '≥${all.length}' : '${_result?.total ?? all.length}',
-            active: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$activeCount',
-            recent: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$newCount',
-            blocked: widget.access?.clients?.blockedTotal,
+          padding: EdgeInsets.fromLTRB(side, 12, side, 0),
+          child: Text(
+            s['cliCap'],
+            key: const Key('cli-subtitle'),
+            style: ZV31Text.caption.copyWith(color: z.inkMuted),
           ),
         ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.sm,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const Key('clients-search'),
-                controller: _search,
-                maxLength: 128,
-                onChanged: (v) => _change(() {
-                  _query = v;
-                  _page = 0;
-                }, delay: true),
-                decoration: InputDecoration(
-                  counterText: '',
-                  hintText: s['cliSearchHint'],
-                  prefixIcon: const Icon(Icons.search),
-                  isDense: true,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            menu(
-              'clients-status',
-              'cliThStatus',
-              _status,
-              ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7'],
-              Icons.filter_list,
-              (v) => _status = v,
-            ),
-            const SizedBox(width: 8),
-            menu(
-              'clients-sort',
-              'cliSort',
-              _sort,
-              ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient'],
-              Icons.sort,
-              (v) => _sort = v,
-            ),
-            if (_query.isNotEmpty || _status != 'filterAll' || _sort != 'cliThLast')
-            IconButton(
-              key: const Key('clients-reset'),
-              tooltip: s['catReset'],
-              icon: const Icon(Icons.filter_alt_off_outlined),
-              onPressed: () => _change(() {
-                _query = '';
-                _search.clear();
+      // The phone frame (9615:422191) draws the one «Все» chip: no search, filters or totals.
+      if (compact)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: PChip(
+              key: const Key('clients-all'),
+              label: s['filterAll'],
+              selected: _status == 'filterAll',
+              onTap: () => _change(() {
                 _status = 'filterAll';
-                _sort = 'cliThLast';
                 _page = 0;
               }),
             ),
-          ],
+          ),
+        )
+      else
+        Padding(
+          padding: EdgeInsets.fromLTRB(side, framed ? 24 : 12, side, 12),
+          child: framed
+              ? Row(
+                  children: [
+                    SizedBox(width: 360, child: search),
+                    const SizedBox(width: 12),
+                    Expanded(child: Wrap(spacing: 8, children: chips)),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: search),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      key: const Key('clients-filters-toggle'),
+                      tooltip: s['cliThStatus'],
+                      isSelected: _filtersOpen || filtered,
+                      onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+                      icon: const Icon(Icons.tune),
+                    ),
+                  ],
+                ),
         ),
-      ),
+      if (!framed && !compact && _filtersOpen)
+        // Keeps the list reachable on short screens.
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(side, 0, side, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ?kpis,
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, children: chips),
+                ],
+              ),
+            ),
+          ),
+        ),
     ];
-    final pager = matched > _size
-        ? Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  key: const Key('clients-prev'),
-                  tooltip: s['applicationPrevious'],
-                  onPressed: _page == 0 ? null : () => _change(() => _page--),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Flexible(
-                  child: Text(
-                    '${_page * _size + 1}–${_page * _size + rows.length} / $matched',
-                  ),
-                ),
-                IconButton(
-                  key: const Key('clients-next'),
-                  tooltip: s['applicationNext'],
-                  onPressed: (_page + 1) * _size >= matched
-                      ? null
-                      : () => _change(() => _page++),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            )
-        : null;
-    final compact = MediaQuery.sizeOf(context).width < 700;
+    final paged = matched > _size;
+    final footer = ClientPager(
+      range: paged ? '${_page * _size + 1}–${_page * _size + rows.length} / $matched' : '${s['ordersShown']}: ${rows.length}',
+      paged: paged,
+      onPrevious: _page == 0 ? null : () => _change(() => _page--),
+      onNext: (_page + 1) * _size >= matched ? null : () => _change(() => _page++),
+    );
+    final table = ListView(
+      key: const Key('clients-list'),
+      padding: compact ? const EdgeInsets.only(bottom: 16) : EdgeInsets.fromLTRB(side, 0, panel ? 0 : side, side),
+      children: [
+        if (framed && kpis != null) ...[kpis, const SizedBox(height: 12)],
+        if (compact)
+          for (final c in rows) ClientPhoneRow(key: Key('client-${c.subject}'), client: c, blocked: _blocked(c), active: _isActive(c, now), onTap: _open(c))
+        else
+          ClientTable(
+            rows: rows,
+            selected: panel ? _selected : null,
+            // Beside a side panel a tap selects; otherwise it opens the card.
+            onTap: panel
+                ? (c) =>
+                      () => setState(() => _selected = c.subject)
+                : _open,
+            blocked: _blocked,
+            active: (c) => _isActive(c, now),
+          ),
+        if (!compact) footer else if (paged) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: footer),
+      ],
+    );
+    final body = _content(s, rows, now, table);
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // On phones the header and KPI scroll away with the list, so rows stay reachable with the keyboard open.
+          // On phones the header scrolls away with the list, so rows stay reachable with the keyboard open.
           if (compact)
             Expanded(
               child: NestedScrollView(
                 headerSliverBuilder: (_, _) => [
-                  SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header)),
+                  SliverToBoxAdapter(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header),
+                  ),
                 ],
-                body: _content(s, rows, now),
+                body: body,
               ),
             )
           else ...[
             ...header,
-            Expanded(child: _content(s, rows, now)),
+            Expanded(
+              child: panel && rows.isNotEmpty
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: body),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 24, 24),
+                          child: ClientSidePanel(key: ValueKey(selected?.subject), access: widget.access!, client: selected),
+                        ),
+                      ],
+                    )
+                  : body,
+            ),
           ],
-          ?pager,
         ],
       ),
     );
   }
 
-  Widget _content(Strings s, List<ClientRow> visible, DateTime now) {
+  Widget _content(Strings s, List<ClientRow> visible, DateTime now, Widget list) {
     if (_loading && _items == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -453,273 +406,16 @@ class _ClientsScreenState extends State<ClientsScreen> {
     final e = _error;
     if (e != null && _items == null) {
       if (e is ControlApiException && e.forbidden) {
-        return AccessDeniedScreen(
-          key: const Key('forbidden'),
-          onHome: widget.onGoHome,
-          onSettings: widget.onGoSettings,
-        );
+        return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
       }
-      return ZErrorState(
-        key: const Key('clients-error'),
-        title: s['dirFailed'],
-        message: s['dirFailed'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
+      return ZErrorState(key: const Key('clients-error'), title: s['dirFailed'], message: s['dirFailed'], retryLabel: s['retry'], onRetry: _load);
     }
     if (visible.isEmpty) {
-      return ZEmptyState(
-        key: const Key('clients-empty'),
-        title: s['dirClientsEmpty'],
-      );
+      return ZEmptyState(key: const Key('clients-empty'), title: s['dirClientsEmpty']);
     }
     return RefreshIndicator(
       onRefresh: _load,
-      child: LayoutBuilder(
-        builder: (context, bounds) {
-          final wide =
-              bounds.maxWidth >= 700 &&
-              MediaQuery.textScalerOf(context).scale(16) <= 20;
-          return KeyedSubtree(
-            key: ValueKey((_page, _query, _sort, _status)),
-            child: wide ? _table(s, visible, now) : _cards(s, visible, now),
-          );
-        },
-      ),
-    );
-  }
-
-  String _name(ClientRow c, Strings s) => (c.displayName ?? '').trim().isEmpty
-      ? s['clientNoName']
-      : c.displayName!.trim();
-  String _initials(ClientRow c) {
-    final name = (c.displayName ?? '').trim();
-    if (name.isEmpty) return '?';
-    final parts = name
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    return (parts.first.substring(0, 1) +
-            (parts.length > 1 ? parts[1].substring(0, 1) : ''))
-        .toUpperCase();
-  }
-
-  Widget _cards(Strings s, List<ClientRow> items, DateTime now) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ListView.separated(
-      key: const Key('clients-list'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      itemCount: items.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-      itemBuilder: (context, i) {
-        if (i == items.length) {
-          return Text(
-            '${s['ordersShown']}: ${items.length}',
-            key: const Key('clients-shown'),
-            style: t.bodySmall,
-          );
-        }
-        final c = items[i];
-        final badge = _badge(s, c, now);
-        return ZCard(
-          key: Key('client-${c.subject}'),
-          onTap: _open(c),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 21,
-                    backgroundColor: controlViolet
-                        .withValues(alpha: 0.14),
-                    child: Text(
-                      _initials(c),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: controlViolet,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _name(c, s),
-                          style: t.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          [
-                            if (c.lastOrderAt != null)
-                              '${s['clientLast']}: ${formatWhen(s.lang, c.lastOrderAt!)}',
-                            '${s['cliThOrders']}: ${c.orders}',
-                          ].join(' · '),
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.xs),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ZStatusBadge(kind: badge.$1, label: badge.$2),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _table(Strings s, List<ClientRow> items, DateTime now) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: colors.muted,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-    Widget cell(String text, int flex, {FontWeight? weight}) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: weight),
-      ),
-    );
-    return ListView(
-      key: const Key('clients-table'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: colors.primary.withValues(alpha: .07),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: ZSpace.sm,
-            vertical: 12,
-          ),
-          child: Row(
-            children: [
-              head(s['cliThClient'], 34),
-              head(s['cliThFirst'], 20),
-              head(s['cliThOrders'], 14),
-              head(s['cliThLast'], 22),
-              head(s['cliThStatus'], 18),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final c in items)
-          InkWell(
-            key: Key('client-${c.subject}'),
-            onTap: _open(c),
-            child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ZSpace.sm,
-              vertical: 10,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 34,
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 17,
-                        backgroundColor: controlViolet
-                            .withValues(alpha: 0.14),
-                        child: Text(
-                          _initials(c),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: controlViolet,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _name(c, s),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                            Text(
-                              c.subject.length > 12
-                                  ? '${c.subject.substring(0, 8)}…'
-                                  : c.subject,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                cell(
-                  c.firstOrderAt == null
-                      ? '—'
-                      : formatWhen(s.lang, c.firstOrderAt!),
-                  20,
-                ),
-                cell('${c.orders}', 14, weight: FontWeight.w600),
-                cell(
-                  c.lastOrderAt == null
-                      ? '—'
-                      : formatWhen(s.lang, c.lastOrderAt!),
-                  22,
-                ),
-                Expanded(
-                  flex: 18,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ZStatusBadge(
-                      kind: _badge(s, c, now).$1,
-                      label: _badge(s, c, now).$2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.only(top: ZSpace.sm),
-          child: Text(
-            '${s['ordersShown']}: ${items.length}',
-            key: const Key('clients-shown'),
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-      ],
+      child: KeyedSubtree(key: ValueKey((_page, _query, _status)), child: list),
     );
   }
 }

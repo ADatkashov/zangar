@@ -13,7 +13,8 @@ class TopTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const violet = controlViolet;
+    // Theme-aware: the fixed violet is below 4.5:1 on the dark background.
+    final violet = Theme.of(context).tabBarTheme.labelColor ?? controlViolet;
     return Semantics(
       button: true,
       selected: selected,
@@ -84,6 +85,9 @@ IconData roleIcon(String role) => switch (role) {
   'finance' => Icons.account_balance_wallet_outlined,
   'catalog' => Icons.inventory_2_outlined,
   'analyst' => Icons.bar_chart,
+  'marketing_admin' => Icons.campaign,
+  'marketing_manager' => Icons.campaign_outlined,
+  'marketing_analyst' => Icons.query_stats,
   _ => Icons.shield_outlined,
 };
 

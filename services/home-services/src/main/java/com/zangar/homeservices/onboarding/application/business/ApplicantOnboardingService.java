@@ -117,7 +117,7 @@ public class ApplicantOnboardingService {
         ApplicationRow row = editable(subject);
         String key = "business-logos/" + row.id() + "/" + UUID.randomUUID();
         cleanupLogoAfterCompletion(row.logoKey(), key);
-        storage.putImage(key, type, bytes);
+        storage.putImage(key, type, LogoImage.withoutMetadata(bytes));
         applications.setLogo(row.id(), key);
         return load(row.id()).view();
     }

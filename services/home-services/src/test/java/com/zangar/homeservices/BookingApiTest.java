@@ -73,9 +73,10 @@ class BookingApiTest extends IntegrationBase {
     }
 
     UUID offer(String business, String city, String title) throws Exception {
+        ensureCity(city);
         MvcResult r = mvc.perform(post("/api/v1/partner/services").with(as(business, "business")).contentType("application/json")
                 .content("""
-                        {"city":"%s","title":"%s","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"%s","title":"%s","summary":"Электрик на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Диагностика","Выезд"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60,
                          "rating":4.8,"reviews":12}""".formatted(city, title)))
                 .andExpect(status().isCreated()).andReturn();
@@ -110,7 +111,7 @@ class BookingApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/services").param("city", city).with(as("c1", "consumer")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(id.toString())).andExpect(jsonPath("$[0].title").value("Электрик"))
-                .andExpect(jsonPath("$[0].master.name").value("Ерлан")).andExpect(jsonPath("$[0].master.rating").value(4.8))
+                .andExpect(jsonPath("$[0].master.name").value("Ерлан")).andExpect(jsonPath("$[0].master.rating").doesNotExist()) // a typed-in rating is ignored
                 .andExpect(jsonPath("$[0].included[1]").value("Выезд")).andExpect(jsonPath("$[0].hours.start").value("09:00"))
                 .andExpect(jsonPath("$[0].currency").value("KZT"));
         mvc.perform(get("/api/v1/services").param("city", "nowhere").with(as("c1", "consumer")))
@@ -360,13 +361,13 @@ class BookingApiTest extends IntegrationBase {
     @Test void offerValidationRejectsBadHoursAndInsecurePhotoUrls() throws Exception {
         String biz = partner();
         mvc.perform(post("/api/v1/partner/services").with(as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"almaty\",\"title\":\"t\",\"summary\":\"s\",\"priceFrom\":1,\"masterName\":\"m\",\"workStart\":\"18:00\",\"workEnd\":\"09:00\"}"))
+                        .content("{\"city\":\"almaty\",\"title\":\"t\",\"summary\":\"s\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":1,\"masterName\":\"m\",\"workStart\":\"18:00\",\"workEnd\":\"09:00\"}"))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_hours"));
         mvc.perform(post("/api/v1/partner/services").with(as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"almaty\",\"title\":\"t\",\"summary\":\"s\",\"priceFrom\":1,\"masterName\":\"m\",\"masterPhotoUrl\":\"http://insecure.example/p.jpg\"}"))
+                        .content("{\"city\":\"almaty\",\"title\":\"t\",\"summary\":\"s\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":1,\"masterName\":\"m\",\"masterPhotoUrl\":\"http://insecure.example/p.jpg\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/partner/services").with(as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"Almaty City\",\"title\":\"t\",\"summary\":\"s\",\"priceFrom\":1,\"masterName\":\"m\"}"))
+                        .content("{\"city\":\"Almaty City\",\"title\":\"t\",\"summary\":\"s\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":1,\"masterName\":\"m\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/partner/services").with(as(biz, "business"))).andExpect(jsonPath("$.length()").value(0));
     }

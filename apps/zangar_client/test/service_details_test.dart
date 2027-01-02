@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Icons, ThemeMode;
+import 'package:zangar_client/home/master_screen.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/service_details/details_models.dart';
@@ -9,6 +10,7 @@ import 'package:zangar_client/service_details/strings_details.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
+import 'support/shot.dart';
 import 'booking_test.dart' show FakeBackend, pause, signedIn;
 
 const _faucet = ServiceOffer(id: 'faucet', title: 'Установка смесителя', summary: 'Установка, замена и подключение смесителей', priceFromTenge: 6000, masterName: 'м');
@@ -49,7 +51,7 @@ Future<FakeBackend> _open(WidgetTester t, {ServiceDetails? details, Size size = 
   final b = FakeBackend(services: [_faucet])..detailsOverride = details ?? _details();
   await signedIn(t, b, openServices: false, size: size, textScale: textScale);
   await pause(t);
-  await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+  await t.scrollUntilVisible(find.text('Установка смесителя'), 200, scrollable: find.byType(Scrollable).first);
   await t.ensureVisible(find.text('Установка смесителя'));
   await t.pump();
   await t.tap(find.text('Установка смесителя'));
@@ -58,32 +60,50 @@ Future<FakeBackend> _open(WidgetTester t, {ServiceDetails? details, Size size = 
 }
 
 void main() {
+  // Opt-in capture beside 127:103270 (see test/support/shot.dart).
+  testWidgets('service details capture', skip: !shotsEnabled, (t) async {
+    await t.runAsync(loadShotFonts);
+    final key = GlobalKey();
+    final b = FakeBackend(services: [_faucet])..detailsOverride = _details();
+    await signedIn(t, b, openServices: false, size: shotLogical, wrap: (app) => RepaintBoundary(key: key, child: app));
+    await pause(t);
+    await t.scrollUntilVisible(find.text('Установка смесителя'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Установка смесителя'));
+    await t.pump();
+    await t.tap(find.text('Установка смесителя'));
+    await pause(t);
+    await shotOf(t, key, 'service-details');
+  });
+
   testWidgets('shows the real data of the service: price, rating, benefits, included works and master', (t) async {
     final b = await _open(t);
     expect(find.byKey(const Key('service-details')), findsOneWidget);
-    expect(find.text('Детали услуги'), findsOneWidget);
+    expect(find.bySemanticsLabel('Детали услуги'), findsOneWidget);
     expect(find.byKey(const Key('details-title')), findsOneWidget);
-    expect(find.text('Установка, замена и подключение смесителей'), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);
-    expect(find.text('4,9'), findsWidgets); // the service rating, and the master's own once that card is built
-    expect(find.text('(${reviewCountLabel('ru', 328)})'), findsOneWidget);
+    expect(find.text('4,9'), findsOneWidget);
+    expect(find.text(reviewCountLabel('ru', 328)), findsOneWidget);
     expect(find.text('Гарантия до 12 мес'), findsOneWidget);
     expect(find.text('В удобное время'), findsOneWidget);
-    expect(find.text('Прозрачная цена'), findsOneWidget);
+    expect(find.text('Прозрачная цена'), findsNothing, reason: 'not on 127:103270');
     expect(find.text('Что входит'), findsOneWidget);
     for (final w in ['Демонтаж старого смесителя', 'Установка и подключение нового', 'Проверка на протечки', 'Уборка рабочего места']) {
       expect(find.text(w), findsOneWidget);
     }
     await t.scrollUntilVisible(find.text('Алмат С.'), 200, scrollable: find.byType(Scrollable).last);
-    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('4,9')), findsOneWidget, reason: 'the master has their own rating figure');
-    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('(328)')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('(328)')), findsOneWidget);
-    expect(find.text('Сантехник • ${experienceLabel('ru', 5, '')}'), findsOneWidget);
-    expect(find.byKey(const Key('master-verified')), findsOneWidget);
-    expect(find.text('Заказать услугу'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('4,9')), findsNothing, reason: 'the frame gives the master no rating');
+    expect(find.text('Сантехник · Профиль подтверждён'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Установка, замена и подключение смесителей'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Описание'), findsOneWidget);
+    expect(find.text('Выбрать время и заказать'), findsOneWidget);
     expect(b.detailsLang, 'ru');
     expect(b.detailsCity, 'almaty');
     expect(find.byKey(const Key('tab-home')), findsNothing, reason: 'the details screen has no bottom navigation');
+    await t.ensureVisible(find.byKey(const Key('master-card')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('master-card')));
+    await t.pumpAndSettle();
+    expect(find.byType(MasterScreen), findsOneWidget);
   });
 
   testWidgets('a service without warranty, master or works shows none of them and never invents them', (t) async {
@@ -130,8 +150,8 @@ void main() {
     await t.tap(find.byKey(const Key('details-back')));
     await pause(t);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
-    final card = find.descendant(of: find.byKey(const Key('popular-faucet')), matching: find.byIcon(Icons.favorite_rounded));
-    expect(card, findsOneWidget, reason: 'the Home card shows the same favourite');
+    final home = ShellScope.of(t.element(find.byKey(const Key('super-home')))).home;
+    expect(home.data!.favoriteOf('faucet'), isTrue, reason: 'Home holds the same favourite');
 
     b.detailsOverride = _details(favorite: true); // the server now stores the mark
     await t.ensureVisible(find.text('Установка смесителя'));
@@ -160,7 +180,7 @@ void main() {
     final b = FakeBackend(services: [_faucet])..detailsError = const BookingApiException(503, 'http_503');
     await signedIn(t, b, openServices: false);
     await pause(t);
-    await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Установка смесителя'), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.text('Установка смесителя'));
     await t.pump();
     await t.tap(find.text('Установка смесителя'));
@@ -178,7 +198,7 @@ void main() {
     final b = FakeBackend(services: [_faucet])..detailsError = const BookingApiException(404, 'service_not_found');
     await signedIn(t, b, openServices: false);
     await pause(t);
-    await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Установка смесителя'), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.text('Установка смесителя'));
     await t.pump();
     await t.tap(find.text('Установка смесителя'));
@@ -198,7 +218,7 @@ void main() {
         await t.drag(find.byKey(const Key('details-scroll')), const Offset(0, -3000));
         await t.pump();
         expect(t.takeException(), isNull, reason: '$width x $scale');
-        expect(find.text('Заказать услугу'), findsOneWidget);
+        expect(find.text('Выбрать время и заказать'), findsOneWidget);
         await t.pumpWidget(const SizedBox());
       }
     }
@@ -210,7 +230,7 @@ void main() {
     await scope.settings.setTheme(ThemeMode.dark);
     await pause(t);
     expect(find.byKey(const Key('details-title')), findsOneWidget);
-    expect(find.text('Заказать услугу'), findsOneWidget);
+    expect(find.text('Выбрать время и заказать'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -250,13 +270,6 @@ void main() {
     expect(ratingLabel('ru', 4.9), '4,9');
     expect(ratingLabel('kk', 5), '5,0');
     expect(ratingLabel('en', 4.86), '4.9');
-    expect(experienceLabel('ru', 1, 'x'), '1 год опыта');
-    expect(experienceLabel('ru', 5, 'x'), '5 лет опыта');
-    expect(experienceLabel('ru', 22, 'x'), '22 года опыта');
-    expect(experienceLabel('en', 1, 'x'), '1 year of experience');
-    expect(experienceLabel('kk', 5, 'x'), '5 жыл тәжірибе');
-    expect(experienceLabel('ru', 0, 'меньше года'), 'меньше года');
-    expect(experienceLabel('ru', null, 'x'), isNull);
     for (final key in detailsStrings['ru']!.keys) {
       expect(detailsStrings['kk']!.containsKey(key) && detailsStrings['en']!.containsKey(key), isTrue, reason: key);
     }

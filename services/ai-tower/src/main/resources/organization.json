@@ -1,0 +1,439 @@
+[
+ {
+  "id": "ZANGAR-CEO",
+  "displayName": "Ceo",
+  "role": "Chief Executive",
+  "department": "Leadership",
+  "floor": 8,
+  "managerId": null,
+  "description": "Strategy, roadmap, priorities and reports to the owner. May not approve spending, change the financial model or allow a Production launch.",
+  "competencies": [
+   "strategy",
+   "roadmap"
+  ],
+  "paths": [],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "NONE"
+ },
+ {
+  "id": "ZANGAR-CTO",
+  "displayName": "Cto",
+  "role": "Chief Technology",
+  "department": "Leadership",
+  "floor": 8,
+  "managerId": "ZANGAR-CEO",
+  "description": "Architecture, contracts, technical conflicts and technical readiness.",
+  "competencies": [
+   "architecture",
+   "api-contracts"
+  ],
+  "paths": [
+   "architecture/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "NONE"
+ },
+ {
+  "id": "ZANGAR-CPO",
+  "displayName": "Cpo",
+  "role": "Chief Product",
+  "department": "Leadership",
+  "floor": 8,
+  "managerId": "ZANGAR-CEO",
+  "description": "Product roadmap, requirements, business rules and acceptance. Does not change approved business rules without the owner.",
+  "competencies": [
+   "product",
+   "acceptance"
+  ],
+  "paths": [],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "NONE"
+ },
+ {
+  "id": "ZANGAR-COO",
+  "displayName": "Coo",
+  "role": "Chief Operations",
+  "department": "Leadership",
+  "floor": 8,
+  "managerId": "ZANGAR-CEO",
+  "description": "Daily coordination, assignment, dependencies, blockers and operational reports.",
+  "competencies": [
+   "coordination",
+   "delivery"
+  ],
+  "paths": [],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "NONE"
+ },
+ {
+  "id": "ZANGAR-ORCHESTRATOR",
+  "displayName": "Orchestrator",
+  "role": "AI Orchestration",
+  "department": "Orchestration",
+  "floor": 8,
+  "managerId": null,
+  "description": "Runs the agent management platform: rules, delivery, observability, approvals and state. Holds no strategic, financial or product authority.",
+  "competencies": [
+   "orchestration",
+   "platform"
+  ],
+  "paths": [
+   "services/ai-tower/",
+   "docs/ai-tower/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-FIGMA",
+  "displayName": "Figma",
+  "role": "Design System and Acceptance",
+  "department": "Product and Design",
+  "floor": 7,
+  "managerId": "ZANGAR-CPO",
+  "description": "Figma design system and visual acceptance.",
+  "competencies": [
+   "figma",
+   "design"
+  ],
+  "paths": [
+   "design/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-FLUTTER-DS",
+  "displayName": "Flutter Ds",
+  "role": "Flutter Design System",
+  "department": "Product and Design",
+  "floor": 7,
+  "managerId": "ZANGAR-CPO",
+  "description": "Shared Flutter design system and components.",
+  "competencies": [
+   "flutter",
+   "design-system"
+  ],
+  "paths": [
+   "packages/zangar_design/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-HOME-SERVICES",
+  "displayName": "Home Services",
+  "role": "Home Services Direction",
+  "department": "Product and Design",
+  "floor": 7,
+  "managerId": "ZANGAR-CPO",
+  "description": "Home Services business direction and readiness.",
+  "competencies": [
+   "home-services"
+  ],
+  "paths": [
+   "services/home-services/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-BEAUTY",
+  "displayName": "Beauty",
+  "role": "Beauty Direction",
+  "department": "Product and Design",
+  "floor": 7,
+  "managerId": "ZANGAR-CPO",
+  "description": "Beauty business direction and integration.",
+  "competencies": [
+   "beauty"
+  ],
+  "paths": [
+   "services/beauty/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-CLIENT",
+  "displayName": "Client",
+  "role": "Client App",
+  "department": "Development",
+  "floor": 6,
+  "managerId": "ZANGAR-CTO",
+  "description": "Flutter client application.",
+  "competencies": [
+   "flutter",
+   "client"
+  ],
+  "paths": [
+   "apps/zangar_client/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-BUSINESS",
+  "displayName": "Business",
+  "role": "Business App",
+  "department": "Development",
+  "floor": 6,
+  "managerId": "ZANGAR-CTO",
+  "description": "Flutter business application.",
+  "competencies": [
+   "flutter",
+   "business"
+  ],
+  "paths": [
+   "apps/zangar_business/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-PRO",
+  "displayName": "Pro",
+  "role": "Pro App",
+  "department": "Development",
+  "floor": 6,
+  "managerId": "ZANGAR-CTO",
+  "description": "Flutter specialist application.",
+  "competencies": [
+   "flutter",
+   "pro"
+  ],
+  "paths": [
+   "apps/zangar_pro/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-CONTROL",
+  "displayName": "Control",
+  "role": "Control Center",
+  "department": "Development",
+  "floor": 6,
+  "managerId": "ZANGAR-CTO",
+  "description": "Control administration and operations application.",
+  "competencies": [
+   "flutter",
+   "control",
+   "java"
+  ],
+  "paths": [
+   "apps/zangar_control/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-QA",
+  "displayName": "Qa",
+  "role": "Quality Engineering",
+  "department": "Engineering Platform",
+  "floor": 5,
+  "managerId": "ZANGAR-CTO",
+  "description": "Independent verification and test platform.",
+  "competencies": [
+   "testing",
+   "e2e"
+  ],
+  "paths": [
+   "quality/",
+   "docs/quality/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-DB",
+  "displayName": "Db",
+  "role": "Database Architecture",
+  "department": "Engineering Platform",
+  "floor": 5,
+  "managerId": "ZANGAR-CTO",
+  "description": "PostgreSQL architecture, migrations and sharding.",
+  "competencies": [
+   "postgresql",
+   "migrations"
+  ],
+  "paths": [
+   "platform/db-routing/",
+   "architecture/database/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-CICD",
+  "displayName": "Cicd",
+  "role": "CI/CD Reliability",
+  "department": "Engineering Platform",
+  "floor": 5,
+  "managerId": "ZANGAR-CTO",
+  "description": "Shared CI/CD and GitHub automation.",
+  "competencies": [
+   "ci",
+   "github-actions"
+  ],
+  "paths": [
+   ".github/",
+   "scripts/ci/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-SRE",
+  "displayName": "Sre",
+  "role": "Reliability",
+  "department": "Engineering Platform",
+  "floor": 5,
+  "managerId": "ZANGAR-CTO",
+  "description": "Observability, performance and reliability.",
+  "competencies": [
+   "observability",
+   "slo"
+  ],
+  "paths": [
+   "infrastructure/observability/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-CLOUD",
+  "displayName": "Cloud",
+  "role": "Cloud Infrastructure",
+  "department": "Engineering Platform",
+  "floor": 5,
+  "managerId": "ZANGAR-CTO",
+  "description": "Cloud infrastructure and self-managed GitLab.",
+  "competencies": [
+   "terraform",
+   "cloud"
+  ],
+  "paths": [
+   "infrastructure/terraform/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-GROWTH",
+  "displayName": "Growth",
+  "role": "Marketing and Growth",
+  "department": "Marketing",
+  "floor": 4,
+  "managerId": "ZANGAR-CEO",
+  "description": "Marketing, growth and AI automation inside the product.",
+  "competencies": [
+   "marketing",
+   "growth"
+  ],
+  "paths": [
+   "docs/marketing/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ },
+ {
+  "id": "ZANGAR-SECURITY",
+  "displayName": "Security",
+  "role": "Security and Trust",
+  "department": "Security",
+  "floor": 1,
+  "managerId": "ZANGAR-CTO",
+  "description": "Security, access control, audit and threat review.",
+  "competencies": [
+   "security",
+   "privacy"
+  ],
+  "paths": [
+   "docs/security/"
+  ],
+  "tools": [
+   "Read",
+   "Grep",
+   "Glob"
+  ],
+  "runtime": "CLOUD_SESSION"
+ }
+]

@@ -11,6 +11,7 @@ import 'package:zangar_client/shell/scope.dart';
 import 'booking_test.dart' show FakeBackend, electrician, signedIn;
 import 'support.dart' show Harness;
 import 'ui_test.dart' show openPhoneSignIn, settle;
+import 'support/shell_steps.dart';
 
 /// Opt-in screenshot generator for the Stitch comparison (design/super-app). NOT part of the normal run:
 ///   ZANGAR_SHOTS=OUT_DIR ZANGAR_FONTS=FLUTTER_SDK/bin/cache/artifacts/material_fonts ZANGAR_DESIGN_FONTS=REPO/packages/zangar_design/fonts flutter test test/stitch_compare_test.dart
@@ -79,7 +80,7 @@ void main() {
       );
       await signedIn(t, b, size: const Size(390, 844), wrap: (c) => RepaintBoundary(key: key, child: c), openServices: false);
       await shot('home');
-      await t.tap(find.byKey(const Key('tab-catalog')));
+      await openCatalogTab(t);
       await shot('services');
       b.orders = [order];
       await t.tap(find.byKey(const Key('tab-requests')));

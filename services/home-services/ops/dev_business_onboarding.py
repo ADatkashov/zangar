@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import dev_demo as demo
+import dev_curated  # noqa: E402
 import dev_smoke as smoke
 from test_native_otp import post, request
 
@@ -65,13 +66,9 @@ def upload_logo(token):
         raise AssertionError("DEV storage round trip failed") from None
 
 
-def cleanup(operator):
-    kc = smoke.kc
-    try:
-        status, _ = kc.adm("DELETE", f"/users/{operator['id']}")
-        assert status in (204, 404), "synthetic Control account cleanup failed"
-    finally:
-        assert kc.cleanup_issued_users()["left"] == 0, "synthetic enrollment accounts remain"
+def cleanup():
+    """Only the accounts this run enrolled; the DEV Control fixture operator is persistent."""
+    assert smoke.kc.cleanup_issued_users()["left"] == 0, "synthetic enrollment accounts remain"
 
 
 def main():
@@ -81,11 +78,10 @@ def main():
     demo.wait_ready()
     phone = kc.new_phone()
     assert not kc.users_by_phone(phone), "synthetic number already exists"
-    operator = kc.create_user("hs-business-onboarding-control", roles=("control",))
     try:
         tokens = native_sign_in(phone)
         applicant = tokens["access_token"]
-        control = kc.tokens("zangar-control", operator)["access_token"]
+        control = dev_curated.control_token(kc)   # business applications need PARTNERS_MANAGE (ADR-016)
         call("GET", APP, expected=401)
         call("GET", PARTNER, applicant, expected=403)
         call("GET", CONTROL, applicant, expected=403)
@@ -142,7 +138,7 @@ def main():
         ]
         print("DEV_BUSINESS_RESULT: new OTP, private logo round trip, permission checks, rejection, resubmission and activation passed")
     finally:
-        cleanup(operator)
+        cleanup()
 
 
 if __name__ == "__main__":

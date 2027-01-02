@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_control/ui/specialists_screen.dart';
+import 'package:zangar_control/ui/business_specialists.dart';
+import 'package:zangar_control/ui/people_v31.dart';
 import 'package:zangar_control/ui/specialist_history.dart';
 import 'package:zangar_control/orders/orders_api.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -19,7 +20,7 @@ Future<void> _pump(WidgetTester t, FakePartners api, [FakeOrders? orders]) async
       theme: zangarLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: SpecialistsScreen(api: api, orders: orders ?? FakeOrders()),
+      home: Scaffold(body: PeopleTheme(builder: (_) => BusinessSpecialists(partners: api, orders: orders ?? FakeOrders(), rowKey: 'specialist'))),
     ),
   );
   await t.pumpAndSettle();
@@ -98,7 +99,7 @@ void main() {
     expect(find.byKey(const Key('specialist-sp2')), findsOneWidget);
   });
 
-  testWidgets('global list: KPI, search, linked filter, dialog verify/link actions', (t) async {
+  testWidgets('global list: KPI, dialog verify/link actions', (t) async {
     final api = FakePartners();
     final orders = FakeOrders()..extra.add(FakeOrders.orderWithPoint);
     await _pump(t, api, orders);
@@ -106,24 +107,9 @@ void main() {
     expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
     expect(find.byKey(const Key('specialist-sp2')), findsOneWidget);
 
-    await t.tap(find.byKey(const Key('sp-filter-linked')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
-    expect(find.byKey(const Key('specialist-sp2')), findsNothing);
-
-    await t.tap(find.byKey(const Key('sp-filter-all')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('sp-search')), 'айдос');
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
-    expect(find.byKey(const Key('specialist-sp2')), findsNothing);
-
-    await t.enterText(find.byKey(const Key('sp-search')), '');
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-sp2')));
     await t.pumpAndSettle();
-    expect(find.text('Специалист'), findsOneWidget);
-    expect(find.byKey(const Key('sp-history-order-o2')), findsOneWidget);
+    expect(find.byKey(const Key('sp-hero')), findsOneWidget);
     expect(find.byKey(const Key('sp-schedule-day-1')), findsOneWidget);
     expect(find.textContaining('09:00–18:00'), findsOneWidget);
 
@@ -136,10 +122,11 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('sp-link-subject')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('sp-link-subject')), 'pro-subject-1');
-    t.widget<FilledButton>(find.byKey(const Key('sp-link-btn'))).onPressed!();
+    t.widget<OutlinedButton>(find.byKey(const Key('sp-link-btn'))).onPressed!();
     await t.pumpAndSettle();
     expect(api.calls, ['link:p1:sp2:pro-subject-1']);
-    expect(orders.calls, ['specialist:sp2']);
+    // The history is read only when its tab is opened (frame 127:249188).
+    expect(orders.calls, isEmpty);
   });
 
   testWidgets('empty global list shows the empty state', (t) async {

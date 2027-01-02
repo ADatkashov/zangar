@@ -67,10 +67,10 @@ void main() {
   }
 
   testWidgets(
-    'dispute detail: header, finance card with honest note, statements title, request-data focus',
+    'dispute detail: header and finance card; no operator composer (frames 127:245697, 127:245781)',
     (t) async {
       final api = ui.FakeApi([ui.dispute()]);
-      await _pump(t, QueueScreen(api: api), lang: 'en', textScale: 1.6);
+      await _pump(t, QueueScreen(api: api), lang: 'en', textScale: 1.6, size: const Size(800, 1000));
       await t.tap(find.byKey(const Key('dispute-d1')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('dispute-title')), findsOneWidget);
@@ -81,15 +81,8 @@ void main() {
         find.textContaining('not part of the dispute data'),
         findsOneWidget,
       );
-      expect(find.text("Parties' statements"), findsOneWidget);
-      await t.ensureVisible(find.byKey(const Key('request-data')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('request-data')));
-      await t.pumpAndSettle();
-      final input = t.widget<TextField>(
-        find.byKey(const Key('dispute-message-input')),
-      );
-      expect(input.focusNode!.hasFocus, isTrue);
+      expect(find.byKey(const Key('request-data')), findsNothing);
+      expect(find.byKey(const Key('dispute-message-input')), findsNothing);
       expect(t.takeException(), isNull);
     },
   );
@@ -103,6 +96,8 @@ void main() {
         lang: 'en',
         dark: true,
       );
+      await t.tap(find.byKey(const Key('sup-filters-toggle')));
+      await t.pumpAndSettle();
       expect(find.text('All categories'), findsOneWidget);
       expect(find.byKey(const Key('support-sla-note')), findsOneWidget);
       expect(find.textContaining('not tracked yet'), findsOneWidget);

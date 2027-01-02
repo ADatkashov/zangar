@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../shell/shell_layout.dart';
+
 /// The shell switches to the wide layout at this width; below it the AppBar already
 /// carries the section title.
 const double kCompactWidth = 900;
@@ -8,8 +10,8 @@ const double kCompactWidth = 900;
 bool isCompactWidth(BuildContext context) =>
     MediaQuery.sizeOf(context).width < kCompactWidth;
 
-/// In-page section header: title hidden on compact width (the AppBar shows it), the
-/// subtitle wraps to two lines, actions stay on the right.
+/// In-page section line under the shell's page title (Control Design V2): a muted note with the actions on the right.
+/// The title is kept for screens shown outside the shell.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -39,7 +41,7 @@ class SectionHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!compact)
+                if (!compact && !ShellTitle.above(context))
                   Text(
                     title,
                     maxLines: 1,
@@ -154,44 +156,21 @@ Widget zKpiTile(
   final compact = isCompactWidth(context);
   final card = ZCard(
     key: Key(key),
-    child: Row(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: compact ? 34 : 42,
-          height: compact ? 34 : 42,
-          decoration: BoxDecoration(
-            color: tint.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, size: compact ? 18 : 21, color: tint),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(label, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+            Icon(icon, size: 16, color: tint),
+          ],
         ),
-        SizedBox(width: compact ? ZSpace.xs : ZSpace.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: t.bodySmall?.copyWith(color: z.muted),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                value,
-                style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (note != null)
-                Text(
-                  note,
-                  style: t.bodySmall?.copyWith(color: z.muted),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
-          ),
-        ),
+        Text(value, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (note != null)
+          Text(note, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
       ],
     ),
   );

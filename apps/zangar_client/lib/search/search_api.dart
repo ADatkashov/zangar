@@ -8,9 +8,6 @@ abstract interface class SearchApi {
   Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating});
   Future<MasterPage> searchMasters({required String lang, String? city, required String query, required int page, int size = 20});
   Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20});
-
-  /// Idempotent on the server (the favourite heart on a service card).
-  Future<void> setFavorite(String serviceId, bool favorite);
 }
 
 /// Wired into the real app until a SearchApi exists: every call reports the missing contract honestly.
@@ -26,7 +23,4 @@ class NotConnectedSearchApi implements SearchApi {
 
   @override
   Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) async => throw _e;
-
-  @override
-  Future<void> setFavorite(String serviceId, bool favorite) async => throw _e;
 }

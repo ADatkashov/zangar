@@ -140,7 +140,11 @@ class IdentityAdminClientImpl implements IdentityAdminClient {
     @Override
     public void deleteSession(String userId, String sessionId) {
         requireConfigured();
-        send(authed(userBase(userId) + "/sessions/" + enc(sessionId)).DELETE().build());
+        // Keycloak's delete route is realm-wide (any user's session), so ownership is checked here, for every caller.
+        if (sessions(userId).stream().noneMatch(s -> s.id().equals(sessionId))) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "session_not_found", "Session not found");
+        }
+        send(authed(adminBase() + "/admin/realms/" + enc(settings.realm()) + "/sessions/" + enc(sessionId)).DELETE().build());
     }
 
     @Override

@@ -19,3 +19,6 @@ crash.log
 *.keystore
 *.p12
 key.properties
+
+# Figma library build scripts are sources, not build output
+!design/figma/build/

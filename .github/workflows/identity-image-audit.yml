@@ -21,6 +21,7 @@ permissions:
   id-token: none
 env:
   IMAGE: ghcr.io/adatkashov/zangar-identity
+  DIGEST: ${{ inputs.digest }}
 jobs:
   audit:
     name: Audit every layer (secrets, PII, keys, history, SBOM, provenance, signature)
@@ -28,16 +29,16 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Validate input
-        run: '[[ "${{ inputs.digest }}" =~ ^sha256:[0-9a-f]{64}$ ]]'
+        run: '[[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]'
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Pull by digest
-        run: docker pull "$IMAGE@${{ inputs.digest }}"
+        run: docker pull "$IMAGE@$DIGEST"
       - name: Signature, build provenance attestation and digest-to-commit binding
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          d="${{ inputs.digest }}"
+          d="$DIGEST"
           cosign verify "$IMAGE@$d" --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/identity-image\.yml@" --certificate-oidc-issuer https://token.actions.githubusercontent.com > /tmp/cosign.json
           echo "cosign: signature valid, $(jq length /tmp/cosign.json) signature(s); subject workflow: $(jq -r '.[0].optional.Subject // .[0].critical.identity // "n/a"' /tmp/cosign.json | head -c 120)"
           gh attestation verify "oci://$IMAGE@$d" --repo "$GITHUB_REPOSITORY" --format json > /tmp/attest.json && echo "SLSA build provenance attestation: verified ($(jq length /tmp/attest.json) attestation(s))"
@@ -45,7 +46,7 @@ jobs:
           echo "image revision label: $rev"; test -n "$rev"
       - name: SBOM and provenance attached to the image index
         run: |
-          d="${{ inputs.digest }}"
+          d="$DIGEST"
           docker buildx imagetools inspect "$IMAGE@$d" --format '{{json .SBOM}}' > /tmp/sbom.json
           docker buildx imagetools inspect "$IMAGE@$d" --format '{{json .Provenance}}' > /tmp/prov.json
           echo "SBOM packages: $(jq '[.. | .packages? // empty | length] | max // 0' /tmp/sbom.json)"
@@ -53,7 +54,7 @@ jobs:
           echo "buildx provenance present: yes"
       - name: Docker history and image config (names only; values scanned for secrets)
         run: |
-          r="$IMAGE@${{ inputs.digest }}"
+          r="$IMAGE@$DIGEST"
           docker history --no-trunc --format '{{.CreatedBy}}' "$r" > /tmp/history.txt
           docker image inspect "$r" --format '{{json .Config}}' > /tmp/config.json
           echo "layers: $(wc -l < /tmp/history.txt)"; echo "ENV names: $(jq -r '.Env[]|split("=")[0]' /tmp/config.json | sort | tr '\n' ' ')"
@@ -67,10 +68,10 @@ jobs:
           test "$bad" = 0
       - name: Trivy secret scan across ALL layers
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 image --scanners secret --severity LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress "$IMAGE@${{ inputs.digest }}" 2>&1 | tail -n 40
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 image --scanners secret --severity LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress "$IMAGE@$DIGEST" 2>&1 | tail -n 40
       - name: Files ZANGAR adds, and a sweep of the whole filesystem for keys, tokens and personal data
         run: |
-          r="$IMAGE@${{ inputs.digest }}"
+          r="$IMAGE@$DIGEST"
           cid=$(docker create "$r"); mkdir -p /tmp/fs && docker export "$cid" | tar -x -C /tmp/fs --exclude='dev/*' 2>/dev/null; docker rm "$cid" >/dev/null
           cd /tmp/fs
           echo "--- ZANGAR providers/themes/data/conf:"; ls -la opt/keycloak/providers opt/keycloak/themes 2>/dev/null | head -20; ls -la opt/keycloak/data 2>/dev/null | head -20
@@ -98,7 +99,7 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: No docker login, no token
         run: |
-          d="${{ inputs.digest }}"
+          d="$DIGEST"
           docker logout ghcr.io >/dev/null 2>&1 || true
           code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: application/vnd.oci.image.index.v1+json' -H "Authorization: Bearer $(curl -s 'https://ghcr.io/token?scope=repository:adatkashov/zangar-identity:pull' | jq -r .token)" "https://ghcr.io/v2/adatkashov/zangar-identity/manifests/$d")
           echo "anonymous manifest HTTP $code"; test "$code" = 200

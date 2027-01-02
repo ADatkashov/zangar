@@ -2,12 +2,16 @@ name: Home Services
 on:
   push:
     branches: [main]
-    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', 'platform/global-data/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle']
   pull_request:
-    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', 'platform/global-data/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   home-services:
     runs-on: ubuntu-latest
@@ -44,14 +48,24 @@ jobs:
               t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
           print(f"### Home Services tests\n\ntests={t} failures={f} errors={e} skipped={s}")
           PY
-      - run: docker build -t zangar-home-services:ci .
+  # The image checks run beside the tests, not after them: the Dockerfile compiles the jar itself. Both jobs are
+  # unconditional, so the workflow (what ci-gate and main-gate judge) succeeds only when both do.
+  home-services-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: services/home-services
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -f Dockerfile -t zangar-home-services:ci "$GITHUB_WORKSPACE"
       - name: Container smoke test against real PostgreSQL (migrate job, then runtime)
         run: |
           set -eu
           docker network create zhs
           trap 'docker rm -f zhs-pg zhs-app >/dev/null 2>&1 || true; docker network rm zhs >/dev/null 2>&1 || true' EXIT
           pw=$(openssl rand -hex 16); echo "::add-mask::$pw"
-          docker run -d --name zhs-pg --network zhs -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=hs postgres:16
+          docker run -d --name zhs-pg --network zhs -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=hs postgres:17
           for i in $(seq 1 30); do docker exec zhs-pg pg_isready -U postgres -d hs && break; sleep 1; done
           sleep 2
           url=jdbc:postgresql://zhs-pg:5432/hs

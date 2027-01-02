@@ -1,9 +1,12 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../reviews/review_insights_api.dart';
 import 'admins/admin_parts.dart' show inlineButton;
 import 'localization/wire_strings.dart';
+import 'review_v31_parts.dart';
 import 'wire_errors.dart';
 
 /// Reply thread under a review (Control and Business messages, oldest first) with a Control reply field. The consumer's
@@ -35,7 +38,7 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
     try {
       await widget.api.reply(widget.reviewId, body);
       _text.clear();
-      if (mounted) setState(() => _load = widget.api.replies(widget.reviewId));
+      if (mounted) setState(() { _load = widget.api.replies(widget.reviewId); });
     } on Object catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(wireErrorText(context, e))));
     } finally {
@@ -50,13 +53,12 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
     final z = ZangarColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: ZSpace.md),
-      child: ZCard(
+      child: KeyedSubtree(
         key: const Key('rv-replies'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(w['rvReplies'], style: t.titleMedium),
-            const SizedBox(height: ZSpace.xs),
+            V31Heading(w['rvReplies']),
             FutureBuilder<List<ReviewReply>>(
               future: _load,
               builder: (context, snap) {
@@ -65,7 +67,7 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
                   return Row(
                     children: [
                       Expanded(child: Text(wireErrorText(context, snap.error!), key: const Key('rv-replies-error'))),
-                      TextButton(onPressed: () => setState(() => _load = widget.api.replies(widget.reviewId)), child: Text(w['retry'])),
+                      TextButton(onPressed: () => setState(() { _load = widget.api.replies(widget.reviewId); }), child: Text(w['retry'])),
                     ],
                   );
                 }
@@ -89,6 +91,7 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
                 );
               },
             ),
+            if (AccessScope.can(context, Perm.disputesResolve)) ...[
             const SizedBox(height: ZSpace.xs),
             TextField(
               key: const Key('rv-reply-field'),
@@ -103,6 +106,7 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
                 FilledButton(key: const Key('rv-reply-send'), style: inlineButton, onPressed: _busy ? null : _send, child: Text(w['rvReplySend'])),
               ],
             ),
+            ],
           ],
         ),
       ),

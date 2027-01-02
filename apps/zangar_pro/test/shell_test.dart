@@ -2,13 +2,13 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_pro/ui/schedule_day_row.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
-import 'package:zangar_pro/ui/pro_status_pill.dart';
 
 import 'support/fake_jobs.dart' show FakeApi, job;
 
@@ -63,8 +63,8 @@ class _ShellHost extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: settings,
     builder: (context, _) => MaterialApp(
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: proLightTheme(),
+      darkTheme: proDarkTheme(),
       themeMode: settings.themeMode,
       locale: settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
@@ -107,14 +107,13 @@ Future<void> tab(WidgetTester t, String key) async {
 }
 
 void main() {
-  testWidgets('restricted account replaces the whole shell (ref 8), retry restores it', (t) async {
+  testWidgets('restricted account replaces the whole shell (ref 8), pulling down restores it', (t) async {
     final api = FakeApi([])..meError = const JobsApiException(403, 'account_restricted');
     await shell(t, api);
     expect(find.byKey(const Key('account-restricted')), findsOneWidget);
     expect(find.byKey(const Key('tab-body-home')), findsNothing);
     api.meError = null;
-    await t.scrollUntilVisible(find.byKey(const Key('account-restricted-retry')), 120);
-    await t.tap(find.byKey(const Key('account-restricted-retry')));
+    await t.fling(find.byKey(const Key('account-restricted')), const Offset(0, 400), 1200);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-restricted')), findsNothing);
     expect(find.byKey(const Key('tab-body-home-1')), findsOneWidget);
@@ -143,7 +142,12 @@ void main() {
       await tab(t, 'open-notifications');
       expect(find.byKey(const Key('notification-1')), findsOneWidget);
       expect(find.text('Назначен новый заказ'), findsOneWidget);
+      // Reading is explicit: opening the list marks nothing.
+      expect(api.feedRead, isFalse);
+      await t.tap(find.byKey(const Key('ntf-mark-read')));
+      await t.pumpAndSettle();
       expect(api.feedRead, isTrue);
+      expect(find.byKey(const Key('ntf-mark-read')), findsNothing);
       await t.tap(find.byKey(const Key('notification-1')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('job-back')), findsOneWidget); // the card opens its job (wave 21)
@@ -196,7 +200,7 @@ void main() {
     await tab(t, 'seg-fresh');
     expect(find.text('Нет назначенных заказов'), findsOneWidget);
     await tab(t, 'seg-history');
-    expect(find.text('История заказов пуста'), findsOneWidget);
+    expect(find.text('История пуста'), findsOneWidget);
   });
 
   testWidgets(
@@ -210,54 +214,49 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('profile-help')));
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(
-        find.byKey(const Key('support-body')),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await t.ensureVisible(find.byKey(const Key('support-body')));
+      expect(find.byKey(const Key('help-write-support')), findsOneWidget);
+      Navigator.of(t.element(find.byKey(const Key('help-write-support')))).pop();
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('support-body')), findsOneWidget); // help is honest: admin contact, no chat
-      Navigator.of(t.element(find.byKey(const Key('support-body')))).pop();
+      // Theme, language and sign-out are under «Настройки».
+      await t.scrollUntilVisible(find.byKey(const Key('profile-app-settings')), -200, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('profile-app-settings')));
       await t.pumpAndSettle();
-      // The theme row sits above the help row: scroll back up to it.
-      await t.scrollUntilVisible(find.byKey(const Key('profile-theme')), -200, scrollable: find.byType(Scrollable).first);
-      await t.ensureVisible(find.byKey(const Key('profile-theme')));
+      await t.tap(find.byKey(const Key('profile-app-settings')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('profile-theme')));
+      await t.tap(find.byKey(const Key('settings-theme')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('theme-opt-dark')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('theme-confirm')));
       await t.pumpAndSettle();
       expect(
-        Theme.of(t.element(find.byKey(const Key('profile')))).brightness,
+        Theme.of(t.element(find.byKey(const Key('app-settings')))).brightness,
         Brightness.dark,
       );
-      await t.ensureVisible(find.byKey(const Key('profile-language')));
+      await t.ensureVisible(find.byKey(const Key('settings-language')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('profile-language')));
+      await t.tap(find.byKey(const Key('settings-language')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-en')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('lang-confirm')));
       await t.pumpAndSettle();
-      expect(
-        find.text('Settings'),
-        findsNothing,
-      ); // the title is "Profile" in English
-      expect(find.text('Profile'), findsWidgets);
-      await t.tap(find.byKey(const Key('profile-language')));
+      expect(find.text('Settings'), findsOneWidget);
+      await t.tap(find.byKey(const Key('settings-language')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-kk')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('lang-confirm')));
+      await t.pumpAndSettle();
+      Navigator.of(t.element(find.byKey(const Key('app-settings')))).pop();
       await t.pumpAndSettle();
       expect(find.text('Көмек және қолдау'), findsOneWidget);
-      await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 200, scrollable: find.byType(Scrollable).first);
-      await t.ensureVisible(find.byKey(const Key('sign-out')));
+      await t.scrollUntilVisible(find.byKey(const Key('profile-app-settings')), -200, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('profile-app-settings')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('sign-out')));
+      await t.tap(find.byKey(const Key('profile-app-settings')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('settings-sign-out')), 200, scrollable: find.byType(Scrollable).last);
+      await t.ensureVisible(find.byKey(const Key('settings-sign-out')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('settings-sign-out')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('logout-confirm')), findsOneWidget);
       await t.tap(find.byKey(const Key('logout-confirm')));
@@ -312,9 +311,10 @@ void main() {
         await shell(t, api, size: size, textScale: scale);
         await tab(t, 'tab-schedule');
         expect(t.takeException(), isNull, reason: '$size x$scale');
+        // The status leads the second line of each row.
         final pills = find.descendant(
-          of: find.byType(ProStatusPill),
-          matching: find.byType(Text),
+          of: find.byType(ScheduleDayRow),
+          matching: find.textContaining(' · Абая'),
         );
         expect(pills, findsAtLeastNWidgets(2));
         for (final e in pills.evaluate()) {

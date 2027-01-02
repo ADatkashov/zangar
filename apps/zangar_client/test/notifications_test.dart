@@ -1,3 +1,5 @@
+import 'package:zangar_client/account/account_widgets.dart' show AccountHeader;
+import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -97,10 +99,15 @@ void main() {
     expect(find.byKey(const Key('notification-2')), findsOneWidget);
     expect(find.byKey(const Key('notification-1')), findsOneWidget);
     expect(find.text('Статус заказа изменён'), findsOneWidget); // unknown status: generic text
+    expect(api.markCalls, 0);
+    expect(center.unread, 1); // opening the list reads nothing (127:104337 has "read all")
+    await t.tap(find.byKey(const Key('notifications-read-all')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('notifications-read-all')), findsNothing);
     expect(api.markCalls, 1);
     expect(center.unread, 0);
     backend.unread = 0; // the server's count after the read marker moved
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)));
     await pause(t);
     expect(find.byKey(const Key('unread-dot')), findsNothing);
   });

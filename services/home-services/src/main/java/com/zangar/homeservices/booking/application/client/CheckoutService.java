@@ -6,6 +6,7 @@ import com.zangar.homeservices.booking.application.OrderProblemPhotos;
 import com.zangar.homeservices.booking.infrastructure.BookingRepository;
 import com.zangar.homeservices.booking.infrastructure.CheckoutRepository.ProblemPhoto;
 import com.zangar.homeservices.booking.infrastructure.CheckoutRepository;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
@@ -30,10 +31,12 @@ public class CheckoutService {
     private final BookingRepository repo;
     private final CheckoutRepository checkout;
     private final PhotoStorage storage;
+    private final SealedUploads uploads;
     private final Clock clock;
     private final ObjectMapper json;
 
-    CheckoutService(BookingRepository repo, CheckoutRepository checkout, PhotoStorage storage, Clock clock, ObjectMapper json) {
+    CheckoutService(BookingRepository repo, CheckoutRepository checkout, PhotoStorage storage, Clock clock, ObjectMapper json, SealedUploads uploads) {
+        this.uploads = uploads;
         this.repo = repo;
         this.checkout = checkout;
         this.storage = storage;
@@ -61,15 +64,19 @@ public class CheckoutService {
         return new OrderPhotoUpload(OrderProblemPhotos.view(checkout.problemPhoto(id).orElseThrow()), target.url(), target.expiresAt().toString());
     }
 
-    /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
+    /**
+     * Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent.
+     * Not transactional: copying the image must not hold a pooled connection; the one write is conditional on `requested`.
+     */
     public ProblemPhotoView confirmPhoto(String owner, UUID id) {
         ProblemPhoto p = checkout.ownProblemPhoto(owner, id).orElseThrow(OrderProblemPhotos::photoNotFound);
         if (!"uploaded".equals(p.status())) {
-            if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
+            String key = uploads.seal(p.storageKey(), p.contentType(), p.sizeBytes());
+            if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            checkout.markProblemPhotoUploaded(id);
+            checkout.markProblemPhotoUploaded(id, key);
+            if (checkout.problemPhoto(id).isEmpty()) uploads.forget(key); // removed meanwhile
         }
         return OrderProblemPhotos.view(checkout.problemPhoto(id).orElseThrow(OrderProblemPhotos::photoNotFound));
     }
@@ -94,9 +101,9 @@ public class CheckoutService {
     private void removeObject(ProblemPhoto p) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(p.storageKey());
+                storage.deletePhoto(p.storageKey());
             } catch (RuntimeException e) {
-                log.warn("could not remove abandoned photo object {}", p.id()); // the row is gone; a leftover object is never served
+                log.warn("could not remove abandoned photo object"); // the row is gone; a leftover object is never served
             }
         });
     }

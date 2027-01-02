@@ -26,7 +26,7 @@ class ZSummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
-    return Padding(
+    final row = Padding(
       padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,31 +59,22 @@ class ZSummaryRow extends StatelessWidget {
             ),
           ),
           if (onChange != null)
-            Semantics(
-              button: true,
-              label: '$changeLabel: $label',
-              child: InkWell(
-                onTap: onChange,
-                borderRadius: BorderRadius.circular(u(16)),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: u(10),
-                    vertical: u(8),
-                  ),
-                  child: Text(
-                    changeLabel,
-                    style: zHomeText(
-                      size: u(25),
-                      weight: FontWeight.w700,
-                      color: c.accent,
-                      height: 1.2,
-                    ),
-                  ),
-                ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: u(10), vertical: u(8)),
+              child: Text(
+                changeLabel,
+                style: zHomeText(size: u(25), weight: FontWeight.w700, color: c.accent, height: 1.2),
               ),
             ),
         ],
       ),
+    );
+    if (onChange == null) return row;
+    // The whole row changes the value: the "change" word alone is far below the 48 dp touch target.
+    return Semantics(
+      button: true,
+      label: '$changeLabel: $label',
+      child: InkWell(onTap: onChange, borderRadius: BorderRadius.circular(u(16)), child: row),
     );
   }
 }

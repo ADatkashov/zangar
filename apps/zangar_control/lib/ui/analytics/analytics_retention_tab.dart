@@ -2,28 +2,30 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../analytics/analytics_reports_api.dart';
-import '../section_layout.dart';
+import '../amount_format.dart';
+import '../finance_v31.dart';
+import '../people_v31.dart' show PCard;
 import '../strings.dart';
 import 'analytics_charts.dart';
 
 /// Period presets shared by the retention and report tabs (real server filter, never a fake range).
 const anaPeriodDays = [7, 30, 90];
 
-Widget anaPeriodChips(BuildContext context, Strings s, int days, ValueChanged<int> onChanged) => Wrap(
-  spacing: ZSpace.xs,
-  children: [
-    for (final d in anaPeriodDays)
-      ChoiceChip(
-        key: Key('ana-period-$d'),
-        label: Text(s['anaPeriod$d']),
-        selected: days == d,
-        onSelected: (_) => onChanged(d),
-      ),
-  ],
+Widget anaPeriodChips(BuildContext context, Strings s, int days, ValueChanged<int> onChanged) => V31Surface(
+  child: Wrap(
+    spacing: 8,
+    children: [
+      for (final d in anaPeriodDays)
+        KeyedSubtree(
+          key: Key('ana-period-$d'),
+          child: V31Chip(label: s['anaPeriod$d'], selected: days == d, onTap: () => onChanged(d)),
+        ),
+    ],
+  ),
 );
 
 /// Share in basis points as a percent; null stays an honest dash.
-String anaBps(num? bps) => bps == null ? '—' : '${(bps / 100).toStringAsFixed(1).replaceAll('.0', '')}%';
+String anaBps(num? bps, {String separator = '.'}) => bps == null ? '—' : '${(bps / 100).toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', separator)}%';
 
 int? _int(Object? v) => v is num ? v.toInt() : null;
 
@@ -48,6 +50,101 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
     );
   }
 
+  Widget _period(Strings s) => PopupMenuButton<int>(
+    key: const Key('ana-ret-period'),
+    tooltip: s['anaRetPeriod'],
+    onSelected: (d) => setState(() {
+      _days = d;
+      _future = _load();
+    }),
+    itemBuilder: (_) => [for (final d in anaPeriodDays) PopupMenuItem(key: Key('ana-period-$d'), value: d, child: Text(s['anaPeriod$d']))],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Builder(
+        builder: (context) {
+          final colors = Theme.of(context).colorScheme;
+          return Container(
+            constraints: const BoxConstraints(minHeight: 36),
+            padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.outline),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: Text('${s['anaRetPeriod']}: ${s['anaPeriod$_days']}', style: Theme.of(context).textTheme.labelLarge)),
+                const SizedBox(width: 8),
+                const Icon(Icons.expand_more, size: 16),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
+
+  /// `2026-09` or `2026-09-01` reads as the month's name; anything else is shown as sent.
+  String _month(BuildContext context, Object? cohort) {
+    final text = '$cohort';
+    final date = RegExp(r'^\d{4}-\d{2}(-\d{2})?$').hasMatch(text) ? DateTime.tryParse(text.length == 7 ? '$text-01' : text) : null;
+    if (date == null) return text;
+    // The server sends the last six cohorts, so the month alone names each (frame 127:251053).
+    final month = MaterialLocalizations.of(context).formatMonthYear(date).split(' ').first;
+    return month.isEmpty ? text : '${month[0].toUpperCase()}${month.substring(1)}';
+  }
+
+  Widget _cohortTable(BuildContext context, Strings s, List<Map<String, dynamic>> cohorts) {
+    const days = ['30', '60', '90'];
+    final z = ZV31.of(context);
+    TableRow row(List<String> cells, {required double height, required TextStyle style, Color? color}) => TableRow(
+      decoration: BoxDecoration(
+        color: color,
+        border: Border(bottom: BorderSide(color: z.divider)),
+      ),
+      children: [
+        for (final text in cells)
+          Container(
+            height: height,
+            alignment: AlignmentDirectional.centerStart,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(text, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+    );
+    final body = ZV31Text.body.copyWith(color: z.ink);
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: box.maxWidth < 600 ? 600 : box.maxWidth,
+          child: Table(
+            // Column shares of frame 127:251053.
+            columnWidths: const {0: FlexColumnWidth(556), 1: FlexColumnWidth(160), 2: FlexColumnWidth(140), 3: FlexColumnWidth(140), 4: FlexColumnWidth(140)},
+            children: [
+              row(
+                [s['anaRetCohort'], s['anaRetCustomers'], for (final day in days) '${s['anaRetDay']} $day'],
+                height: 40,
+                style: ZV31Text.label.copyWith(color: z.inkMuted),
+                color: z.surfaceAlt,
+              ),
+              for (final c in cohorts)
+                row(
+                  [
+                    _month(context, c['cohort']),
+                    '${_int(c['customers']) ?? '—'}',
+                    for (final day in days) anaBps(_int(((c['retentionBps'] as Map?) ?? const {})[day]), separator: s.lang == 'en' ? '.' : ','),
+                  ],
+                  height: 52,
+                  style: body,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -56,15 +153,7 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        anaPeriodChips(
-          context,
-          s,
-          _days,
-          (d) => setState(() {
-            _days = d;
-            _future = _load();
-          }),
-        ),
+        Align(alignment: AlignmentDirectional.centerStart, child: _period(s)),
         const SizedBox(height: ZSpace.md),
         FutureBuilder<Map<String, dynamic>>(
           future: _future,
@@ -83,28 +172,17 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
             }
             final d = snap.data!;
             final f = (d['funnel'] as Map?)?.cast<String, dynamic>() ?? const {};
-            final pf = (d['previousFunnel'] as Map?)?.cast<String, dynamic>() ?? const {};
             final r = (d['rates'] as Map?)?.cast<String, dynamic>() ?? const {};
             final pr = (d['previousRates'] as Map?)?.cast<String, dynamic>() ?? const {};
-            final series = [for (final e in (d['series'] as List? ?? const [])) (e as Map).cast<String, dynamic>()];
             final cohorts = [for (final e in (d['cohorts'] as List? ?? const [])) (e as Map).cast<String, dynamic>()];
             final hasEvents = d['hasClientEvents'] == true;
 
-            Widget funnelKpi(String key, String label, IconData icon, String field) => anaKpi(
-              context,
-              key,
-              label,
-              '${_int(f[field]) ?? '—'}${_int(pf[field]) == null ? '' : '  (${_int(pf[field])})'}',
-              icon,
-              anaViolet,
+            String percent(Object? bps) => anaBps(_int(bps), separator: s.lang == 'en' ? '.' : ',');
+            Widget funnelKpi(String key, String label, String field) => V31Surface(
+              child: V31Kpi(key: Key(key), label: label, value: _int(f[field]) == null ? '—' : groupAmount(_int(f[field])!)),
             );
-            Widget rateKpi(String key, String label, IconData icon, String field) => anaKpi(
-              context,
-              key,
-              label,
-              '${anaBps(_int(r[field]))}${_int(pr[field]) == null ? '' : '  (${anaBps(_int(pr[field]))})'}',
-              icon,
-              anaGreen,
+            Widget rateKpi(String key, String label, String field) => V31Surface(
+              child: V31Kpi(key: Key(key), label: label, value: percent(r[field]), hint: '(${percent(pr[field])})'),
             );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,93 +196,37 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
                       style: t.bodySmall?.copyWith(color: z.muted),
                     ),
                   ),
-                KpiStrip(
-                  children: [
-                    funnelKpi('kpi-ret-views', s['anaRetViews'], Icons.visibility_outlined, 'serviceViews'),
-                    funnelKpi('kpi-ret-started', s['anaRetStarted'], Icons.play_circle_outline, 'bookingStarted'),
-                    funnelKpi('kpi-ret-requests', s['anaRetRequests'], Icons.receipt_long_outlined, 'requests'),
-                    funnelKpi('kpi-ret-paid', s['anaRetPaid'], Icons.payments_outlined, 'paid'),
-                    funnelKpi('kpi-ret-completed', s['anaRetCompleted'], Icons.check_circle_outline, 'completed'),
-                  ],
-                ),
+                anaStrip(context, [
+                  funnelKpi('kpi-ret-views', s['anaRetViews'], 'serviceViews'),
+                  funnelKpi('kpi-ret-started', s['anaRetStarted'], 'bookingStarted'),
+                  funnelKpi('kpi-ret-requests', s['anaRetRequests'], 'requests'),
+                  funnelKpi('kpi-ret-paid', s['anaRetPaid'], 'paid'),
+                  funnelKpi('kpi-ret-completed', s['anaRetCompleted'], 'completed'),
+                ]),
                 const SizedBox(height: ZSpace.md),
-                KpiStrip(
-                  children: [
-                    rateKpi('kpi-ret-conversion', s['anaRetConversion'], Icons.filter_alt_outlined, 'conversionBps'),
-                    rateKpi('kpi-ret-retention', s['anaRetRetention30'], Icons.replay_outlined, 'retention30Bps'),
-                    rateKpi('kpi-ret-repeat', s['anaRetRepeat'], Icons.repeat, 'repeatBps'),
-                    rateKpi('kpi-ret-churn', s['anaRetChurn'], Icons.person_off_outlined, 'churnBps'),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: ZSpace.xs),
-                  child: Text(s['anaRetPrevHint'], style: t.bodySmall?.copyWith(color: z.muted)),
-                ),
+                anaStrip(context, [
+                  rateKpi('kpi-ret-conversion', s['anaRetConversion'], 'conversionBps'),
+                  rateKpi('kpi-ret-retention', s['anaRetRetention30'], 'retention30Bps'),
+                  rateKpi('kpi-ret-repeat', s['anaRetRepeat'], 'repeatBps'),
+                  rateKpi('kpi-ret-churn', s['anaRetChurn'], 'churnBps'),
+                ]),
                 const SizedBox(height: ZSpace.md),
-                ZCard(
-                  key: const Key('ana-ret-series'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['anaRetSeries'], style: t.titleMedium),
-                      const SizedBox(height: ZSpace.md),
-                      if (series.isEmpty)
-                        Text(s['dashNoOrders'], style: t.bodyMedium)
-                      else
-                        Semantics(
-                          label: s['anaRetSeries'],
-                          excludeSemantics: true,
-                          child: SizedBox(
-                            height: 120,
-                            child: CustomPaint(
-                              painter: AreaPainter([for (final e in series) _int(e['requests']) ?? 0]),
-                              size: Size.infinite,
-                            ),
-                          ),
-                        ),
-                    ],
+                V31Surface(
+                  child: PCard(
+                    key: const Key('ana-ret-cohorts'),
+                    padding: EdgeInsets.zero,
+                    clip: true,
+                    child: cohorts.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.all(ZSpace.md),
+                            child: Text(s['dashNoOrders'], style: t.bodyMedium),
+                          )
+                        : _cohortTable(context, s, cohorts),
                   ),
                 ),
-                const SizedBox(height: ZSpace.md),
-                ZCard(
-                  key: const Key('ana-ret-cohorts'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(s['anaRetCohorts'], style: t.titleMedium),
-                      const SizedBox(height: ZSpace.sm),
-                      if (cohorts.isEmpty)
-                        Text(s['dashNoOrders'], style: t.bodyMedium)
-                      else
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: DataTable(
-                            columnSpacing: ZSpace.md,
-                            columns: [
-                              DataColumn(label: Text(s['anaRetCohort'])),
-                              DataColumn(label: Text(s['anaRetCustomers']), numeric: true),
-                              for (final day in const ['0', '7', '14', '30', '60', '90'])
-                                DataColumn(label: Text('D$day'), numeric: true),
-                            ],
-                            rows: [
-                              for (final c in cohorts)
-                                DataRow(
-                                  cells: [
-                                    DataCell(Text('${c['cohort']}')),
-                                    DataCell(Text('${_int(c['customers']) ?? '—'}')),
-                                    for (final day in const ['0', '7', '14', '30', '60', '90'])
-                                      DataCell(Text(anaBps(_int(((c['retentionBps'] as Map?) ?? const {})[day])))),
-                                  ],
-                                ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: ZSpace.md),
+                const SizedBox(height: ZSpace.sm),
                 Text(
-                  s['anaRetNote'],
+                  s['anaRetPrevHint'],
                   key: const Key('ana-ret-note'),
                   style: t.bodySmall?.copyWith(color: z.muted),
                 ),

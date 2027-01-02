@@ -19,14 +19,22 @@ on:
       - 'platform/identity/tests/test_free_tier.py'
       - 'platform/identity/tests/test_admin_guard.py'
       - 'platform/identity/sms-otp/**'
-      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity-extended.yml'
       - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
+      - 'templates/spring-service/build.gradle'
+      - 'templates/spring-service/settings.gradle'
+      - 'templates/spring-service/gradlew'
+      - 'templates/spring-service/gradle/**'
+      - 'templates/spring-service/src/main/**'
+      - 'platform/identity/scripts/local-up.sh'
+      - 'platform/identity/tests/kc.py'
+      - 'platform/identity/.dockerignore'
 permissions:
   contents: read
 concurrency:
-  group: identity-extended-${{ github.ref }}
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   browser-e2e:

@@ -66,7 +66,7 @@ void main() {
     await t.tap(find.byKey(const Key('action-complete')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('complete-screen')), findsOneWidget);
-    expect(find.text('Завершение заказа'), findsWidgets);
+    expect(find.text('Проверьте результат'), findsWidgets);
     expect(find.byKey(const Key('complete-estimate')), findsOneWidget);
     // disabled until the attestation is ticked
     expect(t.widget<FilledButton>(find.byKey(const Key('complete-confirm'))).onPressed, isNull);
@@ -117,10 +117,23 @@ void main() {
     expect(find.byKey(const Key('order-message')), findsOneWidget);
   });
 
+  testWidgets('a missing approved estimate (409 estimate_required) says what to do and keeps the order in progress', (t) async {
+    final api = CompletingApi([inProgress()])..completeError = const OrdersApiException(409, 'estimate_required');
+    await _open(t, api, inProgress());
+    await t.tap(find.byKey(const Key('action-complete')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('complete-attest')));
+    await t.enterText(find.byKey(const Key('complete-reason')), 'ok');
+    await t.tap(find.byKey(const Key('complete-confirm')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('должен одобрить смету'), findsOneWidget);
+    expect(find.byKey(const Key('action-complete')), findsOneWidget);
+  });
+
   for (final (locale, title, mode) in [
-    (const Locale('kk'), 'Тапсырысты аяқтау', ThemeMode.dark),
-    (const Locale('en'), 'Complete order', ThemeMode.dark),
-    (const Locale('ru'), 'Завершение заказа', ThemeMode.dark),
+    (const Locale('kk'), 'Нәтижені тексеріңіз', ThemeMode.dark),
+    (const Locale('en'), 'Check the result', ThemeMode.dark),
+    (const Locale('ru'), 'Проверьте результат', ThemeMode.dark),
   ]) {
     testWidgets('screen renders in ${locale.languageCode} (${mode.name})', (t) async {
       await _open(t, CompletingApi([inProgress()]), inProgress(), locale: locale, mode: mode);

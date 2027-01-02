@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
+import 'estimate_unit.dart';
 import 'job_estimate_banner.dart';
 
 class JobEstimateTile extends StatelessWidget {
@@ -36,13 +37,13 @@ class JobEstimateTile extends StatelessWidget {
                   child: Text(ProKit.money(e.amountTenge), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 ),
                 if (e.lines.isNotEmpty)
-                  Text(s['estItemsCount'].replaceAll('{n}', '${e.lines.length}'), style: t.bodyMedium?.copyWith(color: z.muted)),
+                  Flexible(child: Text(s['estItemsCount'].replaceAll('{n}', '${e.lines.length}'), style: t.bodyMedium?.copyWith(color: z.muted))),
               ],
             ),
             if (e.note != null && e.note!.isNotEmpty) Text(e.note!, style: t.bodyMedium?.copyWith(color: z.muted)),
             for (final l in e.lines)
               Text(
-                '${l.title} — ${l.qty} ${l.unit} × ${ProKit.money(l.unitPriceTenge)} = ${ProKit.money(l.totalTenge)}',
+                '${l.title} — ${l.qty} ${unitLabel(s, l.unit)} × ${ProKit.money(l.unitPriceTenge)} = ${ProKit.money(l.totalTenge)}',
                 key: Key('estimate-line-${e.id}-${l.id ?? l.title}'),
                 style: t.bodySmall?.copyWith(color: z.muted),
               ),

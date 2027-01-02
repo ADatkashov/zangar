@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
+import 'package:zangar_client/account/account_widgets.dart';
 import 'package:zangar_client/shell/city_api.dart';
 import 'package:zangar_client/shell/city_picker_screen.dart';
 import 'package:zangar_client/shell/logged_out_screen.dart';
@@ -50,6 +53,8 @@ import 'support_test.dart' show FakeSupport;
 import 'threads_test.dart' show FakeThreadsApi;
 
 import '../../../packages/zangar_app_lock/test/support/fakes.dart';
+import 'support/shell_steps.dart';
+import 'support/stars.dart';
 
 /// Opt-in design captures against the reference JPEGs in design/home-services/client (see support/shot.dart for the env vars).
 /// Fixtures are test data only; network photos cannot load headless (neutral placeholders).
@@ -97,7 +102,7 @@ void main() {
     phoneChrome(t);
     await pause(t);
     await shotOf(t, key, '01-home');
-    await t.tap(find.byKey(const Key('tab-catalog')));
+    await openCatalogTab(t);
     await pause(t);
     await shotOf(t, key, '02-catalog');
     await t.tap(find.byKey(const Key('tab-requests')));
@@ -121,7 +126,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: zangarLightTheme(bundledFonts: true),
         darkTheme: zangarDarkTheme(bundledFonts: true),
-        themeMode: mode,
+        themeMode: Platform.environment['ZANGAR_DARK'] == '1' ? ThemeMode.dark : mode,
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -142,7 +147,7 @@ void main() {
     await standalone(t, '24-splash', const SplashScreen(), settle: false);
   });
   testWidgets('P2 welcome', skip: !shotsEnabled, (t) async {
-    await standalone(t, '25-welcome', WelcomeScreen(onDone: () {}, langCode: 'ru', onLanguage: (_) {}));
+    await standalone(t, '25-welcome', WelcomeScreen(onDone: () {}, onSignIn: () {}));
   });
   testWidgets('P2 logged out', skip: !shotsEnabled, (t) async {
     await standalone(t, '46-logged-out', LoggedOutScreen(onSignIn: () {}, onContinueAsGuest: () {}));
@@ -207,9 +212,14 @@ void main() {
     await t.tap(find.byKey(const Key('slot-14:00')));
     await pause(t);
     await shotOf(t, key, '04-checkout-details');
+    await t.tap(find.byKey(const Key('checkout-description-row')));
+    await pause(t);
     await t.enterText(find.byKey(const Key('checkout-description')), 'Течёт смеситель на кухне. Нужна замена.');
     await pause(t);
     await t.tap(find.byKey(const Key('checkout-next')));
+    await pause(t);
+    await t.ensureVisible(find.byKey(const Key('checkout-address-row')));
+    await t.tap(find.byKey(const Key('checkout-address-row')));
     await pause(t);
     await t.tap(find.byKey(const Key('checkout-address-field')));
     await pause(t);
@@ -220,7 +230,7 @@ void main() {
     await shotOf(t, key, '05-checkout-address');
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
-    await shotOf(t, key, '32-checkout-confirm');
+    await shotOf(t, key, '32-checkout-filled');
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
     await shotOf(t, key, '06-order-placed');
@@ -239,6 +249,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: zangarLightTheme(bundledFonts: true),
         darkTheme: zangarDarkTheme(bundledFonts: true),
+        themeMode: Platform.environment['ZANGAR_DARK'] == '1' ? ThemeMode.dark : ThemeMode.light,
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -300,7 +311,7 @@ void main() {
     await t.tap(find.byKey(const Key('open-notifications')));
     await pause(t);
     await shotOf(t, key, '18-notifications');
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.binding.handlePopRoute();
     await pause(t);
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);
@@ -329,29 +340,34 @@ void main() {
     await t.enterText(find.byKey(const Key('address-apartment')), '12');
     await t.enterText(find.byKey(const Key('address-entrance')), '2');
     await t.enterText(find.byKey(const Key('address-floor')), '5');
-    await t.enterText(find.byKey(const Key('address-comment')), 'Домофон 12, серая дверь');
     await t.tap(find.byKey(const Key('address-save')));
     await pause(t);
     await shotOf(t, key, '19-addresses');
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.byType(BackButton).evaluate().isNotEmpty ? find.byType(BackButton) : find.byKey(const Key('checkout-back')).evaluate().isNotEmpty ? find.byKey(const Key('checkout-back')) : find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
     await pause(t);
     await t.ensureVisible(find.byKey(const Key('menu-support')));
     await t.tap(find.byKey(const Key('menu-support')));
     await pause(t);
     await shotOf(t, key, '41-support-hub');
+    await t.tap(find.byKey(const Key('support-faq')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('faq-faqCancelQ')));
+    await t.pumpAndSettle();
+    await shotOf(t, key, '45-faq');
+    await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
+    await pause(t);
     await t.tap(find.byKey(const Key('support-create')));
     await pause(t);
     await shotOf(t, key, '42-create-appeal');
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.byType(BackButton).evaluate().isNotEmpty ? find.byType(BackButton) : find.byKey(const Key('checkout-back')).evaluate().isNotEmpty ? find.byKey(const Key('checkout-back')) : find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
     await pause(t);
     await t.tap(find.byKey(const Key('support-appeals')));
     await pause(t);
-    await t.scrollUntilVisible(find.byKey(const Key('support-request-s2')), 200, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await shotOf(t, key, '43-my-appeals');
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.byType(BackButton).evaluate().isNotEmpty ? find.byType(BackButton) : find.byKey(const Key('checkout-back')).evaluate().isNotEmpty ? find.byKey(const Key('checkout-back')) : find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
     await pause(t);
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.byType(BackButton).evaluate().isNotEmpty ? find.byType(BackButton) : find.byKey(const Key('checkout-back')).evaluate().isNotEmpty ? find.byKey(const Key('checkout-back')) : find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
     await pause(t);
     await t.ensureVisible(find.byKey(const Key('menu-settings')));
     await t.tap(find.byKey(const Key('menu-settings')));
@@ -360,12 +376,12 @@ void main() {
     await t.tap(find.byKey(const Key('settings-language-row')));
     await pause(t);
     await shotOf(t, key, '35-language');
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.byType(BackButton).evaluate().isNotEmpty ? find.byType(BackButton) : find.byKey(const Key('checkout-back')).evaluate().isNotEmpty ? find.byKey(const Key('checkout-back')) : find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
     await pause(t);
     await t.tap(find.byKey(const Key('settings-theme-row')));
     await pause(t);
     await shotOf(t, key, '37-theme');
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.byType(BackButton).evaluate().isNotEmpty ? find.byType(BackButton) : find.byKey(const Key('checkout-back')).evaluate().isNotEmpty ? find.byKey(const Key('checkout-back')) : find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
     await pause(t);
     await t.tap(find.byKey(const Key('settings-logout')));
     await pause(t);
@@ -469,7 +485,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('history-rate')));
     await pause(t);
-    await t.tap(find.byKey(const Key('star-5')));
+    await t.tap(star(5));
     await pause(t);
     await shotOf(t, key, '10-review');
     await t.tap(find.byKey(const Key('checkout-back')));
@@ -691,9 +707,6 @@ class _ShotSearchApi implements SearchApi {
   Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) async => CompanyPage(city: city ?? 'almaty', total: 6, items: const [
         CatalogCompany(id: 'c1', name: 'FixCo', city: 'almaty', serviceCount: 4, rating: 4.7, reviewCount: 30),
       ], hasMore: false);
-
-  @override
-  Future<void> setFavorite(String serviceId, bool favorite) async {}
 }
 
 /// Minimal payments double for the P8 captures (same shape as payments_test's fake).

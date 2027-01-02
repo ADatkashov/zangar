@@ -57,6 +57,8 @@ void main() {
       }
       await t.pumpWidget(const SizedBox());
       await captureScreen(t, 'blocks-wide-${mode.name}', shell(), logical: wide, mode: mode, settle: open([], wideLayout: true));
+      await t.pumpWidget(const SizedBox());
+      await captureScreen(t, 'banners-wide-${mode.name}', KeyedSubtree(key: const ValueKey('banners-wide'), child: shell()), logical: wide, mode: mode, settle: open(['home-tab-banners'], wideLayout: true));
     });
   }
 }

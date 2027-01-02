@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import '../account/strings_account.dart';
+import '../beauty/strings_beauty.dart';
+import '../beauty/strings_promo.dart';
+import '../beauty/strings_visit.dart';
 import '../checkout/strings_checkout.dart';
 import '../disputes/strings_threads.dart';
 import '../favorites/strings_favorites.dart';
@@ -12,6 +15,7 @@ import '../orders/strings_orders.dart';
 import '../service_details/strings_details.dart';
 import '../shell/strings_home.dart';
 import '../shell/strings_shell.dart';
+import '../verticals/strings_verticals.dart';
 import 'strings_booking.dart';
 import 'strings_design.dart';
 
@@ -51,7 +55,7 @@ class Strings {
       'codeNetwork': 'Не удалось проверить код: нет связи. Повторите.',
       'browserFallbackNote': 'Для этого входа нужен браузер. Откроем его на время входа.',
       'safeLoginTitle': 'Безопасный вход',
-      'safeLoginBody': 'Ваш номер защищён и используется только для входа в аккаунт',
+      'safeLoginBody': 'Номер нужен только для входа',
       'passkeySignIn': 'Войти с Passkey',
       'orDivider': 'или',
       'signIn': 'Войти',
@@ -75,17 +79,16 @@ class Strings {
       'refreshedAt': 'Сессия обновлена в',
       'refreshFailed': 'Не удалось обновить сейчас. Сессия сохранена, попробуйте позже.',
       'logout': 'Выйти',
-      'offlineTitle': 'Нет подключения\nк интернету',
-      'offlineBody': 'Проверьте подключение к сети\nи попробуйте ещё раз',
+      'offlineTitle': 'Нет подключения к интернету',
+      'offlineBody': 'Проверьте соединение и попробуйте ещё раз.',
       'logoutTitle': 'Выйти из аккаунта?',
-      'logoutBody': 'Вы выйдете из текущего аккаунта на этом устройстве. Заказы, избранное и адреса не удалятся — они привязаны к аккаунту, а не к устройству.',
+      'logoutBody': 'Заказы, избранное и адреса не удалятся.',
       'logoutConfirm': 'Выйти',
       'authGuardLogin': 'Войти или зарегистрироваться',
       'authGuardLater': 'Не сейчас',
       'authGuardBody': 'Нужен номер телефона: придёт SMS с кодом. Это займёт минуту.',
       'authGuardOrder': 'Войдите, чтобы оформить заказ',
       'authGuardFavorite': 'Войдите, чтобы сохранять любимые услуги',
-      'authGuardOrders': 'Войдите, чтобы просматривать свои заказы',
       'authGuardNotifications': 'Войдите, чтобы видеть свои уведомления',
       'authGuardSupport': 'Войдите, чтобы обратиться в поддержку по вашему заказу',
       'guestTitle': 'Войдите в аккаунт',
@@ -126,7 +129,7 @@ class Strings {
       'codeNetwork': 'Кодты тексеру мүмкін болмады: байланыс жоқ. Қайталаңыз.',
       'browserFallbackNote': 'Бұл кіру үшін браузер қажет. Кіру кезінде оны ашамыз.',
       'safeLoginTitle': 'Қауіпсіз кіру',
-      'safeLoginBody': 'Нөміріңіз қорғалған және тек аккаунтқа кіру үшін пайдаланылады',
+      'safeLoginBody': 'Нөмір тек кіру үшін қажет',
       'passkeySignIn': 'Passkey арқылы кіру',
       'orDivider': 'немесе',
       'signIn': 'Кіру',
@@ -151,16 +154,15 @@ class Strings {
       'refreshFailed': 'Қазір жаңарту мүмкін болмады. Сеанс сақталған, кейінірек көріңіз.',
       'logout': 'Шығу',
       'offlineTitle': 'Интернет байланысы жоқ',
-      'offlineBody': 'Желіге қосылуды тексеріп,\nқайталап көріңіз',
+      'offlineBody': 'Желіге қосылуды тексеріп, қайталап көріңіз',
       'logoutTitle': 'Аккаунттан шығасыз ба?',
-      'logoutBody': 'Сіз осы құрылғыдағы ағымдағы аккаунттан шығасыз. Тапсырыстар, таңдаулылар және мекенжайлар жойылмайды — олар құрылғыға емес, аккаунтқа байланысты.',
+      'logoutBody': 'Тапсырыстар, таңдаулылар және мекенжайлар жойылмайды.',
       'logoutConfirm': 'Шығу',
       'authGuardLogin': 'Кіру немесе тіркелу',
       'authGuardLater': 'Қазір емес',
       'authGuardBody': 'Телефон нөмірі қажет: SMS-пен код келеді. Бұл бір минут алады.',
       'authGuardOrder': 'Тапсырыс беру үшін кіріңіз',
       'authGuardFavorite': 'Сүйікті қызметтерді сақтау үшін кіріңіз',
-      'authGuardOrders': 'Тапсырыстарыңызды көру үшін кіріңіз',
       'authGuardNotifications': 'Хабарландыруларыңызды көру үшін кіріңіз',
       'authGuardSupport': 'Тапсырысыңыз бойынша қолдауға жүгіну үшін кіріңіз',
       'guestTitle': 'Аккаунтқа кіріңіз',
@@ -201,7 +203,7 @@ class Strings {
       'codeNetwork': 'Could not check the code: no connection. Try again.',
       'browserFallbackNote': 'This sign-in needs a browser. We will open it just for signing in.',
       'safeLoginTitle': 'Secure sign-in',
-      'safeLoginBody': 'Your number is protected and is used only to sign in to your account',
+      'safeLoginBody': 'Your number is only needed to sign in',
       'passkeySignIn': 'Sign in with Passkey',
       'orDivider': 'or',
       'signIn': 'Sign in',
@@ -226,16 +228,15 @@ class Strings {
       'refreshFailed': 'Could not refresh now. The session is kept, try again later.',
       'logout': 'Sign out',
       'offlineTitle': 'No internet connection',
-      'offlineBody': 'Check your network connection\nand try again',
+      'offlineBody': 'Check your network connection and try again',
       'logoutTitle': 'Sign out?',
-      'logoutBody': 'You will sign out of the current account on this device. Your orders, favorites and addresses are not deleted — they belong to the account, not the device.',
+      'logoutBody': 'Your orders, favorites and addresses are not deleted.',
       'logoutConfirm': 'Sign out',
       'authGuardLogin': 'Sign in or register',
       'authGuardLater': 'Not now',
       'authGuardBody': 'We only need your phone number: an SMS code will arrive. It takes a minute.',
       'authGuardOrder': 'Sign in to place your order',
       'authGuardFavorite': 'Sign in to save your favourite services',
-      'authGuardOrders': 'Sign in to see your orders',
       'authGuardNotifications': 'Sign in to see your notifications',
       'authGuardSupport': 'Sign in to contact support about your order',
       'guestTitle': 'Sign in to your account',
@@ -253,7 +254,7 @@ class Strings {
 
   String operator [](String key) {
     final l = _t.containsKey(lang) ? lang : 'ru';
-    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? homeStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? marketingStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? legalStrings[l]![key] ?? accountStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? homeStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? marketingStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? legalStrings['en']![key] ?? accountStrings['en']![key] ?? _t['en']![key]!;
+    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? homeStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? marketingStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? verticalStrings[l]![key] ?? legalStrings[l]![key] ?? accountStrings[l]![key] ?? beautyStrings[l]![key] ?? beautyPromoStrings[l]![key] ?? beautyVisitStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? homeStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? marketingStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? verticalStrings['en']![key] ?? legalStrings['en']![key] ?? accountStrings['en']![key] ?? beautyStrings['en']![key] ?? beautyPromoStrings['en']![key] ?? beautyVisitStrings['en']![key] ?? _t['en']![key]!;
   }
 
   /// Locale code for the SDK's wake-up texts (unknown languages fall back to Russian here, not to the SDK's English).

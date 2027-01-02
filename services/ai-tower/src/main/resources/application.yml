@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: ai-tower
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:3000}
+  flyway:
+    # The runtime never migrates. See application-migrate.yml.
+    enabled: false
+server:
+  # Loopback by default: this service steers agents that can run code. Do not expose it (docs/ai-tower/SECURITY_MODEL.md).
+  address: ${AI_TOWER_BIND:127.0.0.1}
+  port: ${PORT:8095}
+  shutdown: graceful
+logging:
+  structured:
+    format:
+      console: ecs
+zangar:
+  ai-tower:
+    # Required. At least 32 characters; only its SHA-256 is kept in memory.
+    owner-token: ${AI_TOWER_OWNER_TOKEN:}
+    lease: ${AI_TOWER_LEASE:2m}
+    runner-stale-after: ${AI_TOWER_RUNNER_STALE_AFTER:2m}
+    observation-stale-after: ${AI_TOWER_OBSERVATION_STALE_AFTER:1h}
+    max-attempts: ${AI_TOWER_MAX_ATTEMPTS:3}
+    retry-backoff: ${AI_TOWER_RETRY_BACKOFF:30s}
+    max-parallel-runs: ${AI_TOWER_MAX_PARALLEL_RUNS:2}
+    daily-run-limit: ${AI_TOWER_DAILY_RUN_LIMIT:30}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db

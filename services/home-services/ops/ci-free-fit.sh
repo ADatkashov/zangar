@@ -7,7 +7,7 @@ net=zhs-fit; pg=zhs-fit-pg; app=zhs-fit-app
 docker network create $net >/dev/null
 trap 'docker rm -f $pg $app >/dev/null 2>&1 || true; docker network rm $net >/dev/null 2>&1 || true' EXIT
 pw=$(openssl rand -hex 16); echo "::add-mask::$pw"
-docker run -d --name $pg --network $net -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=hs postgres:16 >/dev/null
+docker run -d --name $pg --network $net -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=hs postgres:17 >/dev/null
 for i in $(seq 1 40); do docker exec $pg pg_isready -U postgres -d hs >/dev/null 2>&1 && break; sleep 1; done; sleep 2
 url=jdbc:postgresql://$pg:5432/hs
 docker run --rm --network $net -e SPRING_PROFILES_ACTIVE=migrate -e DB_URL="$url" -e MIGRATION_USER=postgres -e MIGRATION_PASSWORD="$pw" "$img" >/dev/null 2>&1

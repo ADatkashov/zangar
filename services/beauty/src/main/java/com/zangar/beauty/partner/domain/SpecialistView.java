@@ -1,5 +1,6 @@
 package com.zangar.beauty.partner.domain;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 public record SpecialistView(
@@ -10,4 +11,6 @@ public record SpecialistView(
         boolean active,
         boolean available,
         boolean verified,
-        boolean restricted) {}
+        boolean restricted,
+        boolean linked,
+        OffsetDateTime inviteExpiresAt) {}

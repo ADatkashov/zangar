@@ -41,23 +41,14 @@ class SettingsScreen extends StatelessWidget {
       listenable: Listenable.merge([settings, controller]),
       builder: (context, _) {
         final signedIn = controller.phase == SignInPhase.signedIn;
-        final gap = SizedBox(height: accountPx(context, 34));
+        const gap = SizedBox(height: 10);
         return AccountPage(
           listKey: const Key('settings'),
           title: s['settings'],
           backLabel: s['detailsBack'],
           children: [
             AccountCard(children: [
-              if (signedIn) ...[
-                AccountRow(key: const Key('settings-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], onTap: () => _push(context, const NotificationSettingsScreen())),
-                AccountRow(key: const Key('settings-security'), icon: Icons.verified_user_outlined, label: s['secTitle'], onTap: () => _push(context, SecurityScreen(api: _securityApi(context)))),
-                AccountRow(key: const Key('settings-devices'), icon: Icons.devices_outlined, label: s['accDevices'], onTap: () => _push(context, SecurityScreen(api: _securityApi(context), section: SecuritySection.devices))),
-              ],
-              AccountRow(key: const Key('settings-confidentiality'), icon: Icons.lock_outline_rounded, label: s['accPrivacy'], onTap: () => _push(context, const PrivacyScreen())),
-            ]),
-            gap,
-            AccountCard(children: [
-              AccountRow(key: const Key('settings-language-row'), icon: Icons.language_rounded, label: s['language'], value: s['langName'], onTap: () => _push(context, const LanguageSettingsScreen())),
+              AccountRow(key: const Key('settings-language-row'), icon: Icons.translate_rounded, label: s['language'], value: s['langName'], onTap: () => _push(context, const LanguageSettingsScreen())),
               AccountRow(
                 key: const Key('settings-theme-row'),
                 icon: Icons.dark_mode_outlined,
@@ -69,16 +60,20 @@ class SettingsScreen extends StatelessWidget {
                 },
                 onTap: () => _push(context, const ThemeSettingsScreen()),
               ),
+              // 127:104349 draws no navigator row; it appears only after a navigator was remembered, so the choice can be undone.
               const _NavigatorRow(),
-              AccountRow(key: const Key('settings-about'), icon: Icons.info_outline_rounded, label: s['aboutApp'], value: 'v${AppConfig.version}', onTap: () => _showAbout(context)),
+              if (signedIn) AccountRow(key: const Key('settings-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], onTap: () => _push(context, const NotificationSettingsScreen())),
+              AccountRow(key: const Key('settings-confidentiality'), icon: Icons.verified_user_outlined, label: s['accPrivacy'], onTap: () => _push(context, const PrivacyScreen())),
+              if (signedIn) AccountRow(key: const Key('settings-security'), icon: Icons.lock_outline_rounded, label: s['secTitle'], value: s['secRowSub'], onTap: () => _push(context, SecurityScreen(api: _securityApi(context)))),
             ]),
-            if (signedIn) ...[
-              gap,
-              AccountCard(children: [
-                AccountRow(key: const Key('settings-logout'), icon: Icons.logout_rounded, label: s['profLogoutRow'], danger: true, onTap: () => showLogoutConfirmation(context, controller)),
-                AccountRow(key: const Key('settings-delete-account'), icon: Icons.delete_outline_rounded, label: s['delRow'], danger: true, onTap: () => _push(context, const DeleteAccountScreen())),
-              ]),
-            ],
+            gap,
+            AccountCard(children: [
+              AccountRow(key: const Key('settings-about'), icon: Icons.info_outline_rounded, label: s['aboutApp'], onTap: () => _showAbout(context)),
+              if (signedIn) ...[
+                AccountRow(key: const Key('settings-logout'), icon: Icons.logout_rounded, label: s['profLogoutRow'], chevron: false, onTap: () => showLogoutConfirmation(context, controller)),
+                AccountRow(key: const Key('settings-delete-account'), icon: Icons.delete_outline_rounded, label: s['delRow'], onTap: () => _push(context, const DeleteAccountScreen())),
+              ],
+            ]),
           ],
         );
       },
@@ -100,23 +95,35 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// The remembered external navigator, drawn like the neighbouring [AccountRow]s.
+/// The remembered external navigator, drawn like the neighbouring [AccountRow]s; nothing while none is remembered.
 class _NavigatorRow extends StatelessWidget {
   const _NavigatorRow();
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    double p(double v) => accountPx(context, v);
-    return ListTileTheme.merge(
-      iconColor: c.accent,
-      // A two-line ListTile with small text shrinks to its content, ignoring any minimum height: the padding
-      // keeps the row above the 48dp tap target.
-      minVerticalPadding: 10,
-      horizontalTitleGap: p(36),
-      titleTextStyle: zHomeText(size: p(34), weight: FontWeight.w700, color: c.ink, height: 1.2),
-      subtitleTextStyle: zHomeText(size: p(28), weight: FontWeight.w500, color: c.hint),
-      child: NavigatorPreferenceTile(contentPadding: EdgeInsets.symmetric(horizontal: p(38))),
+    final launcher = MapsScope.of(context);
+    return ListenableBuilder(
+      listenable: launcher,
+      builder: (context, _) => FutureBuilder<NavApp?>(
+        future: launcher.preferred(),
+        builder: (context, remembered) => remembered.data == null ? const SizedBox.shrink() : _tile(),
+      ),
     );
   }
+
+  Widget _tile() => AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        return ListTileTheme.merge(
+          iconColor: z.ink,
+          // A two-line ListTile with small text shrinks to its content: the padding keeps the row's height.
+          minVerticalPadding: 12,
+          horizontalTitleGap: 12,
+          titleTextStyle: ZV31Text.subtitle.copyWith(color: z.ink),
+          subtitleTextStyle: ZV31Text.caption.copyWith(color: z.inkMuted),
+          child: NavigatorPreferenceTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: AccountGlyph(icon: Icons.navigation_outlined, color: z.ink),
+          ),
+        );
+      });
 }

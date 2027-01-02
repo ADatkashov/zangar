@@ -64,10 +64,15 @@ public class PartnerStatsRepository {
         List<Long> counts = new java.util.ArrayList<>(java.util.Collections.nCopies(
                 (int) (endExclusive.toEpochDay() - start.toEpochDay()), 0L));
         for (Day day : days) counts.set((int) (day.date().toEpochDay() - start.toEpochDay()), day.count());
+        // Settlement legs of online payments, plus what the company confirmed it received directly, net of returns.
         long revenue = jdbc.sql("""
-                SELECT coalesce(sum(CASE kind WHEN 'partner_payable' THEN amount_tenge
-                                              WHEN 'partner_clawback' THEN -amount_tenge END), 0)
-                FROM payment_settlement WHERE partner_id = :p AND created_at >= :lo AND created_at < :hi
+                SELECT (SELECT coalesce(sum(CASE kind WHEN 'partner_payable' THEN amount_tenge
+                                                      WHEN 'partner_clawback' THEN -amount_tenge END), 0)
+                          FROM payment_settlement WHERE partner_id = :p AND created_at >= :lo AND created_at < :hi)
+                     + (SELECT coalesce(sum(amount_tenge - refunded_tenge), 0)
+                          FROM payment_intent WHERE settlement_partner_id = :p AND mode = 'direct'
+                            AND status IN ('succeeded', 'partially_refunded', 'refunded')
+                            AND confirmed_at >= :lo AND confirmed_at < :hi)
                 """).param("p", partner).param("lo", from).param("hi", to).query(Long.class).single();
         int active = 0, busy = 0;
         long points = 0, published = 0;

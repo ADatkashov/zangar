@@ -3,12 +3,10 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../services/services_api.dart';
-import 'order_presentation.dart' show kindOf, statusLabel;
-import 'service_category_step.dart' show serviceCategoryIcon;
-import 'biz_colors.dart';
+import 'order_presentation.dart' show DeadlineTicker, priceText;
 import 'strings.dart';
 
-/// Cards below the violet hero of the Business home (reference 11).
+/// Blocks of the V3.1 Business home «Сегодня · входящие» (BZ-V3-020).
 
 /// Service id to its catalog category title, for services that have a known category.
 Map<String, String> serviceCategoryTitles(List<OfferService> services, List<ServiceCategory> categories, String lang) {
@@ -16,224 +14,285 @@ Map<String, String> serviceCategoryTitles(List<OfferService> services, List<Serv
   return {for (final s in services) if (titles[s.categoryId] != null) s.id: titles[s.categoryId]!};
 }
 
-/// White reference card (20dp radius) over the page background; theme-aware surface.
-class OverviewCard extends StatelessWidget {
-  const OverviewCard({super.key, required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
+/// Minutes left to decide, rounded up so the last minute does not read as zero.
+int decisionMinutesLeft(DateTime deadline) => (deadline.difference(CityTime.now()).inSeconds + 59) ~/ 60;
 
-  final Widget child;
-  final EdgeInsets padding;
+/// The ZANGAR Business mark, date and city, and the notification bell with its unread dot.
+class HomeHeader extends StatelessWidget {
+  const HomeHeader({super.key, required this.subtitle, required this.unread, required this.onNotifications});
+  final String subtitle;
+  final bool unread;
+  final VoidCallback onNotifications;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: ZangarColors.of(context).card,
-    elevation: 1,
-    shadowColor: Colors.black.withValues(alpha: 0.06),
-    borderRadius: BorderRadius.circular(20),
-    child: Padding(padding: padding, child: child),
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Semantics(
+              header: true,
+              label: 'ZANGAR Business',
+              excludeSemantics: true,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox(width: 26, height: 22, child: CustomPaint(painter: ZangarMarkPainter(z.primary))),
+                const SizedBox(width: 6),
+                Text('ZANGAR', style: ZV31Text.title.copyWith(color: z.ink, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                  decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(z.radiusTag)),
+                  child: Text('BUSINESS', style: ZV31Text.microStrong.copyWith(color: z.onPrimary, letterSpacing: 0.6)),
+                ),
+              ]),
+            ),
+          ),
+          Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        ]),
+      ),
+      ZV31IconButton(key: const Key('tab-notifications'), glyph: ZV31Glyph.bell, label: s['notificationsTitle'], badge: unread, onPressed: onNotifications),
+    ]);
+  }
+}
+
+/// A small filled tag with an icon: the decision countdown.
+class _Countdown extends StatelessWidget {
+  const _Countdown({required this.deadline, required this.short});
+  final DateTime deadline;
+
+  /// «24 мин» instead of «Осталось 24 мин».
+  final bool short;
+
+  @override
+  Widget build(BuildContext context) => DeadlineTicker(
+    deadline: deadline,
+    builder: (context) {
+      final s = Strings.of(context);
+      final z = ZV31.of(context);
+      final left = deadline.difference(CityTime.now());
+      final expired = left <= Duration.zero;
+      final minutes = decisionMinutesLeft(deadline);
+      final danger = expired || minutes <= 10;
+      final fg = danger ? z.dangerFg : z.warningFg;
+      final label = expired ? s['decisionExpired'] : short ? '$minutes ${s['minShort']}' : s['decisionLeft'].replaceAll('{n}', '$minutes');
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: danger ? z.dangerBg : z.warningBg, borderRadius: BorderRadius.circular(z.radiusTag)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.schedule, size: 14, color: fg),
+          const SizedBox(width: 4),
+          Flexible(child: Text(label, style: ZV31Text.captionStrong.copyWith(color: fg))),
+        ]),
+      );
+    },
   );
 }
 
-/// White quick-action tile of the hero; a two-word label wraps, one word scales down.
-class OverviewQuickAction extends StatelessWidget {
-  const OverviewQuickAction({super.key, required this.icon, required this.label, required this.onTap});
+/// The request to decide first, with the decision on the card. The card itself opens the order.
+class UrgentRequestCard extends StatelessWidget {
+  const UrgentRequestCard({super.key, required this.order, required this.when, required this.busy, required this.onOpen, this.onAccept, this.onDecline});
+  final Order order;
+  final String when;
+  final bool busy;
+  final VoidCallback onOpen;
 
-  final IconData icon;
+  /// Both null when the role may not decide.
+  final VoidCallback? onAccept;
+  final VoidCallback? onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final deadline = order.decisionDeadline;
+    final price = priceText(s, order);
+    final details = [when, if (order.street.trim().isNotEmpty && order.street != '-') order.address, ?order.customerName].join(' · ');
+    final soon = deadline == null || decisionMinutesLeft(deadline) <= 10;
+    return Material(
+      color: z.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: soon ? z.dangerFg : z.warningFg, width: 1.5)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        // The number is not drawn, but it is read aloud (search, DEV UI checks).
+        child: Semantics(
+          label: order.orderNumber.isEmpty ? null : order.orderNumber,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
+                if (deadline != null) _Countdown(deadline: deadline, short: false) else const SizedBox.shrink(),
+                Text(s['ntf_create'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              ]),
+              const SizedBox(height: ZSpace.sm),
+              Wrap(alignment: WrapAlignment.spaceBetween, spacing: ZSpace.sm, children: [
+                Text(order.serviceTitle, style: ZV31Text.subtitle.copyWith(color: z.ink, fontWeight: FontWeight.w700)),
+                if (price != null) Text(price, style: ZV31Text.subtitle.copyWith(color: z.ink, fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: ZSpace.xs),
+              Text(details, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              if (onAccept != null) ...[
+                const SizedBox(height: ZSpace.sm),
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final decline = OutlinedButton(
+                      key: const Key('overview-decline'),
+                      onPressed: busy ? null : onDecline,
+                      style: OutlinedButton.styleFrom(foregroundColor: z.ink, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                      child: Text(s['decline'], textAlign: TextAlign.center),
+                    );
+                    final accept = FilledButton(
+                      key: const Key('overview-accept'),
+                      onPressed: busy ? null : onAccept,
+                      child: Text(s['incomingAccept'], textAlign: TextAlign.center),
+                    );
+                    if (bounds.maxWidth / (MediaQuery.textScalerOf(context).scale(14) / 14) < 240) {
+                      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [accept, const SizedBox(height: ZSpace.xs), decline]);
+                    }
+                    return Row(children: [
+                      Expanded(flex: 2, child: decline),
+                      const SizedBox(width: ZSpace.sm),
+                      Expanded(flex: 3, child: accept),
+                    ]);
+                  },
+                ),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The outlined card of this screen.
+class _Bordered extends StatelessWidget {
+  const _Bordered({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Material(
+      color: z.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: z.divider)),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
+/// One figure of [HomeStats].
+class HomeStat {
+  const HomeStat(this.value, this.label, {this.warn = false, this.valueKey});
+  final String value;
   final String label;
+  final bool warn;
+  final Key? valueKey;
+}
+
+/// The counters of the day in one card.
+class HomeStats extends StatelessWidget {
+  const HomeStats({super.key, required this.stats});
+  final List<HomeStat> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return _Bordered(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              final width = bounds.maxWidth / (bounds.maxWidth / scale < 300 ? 2 : stats.length);
+              return Wrap(children: [
+                for (final stat in stats)
+                  SizedBox(
+                    width: width,
+                    child: MergeSemantics(
+                      child: Column(children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(stat.value, key: stat.valueKey, style: ZV31Text.section.copyWith(color: stat.warn ? z.warningFg : z.ink)),
+                        ),
+                        Text(stat.label, textAlign: TextAlign.center, style: ZV31Text.micro.copyWith(color: z.inkMuted)),
+                      ]),
+                    ),
+                  ),
+              ]);
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A bordered row for one more thing that needs attention.
+class HomeAttentionRow extends StatelessWidget {
+  const HomeAttentionRow({super.key, required this.title, required this.subtitle, this.deadline, this.semanticsLabel, required this.onTap});
+  final String title;
+  final String subtitle;
+  final DateTime? deadline;
+  final String? semanticsLabel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+    final z = ZV31.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: ZSpace.sm),
+      child: _Bordered(
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 110),
+          child: Semantics(
+            label: semanticsLabel,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.xs, vertical: ZSpace.md),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: BizColors.brand, size: 34),
-                  const SizedBox(height: ZSpace.sm),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label.replaceAll(' ', '\n'),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF1D1B2E), fontWeight: FontWeight.w700, fontSize: 14, height: 1.25),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Dismissible growth hint; the close button sits in the top-right corner.
-class OverviewPromo extends StatelessWidget {
-  const OverviewPromo({super.key, required this.onDismiss});
-
-  final VoidCallback onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      key: const Key('promo-banner'),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark ? const [BizColors.brandSurfaceDark, Color(0xFF3B2A72)] : const [Color(0xFFE9E2FE), Color(0xFFE6DCFC)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Stack(
-        children: [
-          Positioned(right: 16, bottom: 6, child: Icon(Icons.trending_up, color: BizColors.brand.withValues(alpha: 0.55), size: 64)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, 56, ZSpace.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(color: BizColors.brand, shape: BoxShape.circle),
-                  child: const Icon(Icons.emoji_events_outlined, color: Color(0xFFFFC24B), size: 24),
+              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                    Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                  ]),
                 ),
                 const SizedBox(width: ZSpace.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['promoTitle'], style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: dark ? Colors.white : BizColors.violetInk)),
-                      const SizedBox(height: 2),
-                      Text(s['promoBody'], style: t.bodySmall?.copyWith(color: ZangarColors.of(context).ink)),
-                    ],
-                  ),
-                ),
-              ],
+                if (deadline != null) ...[
+                  ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130), child: _Countdown(deadline: deadline!, short: true)),
+                  const SizedBox(width: ZSpace.xs),
+                ],
+                ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
+              ]),
             ),
           ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: IconButton(
-              key: const Key('promo-close'),
-              tooltip: s['close'],
-              onPressed: onDismiss,
-              icon: const Icon(Icons.close, size: 18),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// «Последние заказы»: number, category and service, time and the server status.
-class OverviewLatestOrders extends StatelessWidget {
-  const OverviewLatestOrders({super.key, required this.orders, required this.categories, required this.header, required this.onOpen});
-
-  final List<Order> orders;
-
-  /// Category title by service id; a missing entry shows the service title alone.
-  final Map<String, String> categories;
-  final Widget header;
-  final ValueChanged<Order> onOpen;
+/// Section heading with an optional trailing link.
+class HomeSection extends StatelessWidget {
+  const HomeSection(this.title, {super.key, this.action, this.actionKey, this.onAction});
+  final String title;
+  final String? action;
+  final Key? actionKey;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return OverviewCard(
-      padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-      child: Column(
-        children: [
-          Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: header),
-          if (orders.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(ZSpace.md),
-              child: Center(child: Text(s['noNewRequests'], style: t.bodyMedium?.copyWith(color: z.muted))),
-            )
-          else
-            Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
-          for (var i = 0; i < orders.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 68, color: z.outline.withValues(alpha: 0.6)),
-            _row(context, s, orders[i]),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _row(BuildContext context, Strings s, Order order) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final category = categories[order.serviceId];
-    final service = category == null ? order.serviceTitle : '$category · ${order.serviceTitle}';
-    final numbered = order.orderNumber.isNotEmpty;
-    return InkWell(
-      onTap: () => onOpen(order),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: BizColors.brand.withValues(alpha: 0.1), shape: BoxShape.circle),
-              child: Icon(category == null ? Icons.home_work_outlined : serviceCategoryIcon(category), color: BizColors.brand, size: 22),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    numbered ? '№${order.orderNumber}' : service,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  if (numbered)
-                    Text(service, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: z.ink)),
-                  Text(formatDayTime(s, order.slot), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: z.muted)),
-                ],
-              ),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 150),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: ZStatusBadge(kind: kindOf(order.status), label: statusLabel(s, order.status)),
-              ),
-            ),
-            const SizedBox(width: ZSpace.xs),
-            Icon(Icons.chevron_right, color: z.muted),
-          ],
-        ),
-      ),
+    final z = ZV31.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: ZSpace.md, bottom: ZSpace.xs),
+      child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Semantics(header: true, child: Text(title, style: ZV31Text.section.copyWith(color: z.ink))),
+        if (action != null) TextButton(key: actionKey, onPressed: onAction, child: Text(action!)),
+      ]),
     );
   }
 }

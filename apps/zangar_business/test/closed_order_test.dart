@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/order_screen.dart';
-import 'package:zangar_business/ui/price_format.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart';
@@ -45,30 +44,20 @@ void main() {
 
     final card = t.getTopLeft(find.byKey(const Key('order-cancelled-card'))).dy;
     final timeline = t.getTopLeft(find.byKey(const Key('closed-timeline'))).dy;
-    final details = t.getTopLeft(find.byKey(const Key('closed-row-details'))).dy;
-    expect(card < timeline && timeline < details, isTrue);
-    expect(
-      find.descendant(of: find.byKey(const Key('order-cancelled-at')), matching: find.textContaining('15:08')),
-      findsOneWidget,
-    );
-    expect(find.descendant(of: find.byKey(const Key('history-timeline-1')), matching: find.text('Отменён')), findsOneWidget);
-    // no estimate and no customer note: no rows that would lead nowhere
-    expect(find.byKey(const Key('closed-row-estimate')), findsNothing);
-    expect(find.byKey(const Key('closed-row-comments')), findsNothing);
+    expect(card < timeline, isTrue);
+    expect(find.descendant(of: find.byKey(const Key('order-cancelled-card')), matching: find.text('Отменён клиентом: Цена')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('history-timeline-1')), matching: find.text('Отменён клиентом')), findsOneWidget);
+    // BZ-V3-058 ends with the chronology: no rows that open the rest of the order.
+    expect(find.byWidgetPredicate((w) => w.key.toString().contains('closed-row-')), findsNothing);
     expect(find.byKey(const Key('order-menu')), findsNothing);
-    expect(t.takeException(), isNull);
-
-    expect(find.text('Абая 10, кв. 25'), findsNothing);
-    await t.tap(find.byKey(const Key('closed-row-details')));
-    await t.pumpAndSettle();
     expect(find.text('Абая 10, кв. 25'), findsOneWidget);
-    expect(find.byKey(const Key('order-price')), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
-  testWidgets('without a cancel event the time says there is no data', (t) async {
+  testWidgets('without events the reason still comes from the order', (t) async {
     final api = FakeApi([]);
     await pump(t, api, cancelled());
-    expect(find.descendant(of: find.byKey(const Key('order-cancelled-at')), matching: find.text('Нет данных')), findsOneWidget);
+    expect(find.text('Отменён клиентом: Цена'), findsOneWidget);
     expect(find.byKey(const Key('history-empty')), findsOneWidget);
   });
 
@@ -84,35 +73,16 @@ void main() {
     expect(find.byKey(const Key('history-timeline-1')), findsOneWidget);
   });
 
-  testWidgets('estimate row shows the server amount and opens the estimate list', (t) async {
-    final api = FakeApi([])
-      ..estimateData = const [
-        OrderEstimate(id: 'e1', extra: false, title: 'Работы', amountTenge: 7000, status: EstimateStatus.approved),
-      ];
-    await pump(t, api, cancelled());
-    expect(find.text('Смета (${formatPrice(7000)})'), findsOneWidget);
-    await t.tap(find.byKey(const Key('closed-row-estimate')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('estimate-e1')), findsOneWidget);
-  });
-
-  testWidgets('declined order: auto-decline reason, system initiator and time', (t) async {
+  testWidgets('declined order: the auto-decline reason', (t) async {
     final api = FakeApi([])
       ..eventData = [
         create,
         OrderEvent(action: 'auto_decline', toStatus: 'declined', actorRole: 'system', at: DateTime(2026, 3, 5, 14, 50)),
       ];
     await pump(t, api, namedOrder(OrderStatus.declined, 'd1', 'Электрик'));
-    expect(find.text('Отклонённый заказ'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('order-status')), matching: find.text('Отклонён')), findsOneWidget);
     expect(find.text('Причина отклонения'), findsOneWidget);
-    expect(
-      find.descendant(of: find.byKey(const Key('order-cancelled-by')), matching: find.text('Система')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: find.byKey(const Key('order-cancelled-at')), matching: find.textContaining('14:50')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('order-cancel-category')), findsOneWidget);
   });
 
   testWidgets('other states keep their presentation', (t) async {

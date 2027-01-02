@@ -33,25 +33,28 @@ public class ControlOfferService {
     public List<CategoryView> controlCategories() { return repo.categories(false); }
 
     @Transactional
-    public CategoryView createCategory(CategoryInput in) {
+    public CategoryView createCategory(Jwt actor, CategoryInput in) {
         events.publishEvent(new StorefrontChanged());
         UUID id = repo.createCategory(in);
+        audit.record(actor, "category.created", id);
         return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
     }
 
     @Transactional
-    public CategoryView updateCategory(UUID id, CategoryInput in) {
+    public CategoryView updateCategory(Jwt actor, UUID id, CategoryInput in) {
         events.publishEvent(new StorefrontChanged());
         if (!repo.updateCategory(id, in)) throw new ApiException(HttpStatus.NOT_FOUND, "category_not_found", "Category not found");
+        audit.record(actor, "category.updated", id);
         return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
     }
 
     public List<ControlServiceView> controlServices() { return repo.controlServices(); }
 
     @Transactional
-    public List<ControlServiceView> setServiceActive(UUID id, boolean active) {
+    public List<ControlServiceView> setServiceActive(Jwt actor, UUID id, boolean active) {
         events.publishEvent(new StorefrontChanged());
         if (!repo.setOfferActive(id, active)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+        audit.record(actor, active ? "service.activated" : "service.deactivated", id);
         return repo.controlServices();
     }
 

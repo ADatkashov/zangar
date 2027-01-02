@@ -18,11 +18,18 @@ class PsStrings {
 }
 
 const _ru = <String, String>{
+  'orderPolicy': 'Правила заказов',
+  'decisionWindow': 'Время на ответ компании, минут',
+  'decisionWindowHint': 'Крайний срок новой заявки; уже созданные сроки не меняются.',
+  'minLead': 'Минимум до визита, минут',
+  'minLeadHint': 'Клиент не может записаться раньше; перенос компанией или оператором не ограничен.',
+  'allowed': 'Допустимо',
   'title': 'Платформа',
-  'notifications': 'Каналы и шаблоны уведомлений',
+  'notifications': 'Каналы уведомлений и шаблоны',
   'integrations': 'Интеграции',
-  'maintenance': 'Техническое обслуживание',
-  'notificationsTitle': 'Уведомления',
+  'maintenance': 'Обслуживание',
+  'maintenanceTitle': 'Обслуживание',
+  'notificationsTitle': 'Каналы уведомлений',
   'channels': 'Каналы уведомлений',
   'delivery': 'Доставка push',
   'devices': 'Устройства',
@@ -109,11 +116,18 @@ const _ru = <String, String>{
 };
 
 const _kk = <String, String>{
+  'orderPolicy': 'Тапсырыс ережелері',
+  'decisionWindow': 'Компанияның жауап беру уақыты, минут',
+  'decisionWindowHint': 'Жаңа өтінімнің мерзімі; бұрын берілген мерзімдер өзгермейді.',
+  'minLead': 'Келуге дейінгі ең аз уақыт, минут',
+  'minLeadHint': 'Клиент бұдан ертерек жазыла алмайды; компания мен оператордың ауыстыруына шектеу жоқ.',
+  'allowed': 'Рұқсат етілген',
   'title': 'Платформа',
   'notifications': 'Хабарлама арналары мен үлгілері',
   'integrations': 'Интеграциялар',
-  'maintenance': 'Техникалық қызмет көрсету',
-  'notificationsTitle': 'Хабарламалар',
+  'maintenance': 'Қызмет көрсету',
+  'maintenanceTitle': 'Қызмет көрсету',
+  'notificationsTitle': 'Хабарлама арналары',
   'channels': 'Хабарлама арналары',
   'delivery': 'Push жеткізу',
   'devices': 'Құрылғылар',
@@ -200,11 +214,18 @@ const _kk = <String, String>{
 };
 
 const _en = <String, String>{
+  'orderPolicy': 'Order rules',
+  'decisionWindow': 'Company response time, minutes',
+  'decisionWindowHint': 'Deadline of a new request; deadlines already set do not move.',
+  'minLead': 'Minimum notice before a visit, minutes',
+  'minLeadHint': 'A customer cannot book sooner; company and operator reschedules are not limited.',
+  'allowed': 'Allowed',
   'title': 'Platform',
   'notifications': 'Notification channels and templates',
   'integrations': 'Integrations',
   'maintenance': 'Maintenance',
-  'notificationsTitle': 'Notifications',
+  'maintenanceTitle': 'Maintenance',
+  'notificationsTitle': 'Notification channels',
   'channels': 'Notification channels',
   'delivery': 'Push delivery',
   'devices': 'Devices',

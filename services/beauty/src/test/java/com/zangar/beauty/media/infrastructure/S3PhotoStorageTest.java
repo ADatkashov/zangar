@@ -40,4 +40,31 @@ class S3PhotoStorageTest {
     private static String signature(String url) {
         return url.substring(url.indexOf("X-Amz-Signature=") + "X-Amz-Signature=".length());
     }
+
+    @Test
+    void readsTheWholeObjectWithABoundedRange() throws Exception {
+        byte[] object = new byte[100];
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            if (exchange.getRequestURI().getPath().endsWith("missing")) {
+                exchange.sendResponseHeaders(404, -1);
+            } else {
+                String range = exchange.getRequestHeaders().getFirst("Range"); // "bytes=0-n"
+                int length = Math.min(object.length, Integer.parseInt(range.substring(range.indexOf('-') + 1)) + 1);
+                exchange.sendResponseHeaders(206, length);
+                exchange.getResponseBody().write(object, 0, length);
+            }
+            exchange.close();
+        });
+        server.start();
+        try {
+            var local = new S3PhotoStorage("http://127.0.0.1:" + server.getAddress().getPort(), "auto", "beauty-dev",
+                    "access", "secret", true, Duration.ofMinutes(5), Clock.systemUTC());
+            assertThat(local.readImage("a/big", object.length)).isEqualTo(object);
+            assertThat(local.readImage("a/big", object.length + 1)).as("shorter than announced").isNull();
+            assertThat(local.readImage("a/missing", 10)).isNull();
+        } finally {
+            server.stop(0);
+        }
+    }
 }

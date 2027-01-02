@@ -1,14 +1,15 @@
-import '../ui/biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../onboarding/onboarding_api.dart';
-import '../ui/biz_colors.dart';
+import '../ui/v31_company_kit.dart';
+import '../ui/v31_work_theme.dart';
 import '../ui/strings.dart';
 import 'company_profile.dart';
 import '../ui/unsaved_changes_guard.dart';
 
-/// Edits the approved company's editable profile (`PUT /partner/profile`).
+/// Edits the approved company's editable profile (`PUT /partner/profile`), composed as BZ-V3-131.
+/// The frame has no description field: the server requires it, so the stored value is sent back unchanged.
 /// Legal identity fields (official name, registration number, sector) are server-owned
 /// and are never sent from here; the server stays the validator and answers 422/400
 /// for anything it rejects, which this screen shows instead of guessing locally.
@@ -23,16 +24,16 @@ class CompanyEditScreen extends StatefulWidget {
 
 class _CompanyEditScreenState extends State<CompanyEditScreen> {
   late final _tradeName = TextEditingController(text: widget.initial.tradeName ?? '');
-  late final _description = TextEditingController(text: widget.initial.description ?? '');
   late final _address = TextEditingController(text: widget.initial.address ?? '');
   late final _phone = TextEditingController(text: widget.initial.phone ?? '');
   late final _whatsapp = TextEditingController(text: widget.initial.whatsapp ?? '');
   String? _city;
   List<(String slug, String label)>? _cities;
-  /// Registration number of the approved application: shown read-only, never sent.
-  (String label, String number)? _registration;
   bool _busy = false;
   String? _error;
+
+  /// A 21 px line in a 56 px field, as V3/Input draws it.
+  static const _padding = EdgeInsets.symmetric(horizontal: 16, vertical: 17.5);
 
   static final _phoneRe = RegExp(r'^\+[1-9][0-9]{7,14}$');
 
@@ -42,12 +43,6 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
   void initState() {
     super.initState();
     _city = widget.initial.citySlug;
-    // Live counters and the header trade name (ref 63) follow the typing.
-    for (final controller in [_tradeName, _description, _address]) {
-      controller.addListener(() {
-        if (mounted) setState(() {});
-      });
-    }
   }
 
   @override
@@ -56,14 +51,12 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     if (!_citiesRequested) {
       _citiesRequested = true;
       _loadCities();
-      _loadRegistration();
     }
   }
 
   @override
   void dispose() {
     _tradeName.dispose();
-    _description.dispose();
     _address.dispose();
     _phone.dispose();
     _whatsapp.dispose();
@@ -89,23 +82,9 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     }
   }
 
-  Future<void> _loadRegistration() async {
-    try {
-      final company = (await widget.api.load())['company'];
-      if (company is! Map) return;
-      final number = company['registrationNumber']?.toString().trim() ?? '';
-      if (!mounted || number.isEmpty) return;
-      setState(() => _registration = (company['legalForm'] == 'SOLE_TRADER' ? 'companyIin' : 'companyBin', number));
-    } catch (_) {
-      // Not the representative's account or an older server: the row stays absent.
-    }
-  }
-
   bool _valid(Strings s) {
     final ok = _tradeName.text.trim().isNotEmpty &&
         _tradeName.text.trim().length <= 120 &&
-        _description.text.trim().isNotEmpty &&
-        _description.text.trim().length <= 300 &&
         _address.text.trim().isNotEmpty &&
         _address.text.trim().length <= 240 &&
         (_city?.trim().isNotEmpty ?? false) &&
@@ -126,7 +105,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     try {
       await widget.api.savePartnerProfile({
         'tradeName': _tradeName.text.trim(),
-        'description': _description.text.trim(),
+        'description': widget.initial.description ?? '',
         'city': _city!.trim(),
         'address': _address.text.trim(),
         'phone': _phone.text.trim(),
@@ -143,269 +122,93 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     }
   }
 
-  /// Ref-63 field label above the input; [required] adds the red star.
-  Widget _label(Strings s, String text, {bool required = false}) {
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.xs),
-      child: RichText(
-        text: TextSpan(
-          style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+  Future<void> _pickCity(Strings s) async {
+    final picked = await showV31Sheet<String>(
+      context,
+      Builder(
+        builder: (sheet) => V31SheetBody(
+          title: s['companyCity'],
+          closeLabel: s['close'],
           children: [
-            TextSpan(text: text),
-            if (required) const TextSpan(text: ' *', style: TextStyle(color: BizColors.danger)),
+            const SizedBox(height: 8),
+            for (final (slug, label) in _cities!)
+              ZV31ListRow(key: Key('company-city-$slug'), title: label, trailing: slug == _city ? '✓' : null, onTap: () => Navigator.of(sheet).pop(slug)),
           ],
         ),
       ),
     );
+    if (picked != null && mounted) setState(() => _city = picked);
   }
 
-  Widget _counter(int length, int max) {
-    final t = Theme.of(context).textTheme;
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: const EdgeInsets.only(top: ZSpace.xs),
-        child: Text('$length/$max', style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-      ),
-    );
-  }
+  /// A labelled V3.1 input block; the blocks are 12 apart.
+  Widget _block(ZV31 z, String label, Widget field) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(label, style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+      const SizedBox(height: 8),
+      field,
+    ],
+  );
 
-  Widget _legalRow(IconData icon, String label, String value, Key key) {
-    final t = Theme.of(context).textTheme;
-    final colors = ZangarColors.of(context);
-    return Row(
-      children: [
-        Icon(icon, color: BizColors.brand, size: 20),
-        const SizedBox(width: ZSpace.sm),
-        Flexible(flex: 2, child: Text(label, style: t.bodySmall?.copyWith(color: colors.muted))),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(
-          flex: 3,
-          child: Text(
-            value,
-            key: key,
-            textAlign: TextAlign.end,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(width: ZSpace.xs),
-        Icon(Icons.lock_outline, size: 16, color: colors.muted),
-      ],
-    );
-  }
-
-  InputDecoration _box({IconData? prefix}) => InputDecoration(
-        prefixIcon: prefix == null ? null : Icon(prefix, color: BizColors.brand),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 40),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFA98CF5))),
-        isDense: true,
-        counterText: '', // the live counter below the field is the only one (ref 63)
-      );
+  Widget _field(ZV31 z, String label, Key key, TextEditingController controller, {int? maxLength, TextInputType? keyboard}) => _block(
+    z,
+    label,
+    TextField(
+      key: key,
+      controller: controller,
+      maxLength: maxLength,
+      keyboardType: keyboard,
+      style: ZV31Text.bodyStrong,
+      decoration: const InputDecoration(counterText: '', contentPadding: _padding),
+    ),
+  );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _form));
+
+  Widget _form(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return UnsavedChangesGuard(controllers: [_tradeName, _description, _address, _phone, _whatsapp], child: Scaffold(
-      appBar: BizAppBar(title: Text(s['companyEdit'])),
-      body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          // Ref 63 header card: logo tile, trade name, verified pill.
-          ZCard(
-            key: const Key('company-edit-card'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(Icons.apartment_outlined, color: BizColors.brand, size: 40),
-                    ),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _tradeName.text.trim().isEmpty ? (widget.initial.tradeName ?? '') : _tradeName.text.trim(),
-                            key: const Key('company-edit-name'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                          if (widget.initial.status == 'ACTIVE') ...[
-                            const SizedBox(height: ZSpace.xs),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(color: BizColors.successSurface, borderRadius: BorderRadius.circular(999)),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.check_circle, size: 14, color: BizColors.success),
-                                  const SizedBox(width: 4),
-                                  Text(s['companyVerified'], style: t.bodySmall?.copyWith(color: BizColors.success, fontWeight: FontWeight.w700)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.lg),
-                _label(s, s['companyPublicName'], required: true),
-                TextField(
-                  key: const Key('company-trade-name'),
-                  controller: _tradeName,
-                  maxLength: 120,
-                  decoration: _box(),
-                ),
-                const SizedBox(height: ZSpace.md),
-                _label(s, s['companyActivity']),
-                TextField(
-                  key: const Key('company-description'),
-                  controller: _description,
-                  maxLength: 300,
-                  minLines: 2,
-                  maxLines: 3,
-                  decoration: _box(),
-                ),
-                _counter(_description.text.trim().length, 300),
-                const SizedBox(height: ZSpace.sm),
-                _label(s, s['companyPhone'], required: true),
-                TextField(
-                  key: const Key('company-phone'),
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: _box(prefix: Icons.call_outlined),
-                ),
-              ],
+    final z = ZV31.of(context);
+    final cityLabel = _cities?.where((c) => c.$1 == _city).firstOrNull?.$2 ?? _city;
+    return UnsavedChangesGuard(
+      controllers: [_tradeName, _address, _phone, _whatsapp],
+      extraDirty: _city != widget.initial.citySlug,
+      child: V31Page(
+        title: s['companyEditTitle'],
+        backLabel: s['back'],
+        footer: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_error != null) ...[
+            Text(_error!, key: const Key('company-edit-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
+            const SizedBox(height: 8),
+          ],
+          FilledButton(key: const Key('company-save'), onPressed: _busy ? null : _save, child: Text(s['companySaveChanges'], textAlign: TextAlign.center)),
+        ]),
+        body: ListView(padding: const EdgeInsets.symmetric(horizontal: v31Gutter, vertical: 8), children: [
+          _field(z, s['companyNameForClients'], const Key('company-trade-name'), _tradeName, maxLength: 120),
+          // The activity type is the server-owned sector: shown, never edited or sent.
+          const SizedBox(height: 12),
+          _block(
+            z,
+            s['companyActivity'],
+            InputDecorator(
+              key: const Key('company-sector'),
+              decoration: const InputDecoration(contentPadding: _padding),
+              child: Text(widget.initial.sector ?? '', style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
             ),
           ),
-          const SizedBox(height: ZSpace.md),
-          // Legal identity is server-owned: shown read-only with a lock.
-          Container(
-            key: const Key('company-legal-card'),
-            padding: const EdgeInsets.all(ZSpace.md),
-            decoration: BoxDecoration(
-              color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(s['companyLegalTitle'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: ZSpace.sm),
-                _legalRow(Icons.apartment_outlined, s['companyLegalName'], widget.initial.legalName ?? '—', const Key('company-legal-name')),
-                if (_registration case (final label, final number)) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  _legalRow(Icons.badge_outlined, s[label], number, const Key('company-registration-number')),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          Container(
-            padding: const EdgeInsets.all(ZSpace.md),
-            decoration: BoxDecoration(
-              color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: Text(s['companyLegalNote'], style: t.bodyMedium)),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          // Editable fields the mock omits; the server contract requires city and address.
-          ZCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(s['companyMoreContacts'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: ZSpace.md),
-                _label(s, s['companyCity']),
-                if (_cities != null && _cities!.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    key: const Key('company-city'),
-                    initialValue: _cities!.any((c) => c.$1 == _city) ? _city : null,
-                    decoration: _box(),
-                    items: [for (final c in _cities!) DropdownMenuItem(value: c.$1, child: Text(c.$2))],
-                    onChanged: _busy ? null : (v) => setState(() => _city = v),
-                  )
-                else
-                  TextField(
-                    key: const Key('company-city'),
-                    controller: TextEditingController(text: _city ?? ''),
-                    onChanged: (v) => _city = v,
-                    decoration: _box(),
-                  ),
-                const SizedBox(height: ZSpace.md),
-                _label(s, s['address']),
-                TextField(
-                  key: const Key('company-address'),
-                  controller: _address,
-                  maxLength: 240,
-                  decoration: _box(),
-                ),
-                const SizedBox(height: ZSpace.md),
-                _label(s, s['companyWhatsapp']),
-                TextField(
-                  key: const Key('company-whatsapp'),
-                  controller: _whatsapp,
-                  keyboardType: TextInputType.phone,
-                  decoration: _box(),
-                ),
-              ],
-            ),
-          ),
-        ],
+          const SizedBox(height: 12),
+          _field(z, s['companyPhone'], const Key('company-phone'), _phone, keyboard: TextInputType.phone),
+          const SizedBox(height: 12),
+          _field(z, s['companyWhatsapp'], const Key('company-whatsapp'), _whatsapp, keyboard: TextInputType.phone),
+          const SizedBox(height: 12),
+          if (_cities != null && _cities!.isNotEmpty)
+            ZV31ListRow(key: const Key('company-city'), title: s['companyCity'], subtitle: cityLabel, onTap: _busy ? null : () => _pickCity(s))
+          else
+            _block(z, s['companyCity'], TextFormField(key: const Key('company-city'), initialValue: _city ?? '', decoration: const InputDecoration(contentPadding: _padding), onChanged: (v) => setState(() => _city = v))),
+          const SizedBox(height: 12),
+          _field(z, s['address'], const Key('company-address'), _address, maxLength: 240),
+        ]),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_error != null) ...[
-                Text(
-                  _error!,
-                  key: const Key('company-edit-error'),
-                  style: t.bodyMedium?.copyWith(color: colors.danger),
-                ),
-                const SizedBox(height: ZSpace.sm),
-              ],
-              FilledButton(
-                key: const Key('company-save'),
-                onPressed: _busy ? null : _save,
-                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
-                child: Text(s['companySaveChanges']),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ));
+    );
   }
 }

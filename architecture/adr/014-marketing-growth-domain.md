@@ -31,3 +31,16 @@ payments/ledger code.
 - Until extraction, marketing releases ride on Home Services releases (independent module, shared deploy). Accepted for the pilot.
 - Payment hook (apply discount at intent creation, redeem on success, reverse on refund) must be wired after the in-flight finance PRs
   (#635-#637) merge, to avoid conflicting edits of `PaymentsService`.
+
+## Amendment 2026-12-29
+- The module now also holds budgets and the spend gate (V93), automation (V94), partner leads and market intelligence (V95).
+- Read-only analytics additionally read `specialist`, `business_application(_event)`, `booking_event` and `city`; automation
+  and leads also read order drafts, reviews and business applications. The module still writes only its own `mkt_*` tables,
+  except that account deletion erases a person's automation jobs.
+- Extraction into its own service stays the path once a second vertical is live; Beauty is not integrated yet.
+
+## Amendment 2026-12-30: Beauty members of the Pro and Business audiences
+- No service calls the other. The person's app, which already reads Beauty, names direction and city on the existing Home
+  Services consent endpoints; the row lives only while consent is on. No new identity or consent store.
+- This is a self-declared claim, acceptable for choosing offers only. A verified feed is left to the platform-core /
+  event decision; it replaces the claim without changing the tables' meaning (see docs/marketing/MARKETING_SECURITY.md).

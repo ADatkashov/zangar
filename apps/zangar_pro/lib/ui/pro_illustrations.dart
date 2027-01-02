@@ -25,8 +25,8 @@ class _CalendarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    const green = Color(0xFF1AA66C);
-    const deep = ProPalette.emeraldBright;
+    const green = Color(0xFF6244C9);
+    const deep = ProPalette.accentBright;
     if (!available) {
       // Ref 13: warm blob behind the calendar.
       canvas.drawPath(
@@ -53,7 +53,7 @@ class _CalendarPainter extends CustomPainter {
         ..color = Colors.black.withValues(alpha: 0.08)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.025),
     );
-    canvas.drawRRect(body, Paint()..color = dark ? const Color(0xFF1E2A27) : const Color(0xFFF1F8F4));
+    canvas.drawRRect(body, Paint()..color = dark ? const Color(0xFF242133) : const Color(0xFFF8F7FC));
     canvas.save();
     canvas.clipRRect(body);
     canvas.drawRect(Rect.fromLTWH(w * 0.14, h * 0.18, w * 0.62, h * 0.15), Paint()..color = green);
@@ -65,7 +65,7 @@ class _CalendarPainter extends CustomPainter {
         ..strokeWidth = w * 0.022
         ..color = green,
     );
-    final tile = Paint()..color = dark ? const Color(0xFF244A3E) : const Color(0xFFBFE6D2);
+    final tile = Paint()..color = dark ? const Color(0xFF322947) : const Color(0xFFD8D1F5);
     for (var r = 0; r < 2; r++) {
       for (var c = 0; c < 3; c++) {
         canvas.drawRRect(
@@ -88,8 +88,8 @@ class _CalendarPainter extends CustomPainter {
     canvas.restore();
     final badge = Offset(w * 0.74, h * 0.7);
     final br = w * 0.15;
-    final color = available ? const Color(0xFF3DBE7D) : const Color(0xFFE1524E);
-    canvas.drawCircle(badge, br + w * 0.03, Paint()..color = dark ? const Color(0xFF1E2A27) : Colors.white);
+    final color = available ? const Color(0xFF38A47F) : const Color(0xFFE1524E);
+    canvas.drawCircle(badge, br + w * 0.03, Paint()..color = dark ? const Color(0xFF242133) : Colors.white);
     canvas.drawCircle(badge, br, Paint()..color = color);
     final mark = Paint()
       ..color = Colors.white
@@ -152,7 +152,7 @@ class _BellPainter extends CustomPainter {
         ..close(),
       blob,
     );
-    final cloud = Paint()..color = dark ? const Color(0xFF244A3E) : const Color(0xFFC9ECD8);
+    final cloud = Paint()..color = dark ? const Color(0xFF322947) : const Color(0xFFE6E2F7);
     canvas.drawRRect(
       RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.04, h * 0.3, w * 0.2, h * 0.09), Radius.circular(h * 0.05)),
       cloud,
@@ -161,18 +161,18 @@ class _BellPainter extends CustomPainter {
       RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.8, h * 0.7, w * 0.17, h * 0.08), Radius.circular(h * 0.04)),
       cloud,
     );
-    final bell = Paint()..color = const Color(0xFF7FD3A8);
+    final bell = Paint()..color = const Color(0xFFA996E8);
     final body = Path()
       ..moveTo(w * 0.3, h * 0.66)
       ..cubicTo(w * 0.3, h * 0.4, w * 0.36, h * 0.2, w * 0.5, h * 0.2)
       ..cubicTo(w * 0.64, h * 0.2, w * 0.7, h * 0.4, w * 0.7, h * 0.66)
       ..close();
     canvas.drawPath(body, bell);
-    canvas.drawOval(Rect.fromLTWH(w * 0.24, h * 0.6, w * 0.52, h * 0.14), Paint()..color = const Color(0xFF4DBE8A));
+    canvas.drawOval(Rect.fromLTWH(w * 0.24, h * 0.6, w * 0.52, h * 0.14), Paint()..color = const Color(0xFF7251D1));
     canvas.drawCircle(Offset(w * 0.5, h * 0.17), w * 0.03, bell);
-    canvas.drawCircle(Offset(w * 0.5, h * 0.8), w * 0.05, Paint()..color = const Color(0xFF4DBE8A));
+    canvas.drawCircle(Offset(w * 0.5, h * 0.8), w * 0.05, Paint()..color = const Color(0xFF7251D1));
     final spark = Paint()
-      ..color = const Color(0xFF3AAE78)
+      ..color = const Color(0xFF6244C9)
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.014
       ..strokeCap = StrokeCap.round;
@@ -206,7 +206,7 @@ class _SilhouettePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     canvas.drawRect(Offset.zero & size, Paint()..color = dark ? ProPalette.tileDark : ProPalette.tileMint);
-    final p = Paint()..color = ProPalette.emerald;
+    final p = Paint()..color = ProPalette.accent;
     canvas.drawCircle(Offset(w / 2, h * 0.38), w * 0.2, p);
     canvas.drawPath(
       Path()
@@ -239,11 +239,11 @@ class _HomeScenePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final wall = Paint()..color = dark ? const Color(0xFF1F3B30) : const Color(0xFFD3EFDF);
-    final roof = Paint()..color = dark ? const Color(0xFF2B5A46) : const Color(0xFF9ED9BA);
-    final door = Paint()..color = const Color(0xFF2FA46E);
-    final glass = Paint()..color = dark ? const Color(0xFF2B5A46) : const Color(0xFFEAF8F0);
-    final bush = Paint()..color = dark ? const Color(0xFF2A7A57) : const Color(0xFF6CCB98);
+    final wall = Paint()..color = dark ? const Color(0xFF322947) : const Color(0xFFE6E2F7);
+    final roof = Paint()..color = dark ? const Color(0xFF4A3D73) : const Color(0xFFC4B8F0);
+    final door = Paint()..color = const Color(0xFF5639B2);
+    final glass = Paint()..color = dark ? const Color(0xFF4A3D73) : const Color(0xFFEFEDF9);
+    final bush = Paint()..color = dark ? const Color(0xFF4A3D73) : const Color(0xFF9B86E0);
     canvas.drawRect(Rect.fromLTWH(w * 0.22, h * 0.38, w * 0.74, h * 0.56), wall);
     canvas.drawPath(
       Path()

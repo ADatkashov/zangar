@@ -1,0 +1,160 @@
+[
+  {
+    "mode": "orders",
+    "users": 100,
+    "journeys": 100,
+    "failures": 72,
+    "errors": {
+      "list.500": 10,
+      "create.500": 37,
+      "create.timeout": 25
+    },
+    "signed": true,
+    "p95ms": 10427.211476,
+    "successP95ms": 10479.85503
+  },
+  {
+    "mode": "catalog",
+    "users": 100,
+    "journeys": 300,
+    "failures": 120,
+    "errors": {
+      "catalog.429": 120
+    },
+    "signed": false,
+    "p95ms": 1368.944065,
+    "successP95ms": 1409.739971
+  },
+  {
+    "mode": "signed-catalog",
+    "users": 100,
+    "journeys": 300,
+    "failures": 0,
+    "errors": {},
+    "signed": true,
+    "p95ms": 1093.695849,
+    "successP95ms": 1093.694706
+  },
+  {
+    "mode": "signed-catalog",
+    "users": 500,
+    "journeys": 1500,
+    "failures": 0,
+    "errors": {},
+    "signed": true,
+    "p95ms": 4774.839462,
+    "successP95ms": 4774.838549999999
+  },
+  {
+    "mode": "signed-catalog",
+    "users": 1000,
+    "journeys": 3000,
+    "failures": 788,
+    "errors": {
+      "catalog.timeout": 788
+    },
+    "signed": true,
+    "p95ms": 7373.81536,
+    "successP95ms": 5424.944519000001
+  },
+  {
+    "mode": "reconnect",
+    "users": 100,
+    "journeys": 300,
+    "failures": 0,
+    "errors": {},
+    "signed": false,
+    "p95ms": 494.45431099999996,
+    "successP95ms": 494.45323900000005
+  },
+  {
+    "mode": "signed-reconnect",
+    "users": 100,
+    "journeys": 300,
+    "failures": 0,
+    "errors": {},
+    "signed": true,
+    "p95ms": 2006.8490519999998,
+    "successP95ms": 2006.8481599999998
+  },
+  {
+    "mode": "recovery",
+    "users": 100,
+    "journeys": 3000,
+    "failures": 2800,
+    "errors": {
+      "catalog.transport": 2800
+    },
+    "signed": true,
+    "p95ms": 543.6728669999975,
+    "successP95ms": 600.653669
+  },
+  {
+    "mode": "signed-catalog",
+    "users": 100,
+    "journeys": 300,
+    "failures": 77,
+    "errors": {
+      "catalog.timeout": 77
+    },
+    "signed": true,
+    "p95ms": 5436.97718,
+    "successP95ms": 4756.142023
+  },
+  {
+    "orders-100": {
+      "samples": 8,
+      "missed": 0,
+      "maxActive": 5,
+      "maxPending": 85
+    },
+    "catalog-100": {
+      "samples": 5,
+      "missed": 0,
+      "maxActive": 1,
+      "maxPending": 0
+    },
+    "signed-catalog-100": {
+      "samples": 6,
+      "missed": 0,
+      "maxActive": 0,
+      "maxPending": 0
+    },
+    "signed-catalog-500": {
+      "samples": 12,
+      "missed": 1,
+      "maxActive": 1,
+      "maxPending": 0
+    },
+    "signed-catalog-1000": {
+      "samples": 12,
+      "missed": 2,
+      "maxActive": 4,
+      "maxPending": 17
+    },
+    "reconnect-100": {
+      "samples": 1,
+      "missed": 0,
+      "maxActive": 0,
+      "maxPending": 0
+    },
+    "signed-reconnect-100": {
+      "samples": 5,
+      "missed": 0,
+      "maxActive": 5,
+      "maxPending": 2
+    },
+    "recovery-100": {
+      "samples": 4,
+      "missed": 43,
+      "maxActive": 5,
+      "maxPending": 2
+    },
+    "restored-100": {
+      "samples": 9,
+      "missed": 0,
+      "maxActive": 1,
+      "maxPending": 0
+    }
+  }
+]

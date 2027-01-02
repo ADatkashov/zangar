@@ -39,6 +39,7 @@ String jwt(DateTime expires) =>
 
 void main() {
   late List<FakeSocket> sockets;
+  late List<RealtimeEventKind> observed;
   late List<Uri> gets;
   late List<RealtimeSignal> signals;
   late Map<String, dynamic> page;
@@ -48,6 +49,7 @@ void main() {
     final made = RealtimeClient(
       RealtimeConfig.forService(
         'https://api.example',
+        observer: (kind, elapsed) => observed.add(kind),
         replayPath: '/api/v1/realtime/events',
         token: signedToken
             ? ({bool forceRefresh = false}) async {
@@ -72,6 +74,7 @@ void main() {
   }
 
   setUp(() {
+    observed = [];
     sockets = [];
     gets = [];
     signals = [];
@@ -96,6 +99,7 @@ void main() {
       sockets.single.ready();
       async.flushMicrotasks();
       expect(c.connected.value, isTrue);
+      expect(observed, contains(RealtimeEventKind.ready));
       sockets.single.signal('order', id: 5);
       sockets.single.signal('order', id: 5);
       expect(signals.where((s) => s.topic == 'order'), hasLength(1));
@@ -265,6 +269,29 @@ void main() {
       gate = Completer<void>()..complete();
       async.flushMicrotasks();
       expect(loads, 2);
+    }),
+  );
+
+  test(
+    'a replay that never answers still refreshes the screens',
+    () => fakeAsync((async) {
+      final made = RealtimeClient(
+        RealtimeConfig.forService('https://api.example', replayPath: '/api/v1/realtime/events', get: (_) => Completer<http.Response>().future),
+        socket: () {
+          final socket = FakeSocket();
+          sockets.add(socket);
+          return socket;
+        },
+        pollInterval: Duration.zero,
+      );
+      made.signals.listen(signals.add);
+      made.start();
+      async.flushMicrotasks();
+      sockets.single.ready();
+      async.elapse(const Duration(seconds: 29));
+      expect(signals, isEmpty);
+      async.elapse(const Duration(seconds: 2));
+      expect(signals.single.action, const RealtimeSignal.refresh().action);
     }),
   );
 }

@@ -7,6 +7,9 @@ import 'package:zangar_business/access/partner_access.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/service_status_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
+import 'package:zangar_business/ui/incoming_order_screen.dart';
+import 'package:zangar_business/ui/schedule_screen.dart';
+import 'package:zangar_business/ui/team_screen.dart';
 import 'package:zangar_business/ui/service_details_screen.dart';
 import 'package:zangar_business/ui/services_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -20,8 +23,8 @@ const _manager = ['OFFERS_READ', 'OFFERS_WRITE', 'BOOKINGS_READ', 'BOOKINGS_READ
 const _staff = ['OFFERS_READ', 'BOOKINGS_READ', 'BOOKINGS_WRITE_ASSIGNED'];
 const _viewer = ['OFFERS_READ', 'BOOKINGS_READ', 'BOOKINGS_READ_ALL'];
 
-Future<void> _pump(WidgetTester t, PartnerPermissions p, Widget home) async {
-  t.view.physicalSize = const Size(800, 2400);
+Future<void> _pump(WidgetTester t, PartnerPermissions p, Widget home, {double height = 2400}) async {
+  t.view.physicalSize = Size(800, height);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   await t.pumpWidget(MaterialApp(
@@ -61,28 +64,35 @@ void main() {
   });
 
   group('services', () {
-    testWidgets('VIEWER and STAFF get a read-only list: no add button, no card menu', (t) async {
+    testWidgets('VIEWER and STAFF get a read-only list: no add button, no status or edit actions', (t) async {
       for (final role in [_viewer, _staff]) {
         await _pump(t, PartnerPermissions('X', role.toSet()), ServicesScreen(key: UniqueKey(), api: FakeServices([offer()])));
         expect(find.text('Электрик'), findsOneWidget);
         expect(find.byKey(const Key('add-service')), findsNothing);
-        expect(find.byKey(const Key('service-menu-o1')), findsNothing);
+        await t.tap(find.byKey(const Key('service-o1')));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('svc-details-edit')), findsNothing);
+        expect(find.byKey(const Key('svc-details-menu-status')), findsNothing);
+        await t.pumpWidget(const SizedBox()); // drops the pushed details before the next role
       }
     });
 
-    testWidgets('MANAGER keeps add and the card menu', (t) async {
+    testWidgets('MANAGER keeps add and the offer actions', (t) async {
       await _pump(t, PartnerPermissions('MANAGER', _manager.toSet()), ServicesScreen(key: UniqueKey(), api: FakeServices([offer()])));
       expect(find.byKey(const Key('add-service')), findsOneWidget);
-      expect(find.byKey(const Key('service-menu-o1')), findsOneWidget);
+      await t.tap(find.byKey(const Key('service-o1')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('svc-details-edit')), 200, scrollable: find.byType(Scrollable).last);
+      expect(find.byKey(const Key('svc-details-edit')), findsOneWidget);
+      expect(find.byKey(const Key('svc-details-menu-status')), findsOneWidget);
     });
 
     testWidgets('status screen: VIEWER gets a read-only switch and no actions; MANAGER keeps them', (t) async {
       await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), ServiceStatusScreen(key: UniqueKey(), api: FakeServices([offer()]), offer: offer()));
-      expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNull);
       expect(find.byKey(const Key('svc-status-toggle')), findsNothing);
       expect(find.byKey(const Key('svc-status-archive')), findsNothing);
       await _pump(t, PartnerPermissions('MANAGER', _manager.toSet()), ServiceStatusScreen(key: UniqueKey(), api: FakeServices([offer()]), offer: offer()));
-      expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNotNull);
+      expect(find.byKey(const Key('svc-status-toggle')), findsOneWidget);
     });
 
     testWidgets('details: VIEWER sees no edit, toggle or restore; MANAGER does', (t) async {
@@ -125,6 +135,30 @@ void main() {
     testWidgets('without a scope everything stays visible (server is the authority)', (t) async {
       await _pump(t, PartnerPermissions.open, OrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()])));
       expect(find.byKey(const Key('action-confirm')), findsOneWidget);
+    });
+  });
+
+  group('queue, team and schedule', () {
+    Order pending() => namedOrder(OrderStatus.pending, 'p1', 'Сантехник', number: 'HS-1');
+    final staff = PartnerPermissions('STAFF', _staff.toSet());
+    final manager = PartnerPermissions('MANAGER', {..._manager, 'SCHEDULE_WRITE'});
+
+    testWidgets('incoming order offers no decision to STAFF', (t) async {
+      for (final (p, matcher) in [(staff, findsNothing), (manager, findsOneWidget)]) {
+        await _pump(t, p, IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()])));
+        expect(find.byKey(const Key('incoming-accept')), matcher);
+        await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()])));
+        expect(find.byKey(const Key('incoming-call')), findsNothing);
+      }
+    });
+
+    testWidgets('team add and schedule save need SCHEDULE_WRITE', (t) async {
+      for (final (p, matcher) in [(staff, findsNothing), (manager, findsOneWidget)]) {
+        await _pump(t, p, Scaffold(body: TeamScreen(key: UniqueKey(), api: FakeApi([pending()]))));
+        expect(find.byKey(const Key('add-specialist')), matcher);
+        await _pump(t, p, ScheduleScreen(key: UniqueKey(), api: FakeApi([pending()])), height: 4800);
+        expect(find.byKey(const Key('schedule-save')), matcher);
+      }
     });
   });
 }

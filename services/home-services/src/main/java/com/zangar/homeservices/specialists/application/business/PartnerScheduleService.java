@@ -2,6 +2,9 @@ package com.zangar.homeservices.specialists.application.business;
 
 import com.zangar.homeservices.partners.application.PartnerAccess;
 import com.zangar.homeservices.partners.domain.Permission;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.TimeOff;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.TimeOffInput;
+import com.zangar.homeservices.specialists.application.TimeOffBook;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.Schedule;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.ScheduleDay;
 import com.zangar.homeservices.specialists.infrastructure.ScheduleRepository;
@@ -20,8 +23,10 @@ public class PartnerScheduleService {
     private final ScheduleRepository schedules;
     private final SpecialistRepository repo;
     private final PartnerAccess partners;
+    private final TimeOffBook timeOff;
 
-    PartnerScheduleService(ScheduleRepository schedules, SpecialistRepository repo, PartnerAccess partners) {
+    PartnerScheduleService(ScheduleRepository schedules, SpecialistRepository repo, PartnerAccess partners, TimeOffBook timeOff) {
+        this.timeOff = timeOff;
         this.schedules = schedules;
         this.repo = repo;
         this.partners = partners;
@@ -63,5 +68,25 @@ public class PartnerScheduleService {
         validateScheduleDays(req.days());
         schedules.replaceSpecialistSchedule(specialistId, req.days().stream().sorted(java.util.Comparator.comparing(ScheduleDay::weekday)).toList());
         return new Schedule(schedules.specialistSchedule(specialistId));
+    }
+
+    public List<TimeOff> timeOff(String subject, UUID specialistId) {
+        return timeOff.list(own(subject, specialistId, Permission.SCHEDULE_READ));
+    }
+
+    @Transactional
+    public TimeOff addTimeOff(String subject, UUID specialistId, TimeOffInput in) {
+        return timeOff.add(own(subject, specialistId, Permission.SCHEDULE_WRITE), in);
+    }
+
+    @Transactional
+    public void removeTimeOff(String subject, UUID specialistId, UUID id) {
+        timeOff.remove(own(subject, specialistId, Permission.SCHEDULE_WRITE), id);
+    }
+
+    private UUID own(String subject, UUID specialistId, Permission permission) {
+        repo.specialistOf(partners.require(subject, permission), specialistId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
+        return specialistId;
     }
 }

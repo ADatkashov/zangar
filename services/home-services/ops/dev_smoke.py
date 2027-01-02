@@ -1,16 +1,20 @@
 """REAL end-to-end smoke of Home Services on DEV (Render Free + Neon Free + shared Keycloak). Not mocked.
 Flow: consumer A (phone OTP, fake SMS) -> catalog + slots (Asia/Almaty) -> POST booking (pending) -> same Idempotency-Key again (no duplicate)
--> consumer B on the same slot (409 slot_taken) -> partner (admin-provisioned `business` user, onboarded by a temporary `control` user) confirms
+-> consumer B on the same slot (409 slot_taken) -> partner (admin-provisioned `business` user, onboarded by the DEV Control fixture operator, ADR-016) confirms
 -> consumer A sees `confirmed`. Also: 401 without a token, 403 for a consumer on partner endpoints, 409 on a repeated decision.
-Prints one DEV_HS_SMOKE_RESULT json line. Users created here are deleted at the end.
-Env: HS_URL KC_URL KC_REALM=zangar-dev KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET (as in the Identity DEV smoke)."""
+Prints one DEV_HS_SMOKE_RESULT json line. Users created here are deleted at the end; the fixture operator is not (it must
+exist and hold the grant: device fixtures + operator grant).
+Env: SID RENDER_API_KEY HS_URL KC_URL KC_REALM=zangar-dev KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET (as in the Identity DEV smoke)."""
 import uuid
 import datetime as dt, json, os, secrets, sys, time, urllib.error, urllib.request
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "platform", "identity", "tests"))
 import kc  # noqa: E402
-import dev_realtime  # noqa: E402  (same directory as this script)
+import dev_curated  # noqa: E402  (same directory as this script)
+import dev_marketing  # noqa: E402
+import dev_realtime  # noqa: E402
+import dev_smoke_orders  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (reuses the admin edge-secret header + tolerant admin login)
 
 HS = os.environ["HS_URL"].rstrip("/")
@@ -48,6 +52,13 @@ def put_object(url, data, content_type):
         return e.code
 
 
+def synthetic_jpeg():
+    """A structurally valid JPEG without metadata, so the server's cleaning keeps it byte for byte."""
+    jfif = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    scan = secrets.token_bytes(300).replace(b"\xff", b"\x00")  # no 0xFF: nothing that reads as a marker
+    return b"\xff\xd8" + jfif + b"\xff\xda\x00\x02" + scan + b"\xff\xd9"
+
+
 def photo_round_trip(jid, pro_token, consumer_token, partner_token, reservation, jpeg):
     """Real object storage round trip: unconfirmed is hidden, wrong content is refused, right content is confirmed, then read back."""
     pid = reservation["photo"]["id"]
@@ -83,7 +94,7 @@ def client_account(token, reviewed_order, other_token):
     s, rv = call("GET", "/api/v1/me/reviews", token); expect(s == 200 and any(x["orderId"] == reviewed_order and x["rating"] == 5 for x in rv["items"]), f"own reviews {s} {rv}")
     s, rv = call("GET", "/api/v1/me/reviews", other_token); expect(s == 200 and rv["items"] == [], f"another user must not see the review {s}")
 
-    jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)
+    jpeg = synthetic_jpeg()
     s, up = call("POST", "/api/v1/me/profile/avatar", token, {"contentType": "image/jpeg", "sizeBytes": len(jpeg)})
     if s == 503 and os.environ.get("HS_EXPECT_PHOTOS") != "1":
         step("avatar", storage="not_configured")
@@ -144,12 +155,13 @@ def main():
     partner = kc.create_user("hs-partner", roles=("business",))
     p = kc.tokens("zangar-business", partner)["access_token"]
     claims = kc.verify(p)
-    ctrl = kc.create_user("hs-control", roles=("control",))   # DEV Control signs in by phone/SMS since #134
+    c = dev_curated.control_token(kc)   # permitted operator: the persistent fixture account, never deleted here
+    unassigned = kc.create_user("hs-control", roles=("control",))   # Control role but no operator row: must be refused
     pro = kc.create_user("hs-pro", roles=("pro",))
-    created_users = [partner, ctrl, pro]
+    created_users = [partner, unassigned, pro]
     my_offers = []   # IDs of the offers created by THIS run: the only ones deactivated at the end
     try:
-        c = kc.tokens("zangar-control", ctrl)["access_token"]
+        u = kc.tokens("zangar-control", unassigned)["access_token"]
         cclaims = kc.verify(c, audience="zangar-control-api")   # the Control token must carry the Control audience (ADR-008)
         expect("control" in (cclaims.get("roles") or []), "control token must hold the control role")
         s, _e = call("POST", "/api/v1/control/partners", a, {"name": "x", "memberSubject": "x"}); expect(s == 403, f"consumer token on control API must be 403, got {s}")
@@ -162,13 +174,20 @@ def main():
         expect(s == 201, f"partner onboarding failed: {s} {body}")
         partner_id = body["id"]
         s, body = call("GET", "/api/v1/partner/services", a); expect(s == 403, f"consumer on partner endpoint must be 403, got {s}")
-        offer = {"city": "almaty", "title": f"[DEV smoke] Cleaning {rid}", "summary": "Smoke test offer", "priceFrom": 15000,
+        offer = {"city": "almaty", "categoryId": "3f1c0001-0000-4000-8000-000000000003", "title": f"[DEV smoke] Cleaning {rid}", "summary": "Smoke test offer", "priceFrom": 15000,
                  "masterName": "Smoke Master", "included": ["Supplies"], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60}
         s, svc = call("POST", "/api/v1/partner/services", p, offer); expect(s == 201, f"offer create {s} {svc}")
         sid = svc["id"]; my_offers.append(sid)
         s, cat = call("GET", "/api/v1/services?city=almaty", a)
         expect(s == 200 and any(x["id"] == sid for x in cat), "offer must be in the Almaty catalog")
         step("catalog", almaty_offers=len(cat), offer=sid)
+
+        # Control saves a city under the runtime database role. The values are sent back unchanged.
+        s, cities = call("GET", "/api/v1/control/cities", c); expect(s == 200, f"control cities {s} {cities}")
+        almaty = next(x for x in cities if x["slug"] == "almaty")
+        s, saved = call("PUT", "/api/v1/control/cities/almaty", c, {k: v for k, v in almaty.items() if k != "slug"})
+        expect(s == 200 and saved == almaty, f"control city save {s} {saved}")
+        step("control_city_save", city="almaty")
 
         # Availability requires an active specialist before the first slot query.
         pt = kc.tokens("zangar-pro", pro)["access_token"]; pc = kc.verify(pt)
@@ -185,7 +204,7 @@ def main():
         step("slots", day=str(day), count=len(slots), first=slots[0]["start"])
 
         # --- consumer A creates, retries, B collides ----------------------------------------------------------------
-        crew = dev_realtime.Crew(HS, call, {"client": a, "stranger": b, "business": p, "control": c, "pro": pt})
+        crew = dev_realtime.Crew(HS, call, {"client": a, "stranger": b, "business": p, "control": c, "unassigned": u, "pro": pt})
         step("realtime_connected", roles=sorted(crew.probes))
         key = "dev-" + secrets.token_hex(8)
         req = {"serviceId": sid, "slot": slot, "street": "Abay Ave 1", "apartment": "12"}
@@ -218,9 +237,7 @@ def main():
         for action, then in (("accept", None), ("depart", crew.on_the_way), ("arrive", crew.arrived)):
             s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/{action}", pt); expect(s == 200, f"pro {action} {s} {jb}")
             if then: then(jid)
-        s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "extra", "title": "Smoke extra work", "amountTenge": 5000}); expect(s in (200, 201), f"estimate {s} {est}")
-        s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
-        jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)   # synthetic bytes with a real JPEG signature
+        jpeg = synthetic_jpeg()
         s, ph = call("POST", f"/api/v1/pro/jobs/{jid}/photos", pt, {"kind": "before", "contentType": "image/jpeg", "sizeBytes": len(jpeg)})
         photo_status = s
         expect(s in (200, 201, 503), f"photo upload request must succeed or be honestly refused (no storage), got {s} {ph}")
@@ -229,6 +246,10 @@ def main():
         if s == 201:
             photo_round_trip(jid, pt, a, p, ph, jpeg)
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/start", pt); expect(s == 200, f"start {s} {jb}")
+        # An order without a fixed price is not completed until the customer approved the final amount.
+        s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/complete", pt); expect(s == 409 and jb["code"] == "estimate_required", f"complete without an estimate {s} {jb}")
+        s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "estimate", "title": "Smoke final amount", "amountTenge": 15000}); expect(s in (200, 201), f"estimate {s} {est}")
+        s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/complete", pt); expect(s == 200, f"complete {s} {jb}")
         step("realtime", signals=crew.finished(jid), location="shared_en_route_only", stranger="nothing")
         step("pro_lifecycle", job=jid, estimate="approved", photo_request=photo_status)
@@ -253,6 +274,25 @@ def main():
         s, rs = call("POST", f"/api/v1/control/disputes/{dp['id']}/resolve", c, {"outcome": "resolved", "resolution": "DEV smoke"}); expect(s == 200 and rs["status"] != dp["status"], f"resolve {s} {rs}")
         s, err = call("POST", f"/api/v1/control/disputes/{dp['id']}/resolve", c, {"outcome": "rejected", "resolution": "again"}); expect(s == 409, f"second resolution {s} {err}")
         step("review_dispute", review=5, dispute=rs["status"])
+        tokens = {"client": a, "business": p, "pro": pt, "control": c}
+        dev_smoke_orders.time_off(call, expect, p, a, sp["id"], sid, day + dt.timedelta(days=1))
+        step("time_off", closed=True, reopened=True)
+        for offset, action, amount in ((2, "complete", 20000), (3, "cancel", None)):
+            s, free = call("GET", f"/api/v1/services/{sid}/slots?date={day + dt.timedelta(days=offset)}", a)
+            expect(s == 200 and free, f"slots for the {action} order {s}")
+            order = dev_smoke_orders.unfinished_dispute(call, expect, tokens, sp["id"], sid, free[0]["start"], action, amount)
+            step("unfinished_dispute", order=order, company_estimate="rejected", operator=action)
+        s, free = call("GET", f"/api/v1/services/{sid}/slots?date={day + dt.timedelta(days=4)}", a)
+        expect(s == 200 and free, f"slots for the company dispute order {s}")
+        order, payment = dev_smoke_orders.company_dispute_lifecycle(call, expect, tokens, sp["id"], sid, free[0]["start"], 22000)
+        step("company_dispute_lifecycle", order=order, company_estimate="approved", company_dispute="rejected", payment=payment)
+        if os.environ.get("HS_LEAVE_OPEN_DISPUTES") == "1":
+            # The second customer owns them: the first one later asks to delete the account, which open orders would refuse.
+            for offset in (5, 6):
+                s, free = call("GET", f"/api/v1/services/{sid}/slots?date={day + dt.timedelta(days=offset)}", b)
+                expect(s == 200 and free, f"slots for the open dispute order {s}")
+                left = dev_smoke_orders.unfinished_dispute(call, expect, {**tokens, "client": b}, sp["id"], sid, free[0]["start"], None, None)
+                step("open_dispute", offer=offer["title"], **left)
         s, nf = call("GET", "/api/v1/me/notifications", a); expect(s == 200 and nf["unread"] > 0 and nf["items"], f"customer must have notifications about the partner/Pro status changes {s} {nf}")
         expect(all("actorSubject" not in x for x in nf["items"]), "notifications must not expose actors")
         s, _ = call("POST", "/api/v1/me/notifications/read", a); expect(s == 204, f"mark read {s}")
@@ -291,6 +331,7 @@ def main():
         s, off = call("POST", f"/api/v1/partner/services/{oid0}/deactivate", p); expect(s == 200 and off["active"] is False, f"deactivate {s} {off}")
         s, on = call("POST", f"/api/v1/partner/services/{oid0}/activate", p); expect(s == 200 and on["active"] is True, f"activate {s} {on}")
         step("service-edit", id=oid0)
+        dev_marketing.run(call, step, {"client": a, "business": p, "pro": pt, "control": c}, sid, day)
         result["ok"] = True
     finally:
         for oid in my_offers:   # soft removal by ID, only what this run created (the runtime role has no DELETE)

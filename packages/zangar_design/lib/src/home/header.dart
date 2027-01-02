@@ -5,7 +5,7 @@ import 'zangar_logo.dart';
 
 /// Header of the Home screen: logo, notifications bell with the unread dot, and the selected city.
 class ZHomeHeader extends StatelessWidget {
-  const ZHomeHeader({super.key, required this.cityName, required this.unread, required this.onBell, this.onCity, this.bellLabel = 'Notifications'});
+  const ZHomeHeader({super.key, required this.cityName, required this.unread, required this.onBell, this.onCity, this.bellLabel = 'Notifications', this.onTheme, this.themeLabel = 'Theme', this.note});
   final String cityName;
   final int unread;
   final VoidCallback onBell;
@@ -13,6 +13,13 @@ class ZHomeHeader extends StatelessWidget {
   /// The city selector screen is a later task: until it exists the row is shown but not tappable.
   final VoidCallback? onCity;
   final String bellLabel;
+
+  /// Light/dark switch next to the bell; hidden when null.
+  final VoidCallback? onTheme;
+  final String themeLabel;
+
+  /// A short promise shown opposite the city (for example the zero commission).
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +34,13 @@ class ZHomeHeader extends StatelessWidget {
             children: [
               ZangarLogo(height: u(52)),
               const Spacer(),
+              if (onTheme != null)
+                IconButton(
+                  key: const Key('home-theme'),
+                  tooltip: themeLabel,
+                  onPressed: onTheme,
+                  icon: Icon(Theme.of(context).brightness == Brightness.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: u(46), color: c.ink),
+                ),
               Semantics(
                 button: true,
                 label: bellLabel,
@@ -68,7 +82,11 @@ class ZHomeHeader extends StatelessWidget {
             ],
           ),
           SizedBox(height: u(8)),
-          InkWell(
+          Row(children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: InkWell(
             key: const Key('home-city'),
             onTap: onCity,
             borderRadius: BorderRadius.circular(u(12)),
@@ -97,6 +115,17 @@ class ZHomeHeader extends StatelessWidget {
               ),
             ),
           ),
+              ),
+            ),
+            if (note != null)
+              Flexible(
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: u(18), vertical: u(10)),
+                  decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(u(18))),
+                  child: Text(note!, style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.accent, height: 1.2)),
+                ),
+              ),
+          ]),
         ],
       ),
     );

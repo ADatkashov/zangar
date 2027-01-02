@@ -6,8 +6,7 @@ const commonRu = <String, String>{
   'cancel': "Отмена",
   'save': 'Сохранить',
   'wholeNumber': 'Введите целое число',
-  'historyLimited':
-      'Поиск и страницы ограничены последними 200 заказами выбранного статуса.',
+  'historyLimited': 'Поиск и страницы ограничены последними 200 заказами выбранного статуса.',
   'periodToday': 'Сегодня',
   'periodWeek': '7 дней',
   'periodMonth': '30 дней',
@@ -17,11 +16,9 @@ const commonRu = <String, String>{
   'blockedTitle': 'Раздел пока недоступен',
   'blockedFinance': 'Список платежей и выплат ещё не подключён к backend. Реальные финансовые операции здесь не имитируются.',
   'blockedReviews': 'Очередь модерации отзывов ещё не подключена к backend.',
-  'blockedMarketing':
-      'Баннеры, промокоды и рассылки ещё не подключены к backend.',
+  'blockedMarketing': 'Баннеры, промокоды и рассылки ещё не подключены к backend.',
   'blockedAnalytics': 'Аналитические агрегаты ещё не подключены к backend.',
-  'blockedGeography':
-      'Административный контур географии ещё не подключён к backend.',
+  'blockedGeography': 'Административный контур географии ещё не подключён к backend.',
   'blockedHomeScreen': 'Управление главным экраном не подключено к backend.',
   'blockedAdmins': 'Недостаточно прав. Раздел доступен оператору с правом управления администраторами или просмотра журнала действий.',
   'accessHome': 'Вернуться на главную',
@@ -41,8 +38,7 @@ const commonRu = <String, String>{
   'emptyTitle': 'Открытых обращений нет',
   'emptyBody': 'Новые обращения клиентов появятся здесь.',
   'loadFailedTitle': 'Не удалось загрузить обращения',
-  'loadFailedBody':
-      'Проверьте интернет. Сервис может просыпаться — это занимает до минуты.',
+  'loadFailedBody': 'Проверьте интернет. Сервис может просыпаться — это занимает до минуты.',
   'forbiddenTitle': 'Доступ запрещён',
   'forbiddenBody': 'У вас недостаточно прав для просмотра этой страницы.',
   'retry': 'Повторить',
@@ -67,8 +63,7 @@ const commonKk = <String, String>{
   'cancel': "Бас тарту",
   'save': 'Сақтау',
   'wholeNumber': 'Бүтін сан енгізіңіз',
-  'historyLimited':
-      'Іздеу және беттер таңдалған күйдегі соңғы 200 тапсырыспен шектелген.',
+  'historyLimited': 'Іздеу және беттер таңдалған күйдегі соңғы 200 тапсырыспен шектелген.',
   'periodToday': 'Бүгін',
   'periodWeek': '7 күн',
   'periodMonth': '30 күн',
@@ -78,11 +73,9 @@ const commonKk = <String, String>{
   'blockedTitle': 'Бөлім әлі қолжетімді емес',
   'blockedFinance': 'Төлемдер тізімі backend-ке әлі қосылмаған. Нақты қаржы операциялары имитацияланбайды.',
   'blockedReviews': 'Пікір модерациясының кезегі backend-ке әлі қосылмаған.',
-  'blockedMarketing':
-      'Баннерлер, промокодтар және жіберілімдер backend-ке әлі қосылмаған.',
+  'blockedMarketing': 'Баннерлер, промокодтар және жіберілімдер backend-ке әлі қосылмаған.',
   'blockedAnalytics': 'Аналитикалық агрегаттар backend-ке әлі қосылмаған.',
-  'blockedGeography':
-      'Географияның әкімшілік контуры backend-ке әлі қосылмаған.',
+  'blockedGeography': 'Географияның әкімшілік контуры backend-ке әлі қосылмаған.',
   'blockedHomeScreen': 'Басты экранды басқару backend-ке қосылмаған.',
   'blockedAdmins': 'Құқық жеткіліксіз. Бөлім әкімшілерді басқару немесе әрекеттер журналын көру құқығы бар операторға қолжетімді.',
   'accessHome': 'Басты бетке',
@@ -97,8 +90,7 @@ const commonKk = <String, String>{
   'environment': 'Орта',
   'appName': 'ZANGAR Control',
   'controlTagline': 'Платформаның операциялық тақтасы',
-  'controlIntro':
-      'Home Services басқару тақтасы. Қызметкерлер мен әкімшілерге арналған.',
+  'controlIntro': 'Home Services басқару тақтасы. Қызметкерлер мен әкімшілерге арналған.',
   'queue': 'Ашық даулар',
   'emptyTitle': 'Ашық өтініштер жоқ',
   'emptyBody': 'Клиенттердің жаңа өтініштері осында шығады.',
@@ -128,8 +120,7 @@ const commonEn = <String, String>{
   'cancel': "Cancel",
   'save': 'Save',
   'wholeNumber': 'Enter a whole number',
-  'historyLimited':
-      'Search and pages cover the latest 200 orders for the selected status.',
+  'historyLimited': 'Search and pages cover the latest 200 orders for the selected status.',
   'periodToday': 'Today',
   'periodWeek': '7 days',
   'periodMonth': '30 days',
@@ -138,11 +129,9 @@ const commonEn = <String, String>{
   'todayWord': 'Today',
   'blockedTitle': 'Section not available yet',
   'blockedFinance': 'The payments list is not connected to the backend yet. Real financial operations are not simulated here.',
-  'blockedReviews':
-      'The review moderation queue is not connected to the backend yet.',
+  'blockedReviews': 'The review moderation queue is not connected to the backend yet.',
   'blockedMarketing': 'Banners, promo codes and campaigns are not connected to the backend yet.',
-  'blockedAnalytics':
-      'Analytics aggregates are not connected to the backend yet.',
+  'blockedAnalytics': 'Analytics aggregates are not connected to the backend yet.',
   'blockedGeography': 'The admin geography backend is not connected yet.',
   'blockedHomeScreen': 'Home screen management is not connected to the backend.',
   'blockedAdmins': 'Not enough permissions. This section needs the right to manage administrators or to view the audit log.',

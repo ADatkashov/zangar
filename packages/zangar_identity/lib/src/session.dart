@@ -26,12 +26,14 @@ class IdentitySession {
     required AuthBrowser browser,
     http.Client? httpClient,
     DateTime Function()? now,
+    this.tokenTimeout = const Duration(seconds: 30),
   })  : _store = store,
         _browser = browser,
         _http = httpClient ?? http.Client(),
         _now = now ?? (() => DateTime.now().toUtc());
 
   static const _storeKey = 'zangar.identity.session';
+  static const _abandonAfter = 4;
   static const _uiLocales = {'ru', 'kk', 'en'};
 
   /// The language the app shows now (`ru`, `kk` or `en`), sent as `ui_locales` so the server writes the SMS code and its
@@ -44,6 +46,12 @@ class IdentitySession {
   }
 
   final IdentityConfig config;
+
+  /// How long a caller waits for the token or logout endpoint. Without a bound one stalled connection holds the single-flight
+  /// refresh, and with it every later request of the app, until the operating system drops the socket. The request itself is
+  /// only abandoned after [_abandonAfter] times this: a late answer carries the rotated refresh token, and losing it would
+  /// sign the user out.
+  final Duration tokenTimeout;
   final SecureStore _store;
   final AuthBrowser _browser;
   final http.Client _http;
@@ -51,6 +59,9 @@ class IdentitySession {
 
   TokenSet? _tokens;
   Future<TokenSet>? _refreshing; // single-flight: at most one refresh request is ever in flight
+  // Bumped whenever the session is replaced or ended. A request that started under an older number must not touch
+  // the current session: a late refresh would otherwise bring a signed-out account back.
+  int _generation = 0;
   AuthState _state = AuthState.unknown;
   final _states = StreamController<AuthState>.broadcast();
   final _events = StreamController<IdentityEvent>.broadcast();
@@ -66,8 +77,16 @@ class IdentitySession {
   }
 
   /// Loads a previous session from secure storage. Does not touch the network.
+  /// A keystore or keychain that cannot be read counts as signed out for this start, so the app never stays on its
+  /// splash screen; the stored session is kept and read again next time.
   Future<bool> restore() async {
-    final raw = await _store.read(_storeKey);
+    final String? raw;
+    try {
+      raw = await _store.read(_storeKey);
+    } on Object {
+      _set(AuthState.unauthenticated);
+      return false;
+    }
     if (raw == null) {
       _set(AuthState.unauthenticated);
       return false;
@@ -75,7 +94,11 @@ class IdentitySession {
     try {
       _tokens = TokenSet.fromJson(json.decode(raw) as Map<String, dynamic>);
     } on Object {
-      await _store.delete(_storeKey);
+      try {
+        await _store.delete(_storeKey);
+      } on Object {
+        // Unreadable and undeletable: signing in again overwrites it.
+      }
       _set(AuthState.unauthenticated);
       return false;
     }
@@ -222,11 +245,17 @@ class IdentitySession {
       'code': code,
       'redirect_uri': config.redirectUri,
       'code_verifier': p.verifier,
-    });
+    }).timeout(tokenTimeout);
     if (res.statusCode != 200) throw LoginFailedException('token endpoint answered ${res.statusCode}');
     final tokens = TokenSet.fromTokenResponse(json.decode(res.body) as Map<String, dynamic>, _now());
     _validateIdToken(tokens.idToken, p.nonce);
+    _endGeneration();
     await _accept(tokens);
+  }
+
+  void _endGeneration() {
+    _generation++;
+    _refreshing = null;
   }
 
   void _validateIdToken(String? idToken, String nonce) {
@@ -239,7 +268,13 @@ class IdentitySession {
   }
 
   Future<void> _accept(TokenSet t) async {
+    final generation = _generation;
     await _store.write(_storeKey, json.encode(t.toJson())); // persist BEFORE use: a rotated token must never be lost
+    if (generation != _generation) {
+      // Signed out while the write was running.
+      if (_tokens == null) await _store.delete(_storeKey);
+      return;
+    }
     _tokens = t;
     _set(AuthState.authenticated);
   }
@@ -249,27 +284,42 @@ class IdentitySession {
     final t = _tokens;
     if (t == null) throw SessionExpiredException();
     if (!forceRefresh && t.isFresh(_now(), config.expirySkew)) return t.accessToken;
-    return (await _refresh()).accessToken;
+    return (await _refresh().timeout(tokenTimeout, onTimeout: () => throw IdentityNetworkException('token endpoint did not answer'))).accessToken;
   }
 
   Future<TokenSet> _refresh() {
     // Concurrent callers share ONE request. With refresh-token rotation and reuse detection, two parallel refreshes of the same
     // token would make Keycloak revoke the whole token family and sign the user out.
-    return _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+    final running = _refreshing;
+    if (running != null) return running;
+    late final Future<TokenSet> started;
+    started = _doRefresh().whenComplete(() {
+      if (identical(_refreshing, started)) _refreshing = null;
+    });
+    return _refreshing = started;
   }
 
   Future<TokenSet> _doRefresh() async {
     final current = _tokens;
     if (current == null) throw SessionExpiredException();
+    final generation = _generation;
     final http.Response res;
     try {
       res = await _post({'grant_type': 'refresh_token', 'client_id': config.clientId, 'refresh_token': current.refreshToken});
     } on Object catch (e) {
       throw IdentityNetworkException(e.toString());
     }
+    if (generation != _generation) {
+      // The answer belongs to a session that has ended. Revoke a rotated token when nobody is signed in any more.
+      if (res.statusCode == 200 && _tokens == null) {
+        await _endServerSession(TokenSet.fromTokenResponse(json.decode(res.body) as Map<String, dynamic>, _now()));
+      }
+      throw SessionExpiredException();
+    }
     if (res.statusCode == 200) {
       final t = TokenSet.fromTokenResponse(json.decode(res.body) as Map<String, dynamic>, _now());
       await _accept(t);
+      if (generation != _generation) throw SessionExpiredException();
       return t;
     }
     if (res.statusCode == 400 || res.statusCode == 401) {
@@ -280,6 +330,7 @@ class IdentitySession {
   }
 
   Future<void> _expire() async {
+    _endGeneration();
     _tokens = null;
     await _store.delete(_storeKey);
     _set(AuthState.sessionExpired);
@@ -289,14 +340,17 @@ class IdentitySession {
   /// Sends [request] with a bearer token. 401: refresh once (unless another caller already did) and retry once; still 401 means
   /// the session is gone. 403: the user is signed in but not allowed: no refresh, [IdentityEvent.forbidden] is emitted.
   Future<http.Response> send(http.BaseRequest Function() build) async {
+    final generation = _generation;
     final used = await accessToken();
     var res = await _sendWith(build(), used);
     if (res.statusCode == 401) {
+      // Never retry one account's request with the token of the account that signed in after it.
+      if (generation != _generation) throw SessionExpiredException();
       final latest = _tokens?.accessToken;
       final retryWith = (latest != null && latest != used) ? latest : await accessToken(forceRefresh: true);
       res = await _sendWith(build(), retryWith);
       if (res.statusCode == 401) {
-        await _expire();
+        if (generation == _generation) await _expire();
         throw SessionExpiredException();
       }
     }
@@ -313,20 +367,25 @@ class IdentitySession {
   /// network call fails.
   Future<void> logout() async {
     final t = _tokens;
+    _endGeneration();
     _tokens = null;
     await _store.delete(_storeKey);
     _set(AuthState.unauthenticated);
-    if (t != null) {
-      try {
-        await _post({'client_id': config.clientId, 'refresh_token': t.refreshToken}, endpoint: config.logoutEndpoint);
-      } on Object {
-        // best effort: the server session expires by itself
-      }
+    if (t != null) await _endServerSession(t);
+  }
+
+  Future<void> _endServerSession(TokenSet t) async {
+    try {
+      await _post({'client_id': config.clientId, 'refresh_token': t.refreshToken}, endpoint: config.logoutEndpoint).timeout(tokenTimeout);
+    } on Object {
+      // best effort: the server session expires by itself
     }
   }
 
   Future<http.Response> _post(Map<String, String> body, {Uri? endpoint}) =>
-      _http.post(endpoint ?? config.tokenEndpoint, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body);
+      _http
+          .post(endpoint ?? config.tokenEndpoint, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body)
+          .timeout(tokenTimeout * _abandonAfter);
 
   Future<void> dispose() async {
     await _states.close();

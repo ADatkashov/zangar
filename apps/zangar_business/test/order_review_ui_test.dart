@@ -80,7 +80,7 @@ void main() {
     await _open(t, api);
     await t.tap(find.byKey(const Key('action-assign')));
     await t.pumpAndSettle();
-    expect(find.text('Текущий мастер'), findsOneWidget);
+    expect(find.textContaining('Сейчас: '), findsOneWidget);
     expect(find.byKey(const Key('pick-current-name')), findsOneWidget);
     expect(find.byKey(const Key('pick-sp1')), findsNothing);
     expect(find.byKey(const Key('pick-sp2')), findsOneWidget);

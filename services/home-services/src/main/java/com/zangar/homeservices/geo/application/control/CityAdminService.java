@@ -1,6 +1,7 @@
 package com.zangar.homeservices.geo.application.control;
 
 import com.zangar.homeservices.geo.application.control.CityAdminModels.CityAdminView;
+import com.zangar.homeservices.geo.application.control.CityAdminModels.CityCreate;
 import com.zangar.homeservices.geo.application.control.CityAdminModels.CityInput;
 import com.zangar.homeservices.geo.domain.GeoBox;
 import com.zangar.homeservices.geo.infrastructure.CityAdminRepository;
@@ -22,6 +23,16 @@ public class CityAdminService {
 
     public List<CityAdminView> cities() {
         return cities.all();
+    }
+
+    @Transactional
+    public CityAdminView create(Jwt actor, CityCreate in) {
+        GeoBox.validate(in.centerLat(), in.centerLon(), in.south(), in.west(), in.north(), in.east());
+        if (cities.insert(in) == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "city_exists", "City already exists");
+        }
+        cities.audit(actor, "city.create", in.slug());
+        return cities.one(in.slug());
     }
 
     @Transactional

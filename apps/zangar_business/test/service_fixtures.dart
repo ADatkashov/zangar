@@ -13,8 +13,10 @@ OfferService offer({
   ServiceType type = ServiceType.home,
   int visitFee = 0,
   List<ServiceAddon> addons = const [],
+  String? category = 'c1',
 }) => OfferService(
   id: id,
+  categoryId: category,
   title: title,
   summary: 'На дом',
   priceFrom: price,
@@ -38,6 +40,7 @@ class FakeServices implements ServicesApi {
   OfferInput? lastInput;
   Object? saveError;
   Object? galleryError;
+  List<String>? fixedWorks;
   final calls = <String>[];
   final galleryRequests = <String>[];
   final galleryConfirmed = <String>[];
@@ -46,9 +49,30 @@ class FakeServices implements ServicesApi {
   final galleryDeleted = <String>[];
 
   @override
+  Future<void> setFixedPrice(String serviceId, List<String> works) async {
+    fixedWorks = works;
+  }
+
+  @override
   Future<List<ServiceCategory>> categories() async => const [
     ServiceCategory(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical'),
   ];
+
+  /// The company city of the fake profile; null makes the wizard ask for one.
+  String? companyCity = 'astana';
+  Object? citiesError;
+  List<CityOption> cityList = const [CityOption('astana', 'Астана'), CityOption('shymkent', 'Шымкент')];
+  final cityLangs = <String>[];
+
+  @override
+  Future<String?> listingCity() async => companyCity;
+
+  @override
+  Future<List<CityOption>> cities(String lang) async {
+    cityLangs.add(lang);
+    if (citiesError != null) throw citiesError!;
+    return cityList;
+  }
 
   @override
   Future<List<OfferService>> list() async {
@@ -68,7 +92,7 @@ class FakeServices implements ServicesApi {
     slotMinutes: i.slotMinutes,
     active: active,
     categoryId: i.categoryId,
-    serviceType: i.serviceType,
+    serviceType: i.serviceType ?? ServiceType.home,
     visitFee: i.visitFee,
   );
 
@@ -124,23 +148,6 @@ class FakeServices implements ServicesApi {
       for (final g in galleryData)
         if (g.id != imageId) g,
     ];
-  }
-
-  ServiceStats? statsData;
-  Object? statsError;
-
-  @override
-  Future<ServiceStats> serviceStats(String serviceId) async {
-    if (statsError != null) throw statsError!;
-    return statsData ??
-        ServiceStats(
-          serviceId: serviceId,
-          ordersTotal: 0,
-          completedOrders: 0,
-          activeOrders: 0,
-          cancelledOrders: 0,
-          declinedOrders: 0,
-        );
   }
 
   @override

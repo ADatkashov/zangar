@@ -24,6 +24,7 @@ import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
 
 import 'denied_backend.dart';
+import 'support/shell_steps.dart';
 
 CatalogService service(String id) => CatalogService(id: id, title: 'Услуга $id', description: 'Описание', priceFromTenge: 5000, rating: 4.8, reviewCount: 3);
 
@@ -31,9 +32,7 @@ class FakeSearchApi implements SearchApi {
   final servicesLog = <({String query, String sort, int page, int? minPrice, int? maxPrice, double? minRating})>[];
   final mastersLog = <String>[];
   final companiesLog = <String>[];
-  final favorites = <String>{'s2'};
   Object? servicesError;
-  Object? favoriteError;
   bool mastersFirstPageOnly = true;
 
   @override
@@ -71,12 +70,6 @@ class FakeSearchApi implements SearchApi {
     ];
     final filtered = query.isEmpty ? all : all.where((c) => c.name.contains(query)).toList();
     return CompanyPage(city: city ?? 'almaty', total: filtered.length, items: filtered, hasMore: false);
-  }
-
-  @override
-  Future<void> setFavorite(String serviceId, bool favorite) async {
-    if (favoriteError != null) throw favoriteError!;
-    favorite ? favorites.add(serviceId) : favorites.remove(serviceId);
   }
 }
 
@@ -140,18 +133,6 @@ void main() {
       expect(ctl.services, hasLength(3));
     });
 
-    test('favourite toggle is optimistic and rolls back on refusal', () async {
-      final api = FakeSearchApi();
-      final ctl = CatalogSearchController(api)..lang = 'ru';
-      await ctl.setQuery('');
-      await ctl.toggleFavorite('s1');
-      expect(ctl.services.first.favorite, isTrue);
-      expect(api.favorites, contains('s1'));
-      api.favoriteError = Exception('offline');
-      await ctl.toggleFavorite('s1');
-      expect(ctl.services.first.favorite, isTrue);
-      expect(ctl.favoriteFailed, isTrue);
-    });
   });
 
   group('HttpBackend search wire format', () {
@@ -227,17 +208,19 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    testWidgets('services tab with counts, masters tab, sort sheet', (t) async {
+    testWidgets('services tab, masters tab, sort sheet', (t) async {
       final api = FakeSearchApi();
       await pumpScreen(t, api);
       expect(find.byKey(const Key('search-screen')), findsOneWidget);
       expect(find.text('Услуга s1'), findsOneWidget);
-      expect(find.text('Услуги (3)'), findsOneWidget);
+      expect(find.text('Услуги'), findsOneWidget); // no counts on the chips
+      expect(find.text('Найдено: 3'), findsOneWidget);
+      expect(find.text('Описание'), findsNothing); // the card names the category, not the description
 
       await t.tap(find.byKey(const Key('search-tab-masters')));
       await t.pumpAndSettle();
       expect(find.text('Алмат С.'), findsOneWidget);
-      expect(find.text('Сантехник'), findsOneWidget);
+      expect(find.text('Сантехник'), findsNothing); // 127:103034: no specialty on the row
       expect(find.byKey(const Key('search-sort')), findsNothing); // sort is a services-tab control
 
       await t.tap(find.byKey(const Key('search-tab-companies')));
@@ -258,7 +241,7 @@ void main() {
       expect(api.servicesLog.last.sort, 'price_desc');
     });
 
-    testWidgets('filters sheet: price range + min rating apply and mark the chip', (t) async {
+    testWidgets('filters sheet: price range + min rating apply to the query', (t) async {
       final api = FakeSearchApi();
       await pumpScreen(t, api);
       await t.tap(find.byKey(const Key('search-filters')));
@@ -276,7 +259,7 @@ void main() {
       expect(api.servicesLog.last.minPrice, 4000);
       expect(api.servicesLog.last.maxPrice, 9000);
       expect(api.servicesLog.last.minRating, 4.5);
-      expect(find.text('Фильтры • 3'), findsOneWidget);
+      expect(find.textContaining('Фильтры •'), findsNothing); // no such link on the frame
     });
 
     testWidgets('typing debounces into a new server query; empty results are honest', (t) async {
@@ -289,9 +272,45 @@ void main() {
       expect(find.byKey(const Key('search-empty')), findsOneWidget);
     });
 
+    testWidgets('search keeps the tab bar: back returns to where it was opened, a tab switches the shell', (t) async {
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: const Size(400, 1000));
+      Future<void> open() async {
+        // Home's field leads to the catalog; its search action opens the search screen.
+        await t.tap(find.byKey(const Key('home-search')));
+        await pause(t);
+        await t.enterText(find.byKey(const Key('catalog-search')), 'кран');
+        await t.testTextInput.receiveAction(TextInputAction.search);
+        await pause(t);
+        expect(find.byKey(const Key('search-screen')), findsOneWidget);
+        expect(find.byKey(const Key('tab-catalog')), findsOneWidget);
+      }
+
+      await open();
+      await t.binding.handlePopRoute();
+      await pause(t);
+      expect(find.byKey(const Key('search-screen')), findsNothing);
+      expect(find.byKey(const Key('catalog-search')), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('tab-home')));
+      await pause(t);
+      await open();
+      await t.tap(find.byKey(const Key('tab-catalog')));
+      await pause(t);
+      expect(find.byKey(const Key('search-screen')), findsNothing);
+      expect(find.byKey(const Key('services-hub')), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('tab-home')));
+      await pause(t);
+      await open();
+      await t.tap(find.byKey(const Key('tab-requests')));
+      await pause(t);
+      expect(find.byKey(const Key('search-screen')), findsNothing);
+      expect(find.byKey(const Key('orders-tab-completed')), findsOneWidget);
+    });
+
     testWidgets('catalog search submit opens the full-screen search (honest not-connected state)', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: const Size(400, 1000));
-      await t.tap(find.byKey(const Key('tab-catalog')));
+      await openCatalogTab(t);
       await pause(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'кран');
       await t.testTextInput.receiveAction(TextInputAction.search);

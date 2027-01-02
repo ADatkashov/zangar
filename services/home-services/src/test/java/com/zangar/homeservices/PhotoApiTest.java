@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -17,6 +18,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,6 +51,7 @@ class PhotoApiTest extends IntegrationBase {
     }
 
     @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
 
@@ -80,6 +83,24 @@ class PhotoApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.length()").value(1));
         mvc.perform(get("/api/v1/control/booking-requests/" + j.id() + "/events").with(BookingApiTest.control()))
                 .andExpect(jsonPath("$[?(@.action=='photo_requested')]").isNotEmpty()).andExpect(jsonPath("$[?(@.action=='photo_uploaded')]").isNotEmpty());
+        // a wrong photo can be removed while the job is open, and only once
+        String one = "/api/v1/pro/jobs/" + j.id() + "/photos/" + pid;
+        mvc.perform(delete(one).with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isNoContent());
+        mvc.perform(delete(one).with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("photo_not_found"));
+        mvc.perform(get("/api/v1/booking-requests/" + j.id() + "/photos").with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test void problemPhotosAreClosedToRestrictedAndDeactivatedSpecialists() throws Exception {
+        JobFlow.Job j = new JobFlow(mvc).jobAtArrived(31);
+        String list = "/api/v1/pro/jobs/" + j.id() + "/problem-photos";
+        mvc.perform(get(list).with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+        jdbc.sql("UPDATE specialist SET restricted = true WHERE subject = :s").param("s", j.pro()).update();
+        mvc.perform(get(list).with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
+        jdbc.sql("UPDATE specialist SET restricted = false, active = false WHERE subject = :s").param("s", j.pro()).update();
+        mvc.perform(get(list + "/" + UUID.randomUUID() + "/view").with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("specialist_deactivated"));
     }
 
     @Test void viewUrlOnlyForUploadedPhotosOfOwnBookingAndRole() throws Exception {

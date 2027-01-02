@@ -60,6 +60,7 @@ class AuthController extends ChangeNotifier {
   bool _busy = false;
   bool _refreshing = false;
   String? _lastError;
+  String? _signInMethod;
   DateTime? _lastRefreshOk;
   bool _refreshFailed = false;
   NativePhoneChallenge? _challenge;
@@ -69,6 +70,13 @@ class AuthController extends ChangeNotifier {
   bool _browserFallback = false;
 
   SignInPhase get phase => _phase;
+
+  /// How the sign-in that just succeeded was done (`phone_otp`, `passkey`, `browser`), once; null for a restored session.
+  String? takeSignInMethod() {
+    final m = _signInMethod;
+    _signInMethod = null;
+    return m;
+  }
 
   /// True once Identity took longer than the SDK's `wakingAfter`: show the "service is waking up" text.
   bool get waking => _waking;
@@ -123,12 +131,12 @@ class AuthController extends ChangeNotifier {
 
   /// Starts exactly one sign-in: wake Identity (bounded), open the system browser, exchange the code.
   /// Ignored while another attempt is running. No OTP is sent from here: the SMS is requested by the user on the Keycloak page.
-  Future<void> signIn() => _browserSignIn(session.login);
+  Future<void> signIn() => _browserSignIn(session.login, 'browser');
 
   /// Signs in with a passkey alone (no SMS): the same guarded attempt, straight to the passkey in the system browser.
-  Future<void> signInWithPasskey() => _browserSignIn(session.loginWithPasskey);
+  Future<void> signInWithPasskey() => _browserSignIn(session.loginWithPasskey, 'passkey');
 
-  Future<void> _browserSignIn(Future<void> Function() login) async {
+  Future<void> _browserSignIn(Future<void> Function() login, String method) async {
     if (_busy) return;
     _busy = true;
     _waking = false;
@@ -172,6 +180,7 @@ class AuthController extends ChangeNotifier {
       _waking = false;
       _busy = false;
     }
+    if (result == SignInPhase.signedIn) _signInMethod = method;
     _set(result);
     notifyListeners();
   }
@@ -288,6 +297,7 @@ class AuthController extends ChangeNotifier {
       _busy = false;
     }
     if (browser) return _fallToBrowser();
+    if (result == SignInPhase.signedIn) _signInMethod = 'phone_otp';
     _set(result);
     notifyListeners();
   }

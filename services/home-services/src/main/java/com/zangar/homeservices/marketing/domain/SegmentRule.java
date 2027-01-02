@@ -15,6 +15,9 @@ import tools.jackson.databind.JsonNode;
 public final class SegmentRule {
     static final int MAX_CONDITIONS = 8;
     private static final Pattern SLUG = Pattern.compile("^[a-z][a-z0-9-]{1,40}$");
+    private static final Pattern DIRECTION = Pattern.compile("^[a-z][a-z_]{1,39}$");
+    private static final Pattern STATUS = Pattern.compile("^(active|inactive|restricted)$");
+    private static final Pattern ROLE = Pattern.compile("^(OWNER|MANAGER|STAFF|VIEWER)$");
     private static final Map<String, String> OPS = Map.of("eq", "=", "gte", ">=", "lte", "<=");
 
     /** Compiled predicate (SQL over alias {@code u}) and its named parameters. */
@@ -24,6 +27,14 @@ public final class SegmentRule {
 
     /** @throws IllegalArgumentException with a customer-safe reason when the rule is not valid */
     public static Compiled compile(JsonNode rule) {
+        return compile(Audience.CLIENT, rule);
+    }
+
+    /**
+     * Fields by audience. All: orders_completed, days_since_last_order, city, direction. PRO also status; BUSINESS also role
+     * (the member's) and active_offers (of the company). A specialist's and a company's orders are the jobs they completed.
+     */
+    public static Compiled compile(Audience audience, JsonNode rule) {
         if (rule == null || !rule.isObject() || rule.size() != 1 || !rule.has("all") || !rule.get("all").isArray()) {
             throw new IllegalArgumentException("Rule must be {\"all\": [conditions]}");
         }
@@ -50,23 +61,44 @@ public final class SegmentRule {
                     parts.add("u.days_since_last_order " + sqlOp(op) + " :" + p);
                     params.put(p, intValue(value, 0, 3650));
                 }
-                case "city" -> {
-                    if (!op.equals("in") || !value.isArray() || value.isEmpty() || value.size() > 20) {
-                        throw new IllegalArgumentException("city supports op in with 1..20 slugs");
-                    }
-                    List<String> slugs = new ArrayList<>();
-                    for (JsonNode v : value) {
-                        String s = v.asText("");
-                        if (!SLUG.matcher(s).matches()) throw new IllegalArgumentException("Invalid city slug");
-                        slugs.add(s);
-                    }
-                    parts.add("u.city IN (:" + p + ")");
-                    params.put(p, slugs);
+                case "city" -> addList(parts, params, p, "city", op, value, SLUG);
+                case "direction" -> addList(parts, params, p, "direction", op, value, DIRECTION);
+                case "status" -> {
+                    only(audience == Audience.PRO, field);
+                    addList(parts, params, p, "status", op, value, STATUS);
+                }
+                case "role" -> {
+                    only(audience == Audience.BUSINESS, field);
+                    addList(parts, params, p, "role", op, value, ROLE);
+                }
+                case "active_offers" -> {
+                    only(audience == Audience.BUSINESS, field);
+                    parts.add("u.active_offers " + sqlOp(op) + " :" + p);
+                    params.put(p, intValue(value, 0, 10_000));
                 }
                 default -> throw new IllegalArgumentException("Unknown field: " + field);
             }
         }
         return new Compiled(parts.isEmpty() ? "TRUE" : String.join(" AND ", parts), params);
+    }
+
+    private static void only(boolean allowed, String field) {
+        if (!allowed) throw new IllegalArgumentException("Unknown field: " + field);
+    }
+
+    private static void addList(List<String> parts, Map<String, Object> params, String p, String column, String op, JsonNode value,
+                                Pattern allowed) {
+        if (!op.equals("in") || !value.isArray() || value.isEmpty() || value.size() > 20) {
+            throw new IllegalArgumentException(column + " supports op in with 1..20 values");
+        }
+        List<String> values = new ArrayList<>();
+        for (JsonNode v : value) {
+            String s = v.asText("");
+            if (!allowed.matcher(s).matches()) throw new IllegalArgumentException("Invalid " + column + " value");
+            values.add(s);
+        }
+        parts.add("u." + column + " IN (:" + p + ")");
+        params.put(p, values);
     }
 
     private static String sqlOp(String op) {

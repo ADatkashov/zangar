@@ -34,6 +34,7 @@ Future<void> loadShotFonts() async {
   for (final fam in ['Inter', 'Manrope']) {
     await _font('packages/zangar_design/$fam', ['$d/$fam-Variable.ttf']);
   }
+  await _font('packages/zangar_design/Golos Text', [for (final w in ['400Regular', '500Medium', '600SemiBold', '700Bold']) '$d/GolosText_$w.ttf']);
 }
 
 /// Reference canvas of the client set: 800x1600 px == 400x800 dp @2x (status bar ~44 dp, home indicator ~34 dp).
@@ -47,7 +48,15 @@ void phoneChrome(WidgetTester t) {
 }
 
 /// Writes `$ZANGAR_SHOTS/$name.png` (pixelRatio 2 => 800x1600 for the standard canvas) from the boundary of [key].
+/// With `ZANGAR_DARK=1` the same captures are taken in the system dark theme, suffixed `-dark`.
 Future<void> shotOf(WidgetTester t, GlobalKey key, String name, {double pixelRatio = 2, bool settle = true}) async {
+  if (Platform.environment['ZANGAR_DARK'] == '1') {
+    name = '$name-dark';
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+  }
   if (settle) await t.pumpAndSettle();
   await t.runAsync(() async {
     final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

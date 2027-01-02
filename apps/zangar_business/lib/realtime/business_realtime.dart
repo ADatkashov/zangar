@@ -1,3 +1,4 @@
+import 'package:zangar_observability/zangar_observability.dart' as obs;
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -10,6 +11,7 @@ import '../config.dart';
 RealtimeClient businessRealtime(IdentitySession session, {String serviceUrl = AppConfig.homeServicesUrl}) => RealtimeClient(
   RealtimeConfig.forService(
     serviceUrl,
+    observer: (kind, elapsed) => obs.Diagnostics.realtime(kind.name, elapsed),
     replayPath: '/api/v1/realtime/events',
     token: session.accessToken,
     get: (url) => session.send(() => http.Request('GET', url)..headers['Accept'] = 'application/json').timeout(AppConfig.requestTimeout),

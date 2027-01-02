@@ -1,9 +1,4 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
-
 import '../jobs/models.dart';
-import 'pro_chrome.dart';
-import 'strings.dart';
 
 /// What the home tab derives from the loaded jobs: today's counters, the new orders awaiting
 /// acceptance and the next open job. Pure, so it is testable without a widget tree.
@@ -66,138 +61,33 @@ class DashboardDay {
   final List<Job> next;
 }
 
-/// «Мои заказы сегодня» + «Смотреть все». Below 360dp the link drops under the title so
-/// 320dp/200% text cannot squeeze the title narrower than its first word.
-class DashboardSummaryHeader extends StatelessWidget {
-  const DashboardSummaryHeader({
-    super.key,
-    required this.style,
-    required this.onViewAll,
-  });
+/// What the Today screen is about: the job in progress, or a new assignment awaiting the answer, and what follows.
+class TodayFocus {
+  const TodayFocus._(this.current, this.fresh, this.later);
 
-  final TextStyle? style;
-
-  /// Null hides the link (test hosts).
-  final VoidCallback? onViewAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final title = Semantics(
-      header: true,
-      child: Text(
-        s['myJobsToday'],
-        style: style?.copyWith(fontWeight: FontWeight.w700),
-      ),
-    );
-    if (onViewAll == null) return title;
-    final link = TextButton(
-      key: const Key('summary-view-all'),
-      onPressed: onViewAll,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              s['viewAll'],
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ),
-          const Icon(Icons.chevron_right, size: 22),
-        ],
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 360) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [title, link],
-          );
-        }
-        return Row(
-          children: [
-            Expanded(child: title),
-            link,
-          ],
-        );
-      },
-    );
+  factory TodayFocus.from(DashboardDay day, DateTime now) {
+    const onTheWay = [JobStatus.inProgress, JobStatus.arrived, JobStatus.enRoute];
+    Job? current;
+    for (final status in onTheWay) {
+      current ??= day.next.where((j) => j.status == status).firstOrNull;
+    }
+    var fresh = current == null ? day.fresh.firstOrNull : null;
+    // An accepted job of a later day is not «now»: it gets no action until its day. Today's goes before a leftover.
+    final today = DateTime(now.year, now.month, now.day);
+    final endOfToday = DateTime(now.year, now.month, now.day + 1);
+    final due = day.next.where((j) => j.status == JobStatus.accepted && j.slot.isBefore(endOfToday));
+    final accepted = due.where((j) => !j.slot.isBefore(today)).firstOrNull ?? due.firstOrNull;
+    // An assignment for a later day does not hide the job of today: it waits first in «what follows».
+    final forToday = accepted != null && !accepted.slot.isBefore(today);
+    final waiting = fresh != null && forToday && !fresh.slot.isBefore(endOfToday) ? fresh : null;
+    if (waiting != null) fresh = null;
+    if (fresh == null) current ??= accepted;
+    final rest = day.next.where((j) => j.id != current?.id && j.id != fresh?.id && j.id != waiting?.id);
+    final later = [?waiting, ...rest].take(2).toList();
+    return TodayFocus._(current, fresh, later);
   }
-}
 
-class DashboardSummaryTile extends StatelessWidget {
-  const DashboardSummaryTile({
-    super.key,
-    required this.icon,
-    required this.value,
-    required this.label,
-    this.plainIcon = false,
-  });
-  final IconData icon;
-  final int value;
-  final String label;
-
-  /// Calendar tile: bare outlined icon; the other two sit in a soft round badge (reference).
-  final bool plainIcon;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
-      decoration: BoxDecoration(
-        color: ProPalette.tile(dark),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (plainIcon)
-                Icon(icon, color: z.primary, size: 24)
-              else
-                Container(
-                  width: 31,
-                  height: 31,
-                  decoration: BoxDecoration(
-                    color: dark
-                        ? const Color(0xFF1F5B3F)
-                        : const Color(0xFFC6EFD2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: z.primary, size: 20),
-                ),
-              const SizedBox(width: 12),
-              Text(
-                '$value',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: z.ink,
-                  height: 1.1,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 14.5, height: 1.2, color: z.ink),
-          ),
-        ],
-      ),
-    );
-  }
+  final Job? current;
+  final Job? fresh;
+  final List<Job> later;
 }

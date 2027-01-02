@@ -34,8 +34,12 @@ dependencies:
   cached_network_image: ^4.1.2
   zangar_app_lock:
     path: ../../packages/zangar_app_lock
+  zangar_beauty_api:
+    path: ../../packages/zangar_beauty_api
   zangar_calendar:
     path: ../../packages/zangar_calendar
+  zangar_chat:
+    path: ../../packages/zangar_chat
   zangar_device:
     path: ../../packages/zangar_device
   zangar_design:
@@ -54,6 +58,8 @@ dependencies:
     path: ../../packages/zangar_identity
   zangar_phone_signin:
     path: ../../packages/zangar_phone_signin
+  zangar_observability:
+    path: ../../packages/zangar_observability
   zangar_push:
     path: ../../packages/zangar_push
   zangar_realtime:
@@ -91,6 +97,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/offline/art.png
+    - assets/directions/
+    - assets/welcome/
+    - assets/orders/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

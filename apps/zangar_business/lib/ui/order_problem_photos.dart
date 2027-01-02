@@ -12,9 +12,12 @@ import '../realtime/live_reload.dart';
 /// «Фото от клиента» (ref 18): the problem photos the server holds for this order. Absent when the order
 /// has none; the company cannot add to them, so there is no «Добавить» tile.
 class OrderProblemPhotos extends StatefulWidget {
-  const OrderProblemPhotos({super.key, required this.api, required this.order});
+  const OrderProblemPhotos({super.key, required this.api, required this.order, this.plain = false});
   final OrdersApi api;
   final Order order;
+
+  /// Thumbnails only, without the titled card (the V3.1 new-order screen).
+  final bool plain;
 
   @override
   State<OrderProblemPhotos> createState() => _OrderProblemPhotosState();
@@ -79,7 +82,12 @@ class _OrderProblemPhotosState extends State<OrderProblemPhotos> with LiveReload
   Widget _thumb(String id) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     const broken = Center(child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 28));
-    return Material(
+    final s = Strings.of(context);
+    final number = (_ids?.indexOf(id) ?? 0) + 1;
+    return Semantics(
+      button: true,
+      label: '${s['clientPhotos'].replaceAll('{count}', '${_ids?.length ?? 1}')} $number',
+      child: Material(
       color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
@@ -99,6 +107,7 @@ class _OrderProblemPhotosState extends State<OrderProblemPhotos> with LiveReload
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -108,6 +117,12 @@ class _OrderProblemPhotosState extends State<OrderProblemPhotos> with LiveReload
     if (_api == null || widget.order.problemPhotoCount == 0 || (ids != null && ids.isEmpty)) return const SizedBox.shrink();
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
+    final content = _failed
+        ? TextButton(key: const Key('problem-photos-retry'), onPressed: _load, child: Text('${s['photosError']} ${s['retry']}'))
+        : ids == null
+        ? const ZSkeleton(height: 104)
+        : Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [for (final id in ids) _thumb(id)]);
+    if (widget.plain) return Padding(key: const Key('problem-photos-card'), padding: const EdgeInsets.only(top: ZSpace.sm), child: content);
     return Padding(
       padding: const EdgeInsets.only(top: ZSpace.md),
       child: OrderSurface(
@@ -128,12 +143,7 @@ class _OrderProblemPhotosState extends State<OrderProblemPhotos> with LiveReload
               ],
             ),
             const SizedBox(height: ZSpace.sm),
-            if (_failed)
-              TextButton(key: const Key('problem-photos-retry'), onPressed: _load, child: Text('${s['photosError']} ${s['retry']}'))
-            else if (ids == null)
-              const ZSkeleton(height: 104)
-            else
-              Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [for (final id in ids) _thumb(id)]),
+            content,
           ],
         ),
       ),

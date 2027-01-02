@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
-import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/ui/sign_in_screen.dart';
 
 class _Browser implements AuthBrowser {
@@ -32,7 +31,6 @@ Future<void> _open(
       theme: proLightTheme(),
       home: SignInScreen(
         auth: ProAuth(session: session),
-        settings: AppSettings(),
         requestPhoneCode: (phone) async => NativePhoneChallenge(
           txn: 'txn',
           codeLength: codeLength,

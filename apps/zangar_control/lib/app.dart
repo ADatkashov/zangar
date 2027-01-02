@@ -15,6 +15,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
+import 'flags/platform_flags.dart';
 import 'catalog/catalog_api.dart';
 import 'home/home_api.dart';
 import 'orders/orders_api.dart';
@@ -22,12 +23,21 @@ import 'account/account_security_api.dart';
 import 'marketing/banners_api.dart';
 import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
+import 'registry/shard_registry_api.dart';
 import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
+import 'ui/company_card_screen.dart';
+import 'ui/control_theme.dart';
+import 'ui/order_party_links.dart';
+import 'ui/specialist_open.dart';
 import 'shell/app_settings.dart';
 import 'shell/control_destination.dart';
+import 'shell/control_domain.dart';
 import 'orders/orders_page_api.dart';
 import 'reviews/review_insights_api.dart';
+import 'restrictions/restrictions_api.dart';
+import 'security_trust/trust_api.dart';
+import 'verification/verification_api.dart';
 import 'shell/control_backends.dart';
 import 'shell/control_shell.dart';
 import 'specialists/specialist_profile_api.dart';
@@ -38,7 +48,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime, this.domains = const [], this.flags, this.registry, this.trust, this.restrictions, this.verification});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -49,6 +59,9 @@ class ControlApp extends StatefulWidget {
   final ReviewsApi? reviews;
   final BannersApi? banners;
   final HomeManagementApi? home;
+
+  /// Read-only shard registry (Database Infrastructure section).
+  final ShardRegistryApi? registry;
   final AccountSecurityApi? accountSecurity;
 
   /// Biometric lock of the stored session (null on web and in tests: no lock).
@@ -63,6 +76,11 @@ class ControlApp extends StatefulWidget {
   final SpecialistProfileApi? specialistProfile;
   final ReviewInsightsApi? reviewInsights;
 
+  /// Security & Trust endpoints; the section also needs the operator's SECURITY_READ.
+  final TrustApi? trust;
+  final RestrictionsApi? restrictions;
+  final VerificationApi? verification;
+
   /// Firebase push for the Android build (null on web, in tests and in builds without Firebase options).
   final PushService? push;
 
@@ -71,6 +89,12 @@ class ControlApp extends StatefulWidget {
 
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
+
+  /// Business directions besides Home Services; each loads after sign-in and forgets on sign-out.
+  final List<ControlDomain> domains;
+
+  /// Platform feature flags; loaded and forgotten with the session, like a direction.
+  final PlatformFlags? flags;
 
   /// Live updates; null in tests: screens then refresh only on the operator's request.
   final RealtimeClient? realtime;
@@ -155,12 +179,22 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     if (phase == ControlAuthPhase.signedIn && _phase != ControlAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
       unawaited(widget.access?.load());
+      for (final domain in widget.domains) {
+        unawaited(domain.load());
+      }
+      unawaited(widget.flags?.load());
       unawaited(maybeOfferAppLock(widget.lock, _navigator));
       final pending = _pending.take();
       if (pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(openDestination(pending)));
     } else if (phase != ControlAuthPhase.signedIn && _phase == ControlAuthPhase.signedIn) {
+      // Signed out, expired or revoked: no loaded screen or dialog may stay above the sign-in page.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
       widget.access?.reset();
+      for (final domain in widget.domains) {
+        domain.reset();
+      }
+      widget.flags?.reset();
     }
     _phase = phase;
   }
@@ -169,15 +203,15 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final auth = widget.auth;
     return ListenableBuilder(
-      listenable: _settings,
+      listenable: Listenable.merge([_settings, auth]),
       builder: (context, _) => MaterialApp(
       initialRoute: widget.lock == null ? null : '/',
         navigatorKey: _navigator,
       navigatorObservers: [_tracker],
       title: 'ZANGAR Control',
       debugShowCheckedModeBanner: false,
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: controlTheme(zangarLightTheme(bundledFonts: true)),
+      darkTheme: controlTheme(zangarDarkTheme(bundledFonts: true)),
       themeMode: _settings.themeMode,
       builder: (context, child) {
         final access = widget.access;
@@ -195,7 +229,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut)),
+          ControlAuthPhase.signedIn => _partyLinks(ControlBackends(restrictions: widget.restrictions, trust: widget.trust, verification: widget.verification, ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, registry: widget.registry, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains, flags: widget.flags))),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),
@@ -203,3 +237,11 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     );
   }
 }
+
+/// The company and specialist rows of an order card open these screens.
+Widget _partyLinks(Widget child) => OrderPartyLinks(
+  company: (context, company, partners) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CompanyCardScreen(partner: company, partners: partners))),
+  specialist: openSpecialistProfile,
+  child: child,
+);

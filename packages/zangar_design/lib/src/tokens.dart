@@ -1,20 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'tokens.g.dart';
+
+// Values come from tokens/tokens.json through scripts/design_tokens.py; change them there, not here.
+
 /// Spacing, radius, touch target and motion tokens (TOKENS.md section 4).
 class ZSpace {
   ZSpace._();
-  static const xs = 4.0, sm = 8.0, md = 16.0, lg = 24.0, xl = 32.0;
-  static const radius = 12.0;
-  static const radiusLarge = 16.0;
-  static const sheetRadius = 24.0;
-  static const minTarget = 48.0;
+  static const xs = ZTokenSpace.xs, sm = ZTokenSpace.sm, md = ZTokenSpace.md, lg = ZTokenSpace.lg, xl = ZTokenSpace.xl;
+  static const radius = ZTokenRadius.md;
+  static const radiusLarge = ZTokenRadius.lg;
+  static const sheetRadius = ZTokenRadius.sheet;
+  static const minTarget = ZTokenSize.minTarget;
 }
 
 class ZMotion {
   ZMotion._();
-  static const state = Duration(milliseconds: 120);
-  static const enter = Duration(milliseconds: 200);
-  static const sheet = Duration(milliseconds: 300);
+  static const state = ZTokenDuration.state;
+  static const enter = ZTokenDuration.enter;
+  static const sheet = ZTokenDuration.sheet;
   static const standard = Cubic(0.2, 0, 0, 1);
   static const exit = Cubic(0.4, 0, 1, 1);
 }
@@ -74,41 +78,41 @@ class ZangarColors extends ThemeExtension<ZangarColors> {
   final ZStatusColors neutral;
 
   static const light = ZangarColors(
-    background: Color(0xFFFAF7F2),
-    card: Color(0xFFFFFFFF),
-    ink: Color(0xFF1A1C1E),
-    muted: Color(0xFF6B7280),
-    outline: Color(0xFFDDD6CA),
-    skeleton: Color(0xFFEAE6DC),
-    primary: Color(0xFF3730A3),
-    onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFEEF0FF),
-    onPrimaryContainer: Color(0xFF3730A3),
-    danger: Color(0xFFB91C1C),
-    onDanger: Color(0xFFFFFFFF),
-    pending: ZStatusColors(fg: Color(0xFF92400E), bg: Color(0xFFFFFBEB)),
-    confirmed: ZStatusColors(fg: Color(0xFF3730A3), bg: Color(0xFFEEF0FF)),
-    success: ZStatusColors(fg: Color(0xFF065F46), bg: Color(0xFFECFDF5)),
-    neutral: ZStatusColors(fg: Color(0xFF4B5563), bg: Color(0xFFF3F4F6)),
+    background: ZTokenCoreLight.background,
+    card: ZTokenCoreLight.card,
+    ink: ZTokenCoreLight.ink,
+    muted: ZTokenCoreLight.muted,
+    outline: ZTokenCoreLight.outline,
+    skeleton: ZTokenCoreLight.skeleton,
+    primary: ZTokenCoreLight.primary,
+    onPrimary: ZTokenCoreLight.onPrimary,
+    primaryContainer: ZTokenCoreLight.primaryContainer,
+    onPrimaryContainer: ZTokenCoreLight.onPrimaryContainer,
+    danger: ZTokenCoreLight.danger,
+    onDanger: ZTokenCoreLight.onDanger,
+    pending: ZStatusColors(fg: ZTokenCoreLight.pendingFg, bg: ZTokenCoreLight.pendingBg),
+    confirmed: ZStatusColors(fg: ZTokenCoreLight.confirmedFg, bg: ZTokenCoreLight.confirmedBg),
+    success: ZStatusColors(fg: ZTokenCoreLight.successFg, bg: ZTokenCoreLight.successBg),
+    neutral: ZStatusColors(fg: ZTokenCoreLight.neutralFg, bg: ZTokenCoreLight.neutralBg),
   );
 
   static const dark = ZangarColors(
-    background: Color(0xFF0D0E13),
-    card: Color(0xFF171922),
-    ink: Color(0xFFE2E4F7),
-    muted: Color(0xFFA8AABC),
-    outline: Color(0xFF444756),
-    skeleton: Color(0xFF222533),
-    primary: Color(0xFFB8C4FF),
-    onPrimary: Color(0xFF2C3B7B),
-    primaryContainer: Color(0xFF334282),
-    onPrimaryContainer: Color(0xFFC5CEFF),
-    danger: Color(0xFFEC7C8A),
-    onDanger: Color(0xFF490013),
-    pending: ZStatusColors(fg: Color(0xFFFBBF24), bg: Color(0xFF3A2A08)),
-    confirmed: ZStatusColors(fg: Color(0xFFC5CEFF), bg: Color(0xFF334282)),
-    success: ZStatusColors(fg: Color(0xFF6EE7B7), bg: Color(0xFF0B3B2C)),
-    neutral: ZStatusColors(fg: Color(0xFFA8AABC), bg: Color(0xFF222533)),
+    background: ZTokenCoreDark.background,
+    card: ZTokenCoreDark.card,
+    ink: ZTokenCoreDark.ink,
+    muted: ZTokenCoreDark.muted,
+    outline: ZTokenCoreDark.outline,
+    skeleton: ZTokenCoreDark.skeleton,
+    primary: ZTokenCoreDark.primary,
+    onPrimary: ZTokenCoreDark.onPrimary,
+    primaryContainer: ZTokenCoreDark.primaryContainer,
+    onPrimaryContainer: ZTokenCoreDark.onPrimaryContainer,
+    danger: ZTokenCoreDark.danger,
+    onDanger: ZTokenCoreDark.onDanger,
+    pending: ZStatusColors(fg: ZTokenCoreDark.pendingFg, bg: ZTokenCoreDark.pendingBg),
+    confirmed: ZStatusColors(fg: ZTokenCoreDark.confirmedFg, bg: ZTokenCoreDark.confirmedBg),
+    success: ZStatusColors(fg: ZTokenCoreDark.successFg, bg: ZTokenCoreDark.successBg),
+    neutral: ZStatusColors(fg: ZTokenCoreDark.neutralFg, bg: ZTokenCoreDark.neutralBg),
   );
 
   static ZangarColors of(BuildContext context) =>

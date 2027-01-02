@@ -1,18 +1,24 @@
 import 'package:flutter/foundation.dart';
 
 import '../catalog/catalog_repository.dart' show CatalogService;
+import '../search/search_models.dart' show CatalogMaster;
 import 'favorites_api.dart';
 
-/// The state of the Favorites screen: the server's list, loaded per language, with optimistic removal
-/// (the heart tap hides the card at once and a failed request puts it back where it was).
-class FavoritesController extends ChangeNotifier {
-  FavoritesController(this._api);
+/// One tab of the Favorites screen: the server's list, loaded per language, with optimistic removal
+/// (the tap hides the row at once and a failed request puts it back where it was).
+class FavoriteList<T> extends ChangeNotifier {
+  FavoriteList({required this._fetch, required this._unmark, required this._idOf});
 
-  final FavoritesApi _api;
+  final Future<List<T>> Function(String lang) _fetch;
+  final Future<void> Function(String id) _unmark;
+  final String Function(T item) _idOf;
 
-  List<CatalogService> items = const [];
+  List<T> items = const [];
   bool loading = true;
   bool failed = false;
+
+  /// Why the last load failed.
+  Object? error;
   bool removeFailed = false;
   bool _disposed = false;
   int _seq = 0;
@@ -34,12 +40,13 @@ class FavoritesController extends ChangeNotifier {
       _touch();
     }
     try {
-      final list = await _api.listFavorites(lang);
+      final list = await _fetch(lang);
       if (_disposed || seq != _seq) return;
       items = list;
       failed = false;
-    } on Object {
+    } on Object catch (e) {
       if (_disposed || seq != _seq) return;
+      error = e;
       if (items.isEmpty) failed = true; // a silent refresh keeps the last good list
     }
     loading = false;
@@ -48,11 +55,11 @@ class FavoritesController extends ChangeNotifier {
 
   /// Removes one favourite optimistically; a server refusal restores the card at its old position.
   /// A second tap while the request is in flight is ignored.
-  Future<void> remove(String serviceId) async {
-    if (!_inFlight.add(serviceId)) return;
-    final index = items.indexWhere((s) => s.id == serviceId);
+  Future<void> remove(String id) async {
+    if (!_inFlight.add(id)) return;
+    final index = items.indexWhere((item) => _idOf(item) == id);
     if (index < 0) {
-      _inFlight.remove(serviceId);
+      _inFlight.remove(id);
       return;
     }
     final removed = items[index];
@@ -60,14 +67,14 @@ class FavoritesController extends ChangeNotifier {
     removeFailed = false;
     _touch();
     try {
-      await _api.setFavorite(serviceId, false);
+      await _unmark(id);
     } on Object {
       if (!_disposed) {
         items = [...items]..insert(index.clamp(0, items.length), removed);
         removeFailed = true;
       }
     } finally {
-      _inFlight.remove(serviceId);
+      _inFlight.remove(id);
       _touch();
     }
   }
@@ -77,4 +84,13 @@ class FavoritesController extends ChangeNotifier {
     _disposed = true;
     super.dispose();
   }
+}
+
+class FavoritesController extends FavoriteList<CatalogService> {
+  FavoritesController(FavoritesApi api) : super(fetch: api.listFavorites, unmark: (id) => api.setFavorite(id, false), idOf: (s) => s.id);
+}
+
+class FavoriteMastersController extends FavoriteList<CatalogMaster> {
+  FavoriteMastersController(FavoritesApi api, {String? city})
+      : super(fetch: (lang) => api.listFavoriteMasters(lang, city: city), unmark: (id) => api.setMasterFavorite(id, false), idOf: (m) => m.id);
 }

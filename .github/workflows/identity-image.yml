@@ -4,17 +4,18 @@ name: Identity Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml']
+    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml', 'platform/identity/.dockerignore']
   push:
     branches: [main]
-    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml']
+    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml', 'platform/identity/.dockerignore']
     tags: ['identity-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: identity-image-${{ github.ref }}
-  cancel-in-progress: false
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   IMAGE: ghcr.io/adatkashov/zangar-identity
 jobs:
@@ -36,6 +37,8 @@ jobs:
           file: platform/identity/keycloak/Dockerfile
           load: true
           tags: zangar-identity:scan
+          # Read-only reuse of the layers identity.yml exports. The publish job below never reads a cache.
+          cache-from: type=gha,scope=identity-keycloak
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
           outputs: type=docker,rewrite-timestamp=true
           labels: |

@@ -1,7 +1,7 @@
 package com.zangar.homeservices.payments.api.control;
 
 import com.zangar.homeservices.payments.application.IntentView;
-import com.zangar.homeservices.payments.application.PaymentRefundService;
+import com.zangar.homeservices.payments.application.control.ControlPaymentActions;
 import com.zangar.homeservices.payments.application.control.ControlSettlementQueries;
 import com.zangar.homeservices.payments.application.control.ControlSettlementViews.ControlPaymentView;
 import com.zangar.homeservices.payments.application.control.ControlSettlementViews.ControlPayoutView;
@@ -27,46 +27,48 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 class ControlPaymentController {
+    private static final String FINANCE_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'FINANCE_READ')";
+    private static final String FINANCE_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'FINANCE_WRITE')";
 
     record RefundInput(@Min(1) Integer amountTenge) {}
 
-    private final PaymentRefundService refunds;
+    private final ControlPaymentActions actions;
     private final ControlSettlementQueries settlements;
 
-    ControlPaymentController(PaymentRefundService refunds, ControlSettlementQueries settlements) {
-        this.refunds = refunds;
+    ControlPaymentController(ControlPaymentActions actions, ControlSettlementQueries settlements) {
+        this.actions = actions;
         this.settlements = settlements;
     }
 
     /** Provider refunds of online payments. Direct payments are returned by the business (see ControlFinanceController). */
     @PostMapping("/control/payments/{intentId}/refund")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_WRITE)
     IntentView refund(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId,
                       @RequestHeader(value = "Idempotency-Key", required = false) UUID key,
                       @Valid @RequestBody(required = false) RefundInput in) {
-        return refunds.refund(intentId, in == null ? null : in.amountTenge(), key, jwt.getSubject());
+        return actions.providerRefund(jwt, intentId, in == null ? null : in.amountTenge(), key);
     }
 
     @GetMapping("/control/payments")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_READ)
     List<ControlPaymentView> controlPayments() {
         return settlements.controlPayments();
     }
 
     @GetMapping("/control/payments/payouts")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_READ)
     List<ControlPayoutView> controlPayouts(@RequestParam(required = false) UUID partnerId) {
         return settlements.controlPayouts(partnerId);
     }
 
     @GetMapping("/control/payments/payouts/{partnerId}/legs")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_READ)
     List<PayoutLegView> controlPayoutLegs(@PathVariable UUID partnerId) {
         return settlements.controlPayoutLegs(partnerId);
     }
 
     @GetMapping("/control/payments/{intentId}/settlement")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_READ)
     SettlementView settlement(@PathVariable UUID intentId) {
         return settlements.settlement(intentId);
     }

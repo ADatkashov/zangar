@@ -36,6 +36,12 @@ public class HomeViewerRepository {
         return new HashSet<>(jdbc.sql("SELECT specialist_id FROM user_favorite_master WHERE subject = :s").param("s", me).query(UUID.class).list());
     }
 
+    /** The marked masters, newest mark first. */
+    public java.util.List<UUID> markedMastersNewestFirst(String me) {
+        return jdbc.sql("SELECT specialist_id FROM user_favorite_master WHERE subject = :s ORDER BY created_at DESC, specialist_id")
+                .param("s", me).query(UUID.class).list();
+    }
+
     public void favoriteMaster(String me, UUID id, boolean favorite) {
         jdbc.sql(favorite ? "INSERT INTO user_favorite_master (subject, specialist_id) VALUES (:s, :id) ON CONFLICT DO NOTHING"
                 : "DELETE FROM user_favorite_master WHERE subject = :s AND specialist_id = :id").param("s", me).param("id", id).update();
@@ -80,6 +86,6 @@ public class HomeViewerRepository {
         jdbc.sql("INSERT INTO user_service_view (subject, offer_id) VALUES (:s, :o)"
                 + " ON CONFLICT (subject, offer_id) DO UPDATE SET viewed_at = current_timestamp").param("s", me).param("o", offer).update();
         jdbc.sql("DELETE FROM user_service_view WHERE subject = :s AND offer_id IN (SELECT offer_id FROM user_service_view"
-                + " WHERE subject = :s ORDER BY viewed_at DESC, offer_id OFFSET :keep)").param("s", me).param("keep", HomeRules.VIEW_HISTORY).update();
+                + " WHERE subject = :s AND city_open(city_id) ORDER BY viewed_at DESC, offer_id OFFSET :keep)").param("s", me).param("keep", HomeRules.VIEW_HISTORY).update();
     }
 }

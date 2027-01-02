@@ -1,0 +1,1770 @@
+[
+ {
+  "id": "CT-BE-003",
+  "title": "Dashboard beauty",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#dashboard",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-dashboard-light.png",
+  "verdict": "rework",
+  "figma": "42:18907",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_overview_screen.dart"
+  ],
+  "note": "V2 hero in Beauty gradient, 4 metrics, attention, quick actions. Frame viewed."
+ },
+ {
+  "id": "CT-BE-004",
+  "title": "Salons",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#branches",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-branches-light.png",
+  "verdict": "minor",
+  "figma": "42:19216",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_salons_screen.dart"
+  ],
+  "note": "Table is compatible with V2 desk-table. Frame viewed."
+ },
+ {
+  "id": "CT-BE-005",
+  "title": "Salon detail",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#branches",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-branches-light.png",
+  "verdict": "minor",
+  "figma": "52:9631",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_salon_screen.dart",
+   "apps/zangar_control/lib/beauty/beauty_salon_overview.dart"
+  ],
+  "note": "No salon card in V2; cards restyle. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-006",
+  "title": "Salon create",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#branches (modal add branch)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-m-add-branch-light.png",
+  "verdict": "minor",
+  "figma": "52:9809",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_salon_form.dart"
+  ],
+  "note": "Form page restyle. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-007",
+  "title": "Salon branches",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#branches",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-branches-light.png",
+  "verdict": "minor",
+  "figma": "52:10027",
+  "flutter": [],
+  "note": "Branch rows; no branches API. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-008",
+  "title": "Specialists",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#team",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-team-light.png",
+  "verdict": "minor",
+  "figma": "52:10300",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_salon_screen.dart"
+  ],
+  "note": "V2 avatar list; table compatible. Frame viewed."
+ },
+ {
+  "id": "CT-BE-009",
+  "title": "Specialist detail",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#team (modal staffDetail)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-m-staff-light.png",
+  "verdict": "minor",
+  "figma": "52:10473",
+  "flutter": [],
+  "note": "Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-010",
+  "title": "Portfolio",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:14961",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-011",
+  "title": "Services",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-catalog-light.png",
+  "verdict": "minor",
+  "figma": "52:15238",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_salon_screen.dart"
+  ],
+  "note": "Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-012",
+  "title": "Categories",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-catalog-light.png",
+  "verdict": "minor",
+  "figma": "52:15544",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_categories_screen.dart"
+  ],
+  "note": "Categories are read only in the API. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-013",
+  "title": "Category edit",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog (modal edit service)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-m-edit-service-light.png",
+  "verdict": "minor",
+  "figma": "52:15708",
+  "flutter": [],
+  "note": "No category write API. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-014",
+  "title": "Appointments",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-orders-light.png",
+  "verdict": "minor",
+  "figma": "42:19516",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_appointments_screen.dart"
+  ],
+  "note": "Table compatible; no number search/export in API (Figma shows both). Frame viewed."
+ },
+ {
+  "id": "CT-BE-015",
+  "title": "Appointments history",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-orders-light.png",
+  "verdict": "minor",
+  "figma": "52:15998",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_appointments_screen.dart"
+  ],
+  "note": "Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-016",
+  "title": "Appointment detail",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#detail",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-detail-light.png",
+  "verdict": "rework",
+  "figma": "52:16192",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_appointment_screen.dart"
+  ],
+  "note": "V2 single column + vertical timeline; Figma three columns. Frame viewed."
+ },
+ {
+  "id": "CT-BE-017",
+  "title": "Reviews",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#reviews",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-reviews-light.png",
+  "verdict": "rework",
+  "figma": "52:16411",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_reviews_screen.dart"
+  ],
+  "note": "V2 rating hero + review cards. Frame viewed."
+ },
+ {
+  "id": "CT-BE-018",
+  "title": "Complaints",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#support",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-support-light.png",
+  "verdict": "rework",
+  "figma": "52:20749",
+  "flutter": [],
+  "note": "V2 support list; no complaints API. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-019",
+  "title": "Dispute detail",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#support",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-support-light.png",
+  "verdict": "rework",
+  "figma": "52:20930",
+  "flutter": [],
+  "note": "No dispute API. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-020",
+  "title": "Restrictions",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:21155",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-021",
+  "title": "Restriction new",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:21380",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-022",
+  "title": "Audit",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#audit",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-audit-light.png",
+  "verdict": "minor",
+  "figma": "52:21697",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_audit_list.dart",
+   "apps/zangar_control/lib/beauty/beauty_operators_screen.dart"
+  ],
+  "note": "Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-029",
+  "title": "State loading",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#state loading",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-state-loading-light.png",
+  "verdict": "rework",
+  "figma": "52:21880",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_kit.dart"
+  ],
+  "note": "V2 skeleton blocks. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-030",
+  "title": "State empty",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#state empty",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-state-empty-light.png",
+  "verdict": "minor",
+  "figma": "52:22023",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_kit.dart"
+  ],
+  "note": "V2 empty: 65px tile + title + text. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-031",
+  "title": "State error",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#state error",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-state-error-light.png",
+  "verdict": "minor",
+  "figma": "52:22145",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_kit.dart"
+  ],
+  "note": "Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-032",
+  "title": "State offline",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#state offline",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-state-offline-light.png",
+  "verdict": "minor",
+  "figma": "52:22261",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_kit.dart"
+  ],
+  "note": "Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-033",
+  "title": "State partial",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:22455",
+  "flutter": [
+   "apps/zangar_control/lib/beauty/beauty_overview_screen.dart"
+  ],
+  "note": "Partial outage state is not in V2; keep, apply V2 tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-002",
+  "title": "Dashboard home",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#dashboard",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-dashboard-light.png",
+  "verdict": "rework",
+  "figma": "42:2488",
+  "flutter": [
+   "apps/zangar_control/lib/shell/overview_screen.dart"
+  ],
+  "note": "Home direction dashboard; V2 hero/metrics/attention/quick actions. Frame viewed."
+ },
+ {
+  "id": "CT-HS-001",
+  "title": "Вход",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#login",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-login-light.png",
+  "verdict": "rework",
+  "figma": "52:28280",
+  "flutter": [
+   "apps/zangar_control/lib/ui/sign_in_screen.dart",
+   "apps/zangar_control/lib/auth/control_auth.dart"
+  ],
+  "note": "Figma shows e-mail + password fields in the app; app uses native 6-digit phone OTP (DEV) and Keycloak password+TOTP in the browser (ADR-009). V2 login is phone first. Frame viewed."
+ },
+ {
+  "id": "CT-HS-002",
+  "title": "Подтверждение входа (код)",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#otp",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-otp-light.png",
+  "verdict": "minor",
+  "figma": "52:28320",
+  "flutter": [],
+  "note": "6 cells already; Keycloak renders the production step; restyle to V2. Frame viewed."
+ },
+ {
+  "id": "CT-HS-003",
+  "title": "MFA enrollment (QR)",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:28374",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Frame viewed."
+ },
+ {
+  "id": "CT-HS-004",
+  "title": "Восстановление доступа",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:28402",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Frame viewed."
+ },
+ {
+  "id": "CT-HS-005",
+  "title": "Доступ запрещён",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:28428",
+  "flutter": [
+   "apps/zangar_control/lib/ui/access_denied_screen.dart",
+   "apps/zangar_control/lib/ui/queue_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Frame viewed."
+ },
+ {
+  "id": "CT-HS-006",
+  "title": "Dashboard (главная панель)",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#dashboard",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-dashboard-light.png",
+  "verdict": "rework",
+  "figma": "52:28729",
+  "flutter": [
+   "apps/zangar_control/lib/shell/overview_screen.dart"
+  ],
+  "note": "V2: brand header, direction segmented, hero, 4 metrics, attention list, quick actions, week bars, upcoming times. Figma: KPI row, line and donut charts, city top, map. Frame viewed."
+ },
+ {
+  "id": "CT-HS-007",
+  "title": "Центр событий",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#notifications",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-notifications-light.png",
+  "verdict": "rework",
+  "figma": "52:29074",
+  "flutter": [
+   "apps/zangar_control/lib/events/events_screen.dart"
+  ],
+  "note": "V2 has only a notification inbox list; Figma event centre is richer. Keep event filters (events_screen.dart); use V2 item rows. Frame viewed."
+ },
+ {
+  "id": "CT-HS-008",
+  "title": "Требуют внимания",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#dashboard",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-dashboard-light.png",
+  "verdict": "rework",
+  "figma": "52:29405",
+  "flutter": [
+   "apps/zangar_control/lib/shell/overview_screen.dart"
+  ],
+  "note": "V2 \"Требуют внимания\" is a dashboard block of order cards. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-009",
+  "title": "Клиенты: список",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#clients",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-clients-light.png",
+  "verdict": "minor",
+  "figma": "42:2924",
+  "flutter": [
+   "apps/zangar_control/lib/ui/clients_screen.dart"
+  ],
+  "note": "V2 is a plain item list; Figma table keeps search/filters. Drop \"Добавить клиента\" (no API). Frame viewed."
+ },
+ {
+  "id": "CT-HS-010",
+  "title": "Клиенты: карточка (обзор)",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#clients (modal clientDetail)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-client-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/clients_screen.dart"
+  ],
+  "note": "V2 shows only a modal with the client orders. Offers: ClientCardScreen overview: GET /api/v1/control/clients/{subject}; client_card/client_overview.dart. No Figma frame."
+ },
+ {
+  "id": "CT-HS-011",
+  "title": "Клиенты: история заказов",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/clients_screen.dart"
+  ],
+  "note": "Offers: ClientOrdersTab: GET .../clients/{subject}/orders (paged). No Figma frame."
+ },
+ {
+  "id": "CT-HS-012",
+  "title": "Клиенты: адреса",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/clients_screen.dart"
+  ],
+  "note": "Offers: ClientAddressesTab: GET .../clients/{subject}/addresses. No Figma frame."
+ },
+ {
+  "id": "CT-HS-013",
+  "title": "Клиенты: отзывы и жалобы",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/clients_screen.dart"
+  ],
+  "note": "Offers: ClientReviewsTab + ClientDisputesTab: .../reviews, .../disputes. No Figma frame."
+ },
+ {
+  "id": "CT-HS-014",
+  "title": "Клиенты: блокировка/разблокировка",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/clients_screen.dart"
+  ],
+  "note": "Offers: block/unblock in client_directory_api.dart; blocked list GET /api/v1/control/clients/blocked. No Figma frame."
+ },
+ {
+  "id": "CT-HS-015",
+  "title": "Бизнес: список компаний",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#branches",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-branches-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/business_screen.dart"
+  ],
+  "note": "V2 \"Бизнесы и филиалы\" is the nearest list (branches have no Home Services API). Offers: business_screen.dart: GET /api/v1/control/partners. No Figma frame."
+ },
+ {
+  "id": "CT-HS-016",
+  "title": "Бизнес: заявки на подключение",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#moderation",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-moderation-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/applications/applications_screen.dart"
+  ],
+  "note": "V2 moderation card (approve/reject) covers partner applications. Offers: applications_screen.dart list + history (applications_api.dart). No Figma frame."
+ },
+ {
+  "id": "CT-HS-017",
+  "title": "Бизнес: заявка — документы и решение",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#moderation",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-moderation-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/applications/applications_screen.dart"
+  ],
+  "note": "V2 moderation card only; document review comes from app code. Offers: ApplicationDetailsScreen: get, logo, decide; history. No Figma frame."
+ },
+ {
+  "id": "CT-HS-018",
+  "title": "Бизнес: карточка компании",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#branches",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-branches-light.png",
+  "verdict": "rework",
+  "figma": "42:3351",
+  "flutter": [
+   "apps/zangar_control/lib/ui/business_screen.dart"
+  ],
+  "note": "Figma shows staff roles/invite; V2 has only the business list. Staff roles table is not backed by the Control API. Frame viewed."
+ },
+ {
+  "id": "CT-HS-019",
+  "title": "Бизнес: услуги компании",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-catalog-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/directory_screen.dart"
+  ],
+  "note": "V2 catalog list style applies. Offers: directory_screen.dart services view: GET /api/v1/control/services, activate/deactivate. No Figma frame."
+ },
+ {
+  "id": "CT-HS-020",
+  "title": "Бизнес: сотрудники",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#team",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-team-light.png",
+  "verdict": "rework",
+  "figma": "52:34170",
+  "flutter": [
+   "apps/zangar_control/lib/ui/onboarding_screen.dart",
+   "apps/zangar_control/lib/ui/specialist_accounts_screen.dart"
+  ],
+  "note": "Same content as HS-018 (identical node tree); V2 team is avatar list with availability pill. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-021",
+  "title": "Бизнес: специалисты компании",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#team",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-team-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialist_accounts_screen.dart"
+  ],
+  "note": "V2 specialists list applies. Offers: GET /api/v1/control/partners/{id}/specialists; link account; verify/restrict (partners_api.dart). No Figma frame."
+ },
+ {
+  "id": "CT-HS-022",
+  "title": "Бизнес: заказы компании",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-orders-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/business_screen.dart"
+  ],
+  "note": "V2 order cards/table apply. Offers: company_card_screen.dart / business_screen.dart orders of a partner. No Figma frame."
+ },
+ {
+  "id": "CT-HS-023",
+  "title": "Бизнес: финансы компании",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#finance",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-finance-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/business_screen.dart"
+  ],
+  "note": "V2 finance hero + metrics apply. Offers: partner accrual and finance (ui/partner_accrual.dart, finance_api.dart). No Figma frame."
+ },
+ {
+  "id": "CT-HS-024",
+  "title": "Бизнес: рейтинг компании",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#analytics",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-analytics-light.png",
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/performance_screen.dart"
+  ],
+  "note": "No company rating screen in V2; use metric cards. Offers: performance_screen.dart: GET /api/v1/control/performance. No Figma frame."
+ },
+ {
+  "id": "CT-HS-025",
+  "title": "Бизнес: создание партнёра",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#branches (modal add branch)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-add-branch-light.png",
+  "verdict": "rework",
+  "figma": "52:34855",
+  "flutter": [
+   "apps/zangar_control/lib/ui/onboarding_screen.dart"
+  ],
+  "note": "Figma is a full form; V2 only a one-field sheet for a branch. Keep the full create-partner form. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-026",
+  "title": "Специалисты: список",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#team",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-team-light.png",
+  "verdict": "rework",
+  "figma": "42:10939",
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "Frame content is the applications table, not the specialists list: record/frame mismatch and a duplicate of HS-027 - needs a new list frame. Frame viewed."
+ },
+ {
+  "id": "CT-HS-027",
+  "title": "Специалисты: заявки на подключение",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#moderation",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-moderation-light.png",
+  "verdict": "rework",
+  "figma": "52:34408",
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "Table of applications; V2 is moderation cards. Frame viewed."
+ },
+ {
+  "id": "CT-HS-028",
+  "title": "Специалисты: профиль",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#team (modal staffDetail)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-staff-light.png",
+  "verdict": "rework",
+  "figma": "52:35175",
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "V2: name, records, open calendar. Figma full profile is richer; keep it, V2 card styling. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-029",
+  "title": "Специалисты: проверка документов",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#moderation",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-moderation-light.png",
+  "verdict": "rework",
+  "figma": "52:35451",
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "V2 approve/reject cards; Figma document review layout. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-030",
+  "title": "Специалисты: история заказов",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#team (modal staffDetail)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-staff-light.png",
+  "verdict": "minor",
+  "figma": "52:35931",
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "Order list per specialist = V2 order cards. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-031",
+  "title": "Специалисты: рейтинг и показатели",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:36233",
+  "flutter": [
+   "apps/zangar_control/lib/ui/performance_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-032",
+  "title": "Специалисты: услуги специалиста",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-catalog-light.png",
+  "verdict": "minor",
+  "figma": "52:42320",
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "Service rows. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-033",
+  "title": "Специалисты: привязка аккаунта Pro",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:42509",
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-034",
+  "title": "Специалисты: блокировка и деактивация",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:42791",
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-035",
+  "title": "Специалисты: контроль доступности",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/specialists_screen.dart"
+  ],
+  "note": "Offers: specialist_profile.dart schedule card: GET .../specialists/{id}/schedule; active toggle PUT .../active. No Figma frame."
+ },
+ {
+  "id": "CT-HS-036",
+  "title": "Заказы: мониторинг",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-orders-light.png",
+  "verdict": "minor",
+  "figma": "52:43205",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "V2 desktop = search, status chips, table. Figma adds KPI strip (kept from app). Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-037",
+  "title": "Заказы: все заказы",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-orders-light.png",
+  "verdict": "minor",
+  "figma": "42:11339",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "Same composition (search, chips, table). V2 adds \"Создать заказ\" (no Control API). Frame viewed."
+ },
+ {
+  "id": "CT-HS-038",
+  "title": "Заказы: проблемные и просроченные",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-orders-light.png",
+  "verdict": "minor",
+  "figma": "52:43612",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "Filtered orders table. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-039",
+  "title": "Заказы: карточка (обзор)",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#detail",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-detail-light.png",
+  "verdict": "rework",
+  "figma": "52:43919",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "V2: single column card, vertical timeline, address map, actions. Figma: three columns with horizontal stepper. Frame viewed."
+ },
+ {
+  "id": "CT-HS-040",
+  "title": "Заказы: история изменений",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#audit",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-audit-light.png",
+  "verdict": "minor",
+  "figma": "52:47245",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "History rows; V2 timeline/item style. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-041",
+  "title": "Заказы: смета и дополнительные работы",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:47517",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-042",
+  "title": "Заказы: исполнитель",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#detail (modal assign)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-assign-light.png",
+  "verdict": "rework",
+  "figma": "52:47728",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "V2 assign is a dialog list; no operator assign API was found in the app, so it must stay absent until the backend has one. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-043",
+  "title": "Заказы: фотоотчёт",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#photos",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-photos-light.png",
+  "verdict": "rework",
+  "figma": "52:47976",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "V2 operator view is read-only list; Figma has add-photo and confirm/reject buttons (check API: no upload by operator). Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-044",
+  "title": "Заказы: коммуникации",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#chat",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-chat-light.png",
+  "verdict": "rework",
+  "figma": "52:48192",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "V2: read-only chat bubbles with operator note. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-045",
+  "title": "Заказы: перенос даты и времени",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#detail (modal reschedule)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-reschedule-light.png",
+  "verdict": "rework",
+  "figma": "52:48491",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "V2 hides reschedule for Control; the app has a working POST .../reschedule (order_actions_api.dart) - keep it, present as dialog. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-046",
+  "title": "Заказы: отмена заказа",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#detail (modal cancel)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-cancel-light.png",
+  "verdict": "rework",
+  "figma": "52:48698",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "V2 hides cancel for Control; the app has a working POST .../cancel - keep it, present as dialog with reason. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-047",
+  "title": "Заказы: карта активных заказов",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:49103",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-048",
+  "title": "Заказы: оплата по заказу",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#detail",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-detail-light.png",
+  "verdict": "minor",
+  "figma": "52:23479",
+  "flutter": [
+   "apps/zangar_control/lib/ui/orders_screen.dart"
+  ],
+  "note": "Payment note: direct payment, no online charge. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-049",
+  "title": "Каталог: категории",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-catalog-light.png",
+  "verdict": "rework",
+  "figma": "52:23900",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart",
+   "apps/zangar_control/lib/catalog/catalog_api.dart"
+  ],
+  "note": "V2 catalog is a flat item list with add button. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-050",
+  "title": "Каталог: подкатегории",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-catalog-light.png",
+  "verdict": "minor",
+  "figma": "52:24255",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "Table/list variant of catalog. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-051",
+  "title": "Каталог: создание категории",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog (modal edit service)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-edit-service-light.png",
+  "verdict": "minor",
+  "figma": "52:24448",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "Dialog/form pattern. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-052",
+  "title": "Каталог: редактирование категории",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog (modal edit service)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-edit-service-light.png",
+  "verdict": "minor",
+  "figma": "52:24641",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "Dialog/form pattern. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-053",
+  "title": "Каталог: услуги",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-catalog-light.png",
+  "verdict": "minor",
+  "figma": "42:11717",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "Figma table is compatible; restyle. Frame viewed."
+ },
+ {
+  "id": "CT-HS-054",
+  "title": "Каталог: создание услуги",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog (modal edit service)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-edit-service-light.png",
+  "verdict": "rework",
+  "figma": "52:24850",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "V2 is a 3-field sheet (name, price, duration); app editor is fuller, keep it. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-055",
+  "title": "Каталог: редактирование услуги",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#catalog (modal edit service)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-edit-service-light.png",
+  "verdict": "rework",
+  "figma": "52:25066",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "As HS-054. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-056",
+  "title": "Каталог: карточка услуги",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-reference",
+  "figma": null,
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "Offers: catalog_service_facts.dart dialog showServiceFacts over GET /api/v1/control/services. No Figma frame."
+ },
+ {
+  "id": "CT-HS-057",
+  "title": "Каталог: управление изображениями",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:25268",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-058",
+  "title": "Каталог: популярные и рекомендуемые",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:31624",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-059",
+  "title": "Каталог: доступность по городам",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:32137",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-060",
+  "title": "Каталог: атрибуты услуги",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:32138",
+  "flutter": [
+   "apps/zangar_control/lib/ui/catalog_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-061",
+  "title": "Финансы: платежи и транзакции",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#finance",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-finance-light.png",
+  "verdict": "rework",
+  "figma": "42:12138",
+  "flutter": [
+   "apps/zangar_control/lib/ui/finance_screen.dart"
+  ],
+  "note": "V2: income hero, operations/commission metrics, week bars, operations list (commission 0, direct payments). Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-062",
+  "title": "Финансы: детали платежа",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:32456",
+  "flutter": [
+   "apps/zangar_control/lib/ui/finance_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-063",
+  "title": "Финансы: возвраты",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "53:65102",
+  "flutter": [
+   "apps/zangar_control/lib/ui/finance_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-064",
+  "title": "Финансы: выплаты партнёрам",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:39576",
+  "flutter": [
+   "apps/zangar_control/lib/ui/finance_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-065",
+  "title": "Финансы: детали выплаты",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:32737",
+  "flutter": [
+   "apps/zangar_control/lib/ui/finance_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-066",
+  "title": "Финансы: отчёты и экспорт",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:39891",
+  "flutter": [
+   "apps/zangar_control/lib/ui/finance_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Frame viewed."
+ },
+ {
+  "id": "CT-HS-067",
+  "title": "Споры: список",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#support",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-support-light.png",
+  "verdict": "rework",
+  "figma": "42:12602",
+  "flutter": [
+   "apps/zangar_control/lib/ui/queue_screen.dart"
+  ],
+  "note": "V2 support/disputes is one item list; Figma disputes table has \"Создать спор\" (check API). Frame viewed."
+ },
+ {
+  "id": "CT-HS-068",
+  "title": "Споры: карточка спора",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#support",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-support-light.png",
+  "verdict": "rework",
+  "figma": "52:49367",
+  "flutter": [
+   "apps/zangar_control/lib/ui/dispute_screen.dart"
+  ],
+  "note": "No dispute card in V2 beyond list; restyle, V2 item/card components. Frame viewed."
+ },
+ {
+  "id": "CT-HS-069",
+  "title": "Споры: рассмотрение доказательств",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:49621",
+  "flutter": [
+   "apps/zangar_control/lib/ui/dispute_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-070",
+  "title": "Споры: принятие решения",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:49864",
+  "flutter": [
+   "apps/zangar_control/lib/ui/dispute_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-071",
+  "title": "Споры: история разрешённых",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:50262",
+  "flutter": [
+   "apps/zangar_control/lib/ui/queue_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-072",
+  "title": "Поддержка: обращения (список)",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#support",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-support-light.png",
+  "verdict": "rework",
+  "figma": "42:13037",
+  "flutter": [
+   "apps/zangar_control/lib/ui/support_queue_screen.dart"
+  ],
+  "note": "As HS-067. Frame viewed."
+ },
+ {
+  "id": "CT-HS-073",
+  "title": "Поддержка: карточка обращения",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#chat",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-chat-light.png",
+  "verdict": "minor",
+  "figma": "52:50555",
+  "flutter": [
+   "apps/zangar_control/lib/ui/support_queue_screen.dart"
+  ],
+  "note": "Bubbles + side cards; restyle to V2 bubbles. Frame viewed."
+ },
+ {
+  "id": "CT-HS-074",
+  "title": "Поддержка: SLA и показатели",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:51311",
+  "flutter": [
+   "apps/zangar_control/lib/ui/dispute_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-075",
+  "title": "Поддержка: назначение ответственного",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:50848",
+  "flutter": [
+   "apps/zangar_control/lib/ui/dispute_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-076",
+  "title": "Отзывы: все отзывы",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#reviews",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-reviews-light.png",
+  "verdict": "rework",
+  "figma": "52:51687",
+  "flutter": [
+   "apps/zangar_control/lib/ui/reviews_screen.dart"
+  ],
+  "note": "V2: rating hero + review cards with reply. Frame viewed."
+ },
+ {
+  "id": "CT-HS-077",
+  "title": "Отзывы: модерация",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#reviews",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-reviews-light.png",
+  "verdict": "minor",
+  "figma": "53:64868",
+  "flutter": [
+   "apps/zangar_control/lib/ui/reviews_screen.dart"
+  ],
+  "note": "Cards with moderation actions. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-078",
+  "title": "Отзывы: карточка отзыва",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#reviews",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-reviews-light.png",
+  "verdict": "minor",
+  "figma": "52:56278",
+  "flutter": [
+   "apps/zangar_control/lib/ui/reviews_screen.dart"
+  ],
+  "note": "Review card with replies. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-079",
+  "title": "Отзывы: жалобы на отзывы",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:56648",
+  "flutter": [
+   "apps/zangar_control/lib/ui/reviews_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-080",
+  "title": "Отзывы: аналитика рейтингов",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#analytics",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-analytics-light.png",
+  "verdict": "minor",
+  "figma": "52:56982",
+  "flutter": [
+   "apps/zangar_control/lib/ui/reviews_screen.dart"
+  ],
+  "note": "Charts restyle. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-081",
+  "title": "Маркетинг: панель",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:57297",
+  "flutter": [
+   "apps/zangar_control/lib/ui/marketing_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-082",
+  "title": "Маркетинг: кампании",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:57697",
+  "flutter": [
+   "apps/zangar_control/lib/ui/marketing_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-083",
+  "title": "Маркетинг: баннеры",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:58067",
+  "flutter": [
+   "apps/zangar_control/lib/ui/marketing_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-084",
+  "title": "Маркетинг: создание баннера",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "52:58261",
+  "flutter": [
+   "apps/zangar_control/lib/ui/marketing_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-085",
+  "title": "Маркетинг: промокоды",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "53:65517",
+  "flutter": [
+   "apps/zangar_control/lib/ui/marketing_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-086",
+  "title": "Маркетинг: создание промокода",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "53:65721",
+  "flutter": [
+   "apps/zangar_control/lib/ui/marketing_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-087",
+  "title": "Маркетинг: уведомления и рассылки",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:13547",
+  "flutter": [
+   "apps/zangar_control/lib/ui/marketing_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-088",
+  "title": "Аналитика: общая",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#analytics",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-analytics-light.png",
+  "verdict": "rework",
+  "figma": "42:21802",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "V2: 4 metric cards (2x2/4), week bars, popular services. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-089",
+  "title": "Аналитика: заказы",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "53:66418",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-090",
+  "title": "Аналитика: клиенты",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "53:66704",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-091",
+  "title": "Аналитика: бизнес",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "53:67060",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-092",
+  "title": "Аналитика: специалисты",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:13944",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-093",
+  "title": "Аналитика: услуги и категории",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:14309",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-094",
+  "title": "Аналитика: финансы",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:14310",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-095",
+  "title": "Аналитика: конверсия и удержание",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:14842",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-096",
+  "title": "Аналитика: отчёты и экспорт",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:15103",
+  "flutter": [
+   "apps/zangar_control/lib/ui/analytics_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-097",
+  "title": "География: города",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "43:5272",
+  "flutter": [
+   "apps/zangar_control/lib/ui/geography_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-098",
+  "title": "География: настройки города",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:15365",
+  "flutter": [
+   "apps/zangar_control/lib/ui/geography_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-099",
+  "title": "География: карта покрытия и зоны",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:15589",
+  "flutter": [
+   "apps/zangar_control/lib/ui/geography_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-100",
+  "title": "География: редактирование зоны",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "54:15781",
+  "flutter": [
+   "apps/zangar_control/lib/ui/geography_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-101",
+  "title": "География: районы и доступность",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:14414",
+  "flutter": [
+   "apps/zangar_control/lib/ui/geography_screen.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-102",
+  "title": "Администраторы: список",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#operators",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-operators-light.png",
+  "verdict": "rework",
+  "figma": "55:14766",
+  "flutter": [
+   "apps/zangar_control/lib/ui/admins/admins_screen.dart"
+  ],
+  "note": "V2 operators: item list + add button. Frame viewed."
+ },
+ {
+  "id": "CT-HS-103",
+  "title": "Администраторы: создание",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#operators (modal add operator)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-add-operator-light.png",
+  "verdict": "minor",
+  "figma": "55:14938",
+  "flutter": [
+   "apps/zangar_control/lib/ui/admins/admins_screen.dart"
+  ],
+  "note": "Invite form; app needs subject/role, V2 only name. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-104",
+  "title": "Администраторы: профиль",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#operators (modal operator)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-operator-light.png",
+  "verdict": "rework",
+  "figma": "55:15211",
+  "flutter": [
+   "apps/zangar_control/lib/ui/admins/admins_screen.dart"
+  ],
+  "note": "V2: permission list sheet. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-105",
+  "title": "Администраторы: роли и матрица доступа",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#operators (modal operator)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-m-operator-light.png",
+  "verdict": "minor",
+  "figma": "43:5826",
+  "flutter": [
+   "apps/zangar_control/lib/ui/admins/admins_screen.dart"
+  ],
+  "note": "Matrix is read-only in backend-enforced authz; Figma \"Сохранить изменения\"/\"Добавить роль\" have no API. Frame viewed."
+ },
+ {
+  "id": "CT-HS-106",
+  "title": "Администраторы: активные сессии",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#security",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-security-light.png",
+  "verdict": "rework",
+  "figma": "55:15570",
+  "flutter": [
+   "apps/zangar_control/lib/shell/security_card.dart"
+  ],
+  "note": "V2 \"Активные сессии\" is own session only; API exposes only own sessions (/api/v1/me/security/sessions), Figma lists all admins sessions. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-107",
+  "title": "Администраторы: журнал аудита",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#audit",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-audit-light.png",
+  "verdict": "rework",
+  "figma": "43:6187",
+  "flutter": [
+   "apps/zangar_control/lib/ui/admins/admins_screen.dart"
+  ],
+  "note": "V2 audit is a list of items; desktop table from app is acceptable as V2 desk-table. Frame viewed."
+ },
+ {
+  "id": "CT-HS-108",
+  "title": "Администраторы: события безопасности",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#security",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-security-light.png",
+  "verdict": "rework",
+  "figma": "55:15906",
+  "flutter": [],
+  "note": "V2 security = passkey, sessions, policy; no security-events feed. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-109",
+  "title": "Настройки: системные",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#settings",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-settings-light.png",
+  "verdict": "rework",
+  "figma": "43:6429",
+  "flutter": [
+   "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
+  ],
+  "note": "V2 settings is an item list. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-110",
+  "title": "Настройки: заказы",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:16181",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-111",
+  "title": "Настройки: платежи",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:16189",
+  "flutter": [
+   "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-112",
+  "title": "Настройки: уведомления",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#settings",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-settings-light.png",
+  "verdict": "rework",
+  "figma": "55:16726",
+  "flutter": [
+   "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
+  ],
+  "note": "V2 settings = theme, notifications toggle, language; Figma notification templates table. Frame viewed."
+ },
+ {
+  "id": "CT-HS-113",
+  "title": "Настройки: feature flags",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#flags",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-home-flags-light.png",
+  "verdict": "rework",
+  "figma": "55:17126",
+  "flutter": [
+   "apps/zangar_control/lib/flags/flags_screen.dart"
+  ],
+  "note": "V2: note + one switch row per flag; Figma invents flag table with \"Создать флаг\" (no API). Frame viewed."
+ },
+ {
+  "id": "CT-HS-114",
+  "title": "Настройки: справочники",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:17518",
+  "flutter": [
+   "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-115",
+  "title": "Настройки: интеграции",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:17759",
+  "flutter": [
+   "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-116",
+  "title": "Настройки: состояние сервисов",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "43:6840",
+  "flutter": [
+   "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-HS-117",
+  "title": "Настройки: техническое обслуживание",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:18006",
+  "flutter": [
+   "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
+  ],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-001",
+  "title": "Dashboard all",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#dashboard",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-dashboard-light.png",
+  "verdict": "rework",
+  "figma": "42:21142",
+  "flutter": [
+   "apps/zangar_control/lib/shell/overview_screen.dart"
+  ],
+  "note": "V2 has no \"all directions\" dashboard; V2 switch has only Home/Beauty. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-023",
+  "title": "Domains",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "42:21320",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-024",
+  "title": "Domain cities",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:18569",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-025",
+  "title": "Domain companies",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:18853",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-026",
+  "title": "Domain flags",
+  "v2": "design/home-services/control/v2/ZANGAR_Control_Design_V2.html#flags",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/control/desktop-beauty-flags-light.png",
+  "verdict": "rework",
+  "figma": "42:21505",
+  "flutter": [
+   "apps/zangar_control/lib/flags/flags_screen.dart"
+  ],
+  "note": "V2 flags: one switch row per direction; Figma lists beauty.* keys (placeholder names). Frame viewed."
+ },
+ {
+  "id": "CT-BE-027",
+  "title": "Domain rules",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:19007",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ },
+ {
+  "id": "CT-BE-028",
+  "title": "Domain notifications",
+  "v2": null,
+  "screenshot": null,
+  "verdict": "no-v2",
+  "figma": "55:19332",
+  "flutter": [],
+  "note": "Screen not in Design V2; keep composition, apply V2 shell and tokens. Judged from frame name/size/layer counts, not viewed."
+ }
+]

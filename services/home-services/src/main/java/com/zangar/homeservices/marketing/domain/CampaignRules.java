@@ -4,6 +4,7 @@ import com.zangar.homeservices.web.ApiException;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.JsonNode;
 
 /** Content and timing rules of a campaign; transitions themselves are in {@link CampaignStateMachine}. */
 public final class CampaignRules {
@@ -28,6 +29,13 @@ public final class CampaignRules {
         if ("partner".equals(fundingSource) && partnerId == null) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_funding", "A partner-funded campaign needs a partner");
         }
+    }
+
+    /** Whom a campaign addresses: {@code audience.recipients}, CLIENT when absent; anything unknown is refused. */
+    public static Audience recipients(JsonNode audience) {
+        if (audience == null || !audience.hasNonNull("recipients")) return Audience.CLIENT;
+        return Audience.of(audience.get("recipients").asText()).orElseThrow(
+                () -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_campaign", "recipients must be CLIENT, PRO or BUSINESS"));
     }
 
     /** Target status of {@code action}, including the period preconditions of scheduling and launching. */

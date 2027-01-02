@@ -1,0 +1,380 @@
+# Open-defect register read by the release gate. An empty list means nothing was registered here,
+# not that the product has no defects. Every entry has all of these keys:
+#   - id: QA-0001
+#     severity: P0            # P0 | P1 | P2 | P3; an open P0 blocks the release
+#     application: client     # or business, pro, control, backend
+#     service: beauty
+#     module: booking
+#     environment: dev
+#     commit: <sha where observed>
+#     steps: how to reproduce
+#     expected: expected behaviour
+#     actual: observed behaviour
+#     test: test id that reproduces it, or ""
+#     owner: who is responsible (may be empty only while NEW)
+#     status: NEW             # NEW TRIAGED IN_PROGRESS FIXED RETEST_REQUIRED VERIFIED REOPENED BLOCKED
+defects:
+- id: QA-0001
+  severity: P1
+  application: client
+  service: beauty
+  module: feature-flags
+  environment: dev
+  commit: 1cf3d8f5
+  steps: Leave zangar-dev-feature-flags idle until it sleeps, then GET /api/v1/public/categories on zangar-dev-beauty
+    without a token. Seen in Beauty Deploy run 52580830327 and reproduced by hand the same day.
+  expected: Beauty catalogue answers 200 while beauty.enabled is on
+  actual: 403 feature_disabled "Beauty is disabled"; 200 once the flag service is awake. Beauty waits 3 s and treats
+    no answer as off.
+  test: HttpFeatureFlagProviderTest.noAnswerIsUnknownAndTheNextRequestFindsTheWokenService
+  owner: beauty
+  status: VERIFIED
+- id: QA-0002
+  severity: P2
+  application: client
+  service: beauty
+  module: appointment
+  environment: local
+  commit: 1cf3d8f5
+  steps: Client with 9 live bookings sends 5 parallel bookings to 5 other salons.
+  expected: One 201, four 409 booking_limit_reached
+  actual: 3 to 5 succeeded (12 to 14 live bookings); the salon lock does not span salons.
+  test: BookingConcurrencyApiTest.parallelBookingsAtDifferentSalonsCannotPassTheClientLimit
+  owner: quality
+  status: VERIFIED
+- id: QA-0003
+  severity: P3
+  application: client
+  service: beauty
+  module: appointment
+  environment: local
+  commit: 1cf3d8f5
+  steps: Salon confirms while the client cancels the same pending visit.
+  expected: History records confirmed>cancelled
+  actual: History recorded pending>cancelled; the cancel window also used the stale status.
+  test: BookingConcurrencyApiTest.cancelRecordsTheStatusItReallyReplaced, cancelWindowAppliesToTheStatusAtTheTimeOfCancelling
+  owner: quality
+  status: VERIFIED
+- id: QA-0004
+  severity: P3
+  application: client
+  service: beauty
+  module: appointment
+  environment: local
+  commit: 1cf3d8f5
+  steps: With a cancel window configured, the client reschedules while the salon confirms inside the window. Found
+    by reading the code, not reproduced.
+  expected: The window applies to the confirmed status
+  actual: The window is checked against the status read before the salon lock.
+  test: ''
+  owner: beauty
+  status: NEW
+- id: QA-0005
+  severity: P3
+  application: backend
+  service: design
+  module: references
+  environment: ci
+  commit: 1cf3d8f5
+  steps: python -m unittest discover -s scripts -p test_design_compare.py
+  expected: test_inventory passes
+  actual: 49 client JPEG references, the test expects at least 51. No PR workflow runs it.
+  test: scripts/test_design_compare.py::test_inventory
+  owner: design
+  status: NEW
+- id: QA-0006
+  severity: P2
+  application: control
+  service: control-app
+  module: emulator-smoke
+  environment: ci
+  commit: 1cf3d8f5
+  steps: Control app workflow on main 1cf3d8f5, job "Emulator smoke".
+  expected: Install, launch and screenshots succeed
+  actual: 'Emulator disconnected (adb: device offline, then not found). Infrastructure failure; main stays red for
+    this workflow until re-run.'
+  test: ''
+  owner: control
+  status: NEW
+- id: QA-0007
+  severity: P2
+  application: backend
+  service: home-services
+  module: api-contract
+  environment: ci
+  commit: 1cf3d8f5
+  steps: python scripts/api_contract.py --base 1cf3d8f5 --head 1cf3d8f5
+  expected: Contract has no structural errors
+  actual: Duplicate EstimateLine schema, undeclared path parameters, duplicate operationIds.
+  test: scripts/api_contract.py (api-contract.yml)
+  owner: quality
+  status: VERIFIED
+- id: QA-0008
+  severity: P2
+  application: business
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1cf3d8f5
+  steps: Client reports a direct payment while the business confirms the same order.
+  expected: Both succeed
+  actual: 'Deadlock: confirm answered 500 and the payment stayed processing.'
+  test: DirectPaymentConcurrencyTest.confirmationQueuedBehindAClientClaimDoesNotDeadlock
+  owner: quality
+  status: VERIFIED
+- id: QA-0009
+  severity: P3
+  application: client
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1cf3d8f5
+  steps: Client cancels a created payment while the business confirms.
+  expected: The cancelled attempt is not revived
+  actual: The cancelled intent ended succeeded.
+  test: DirectPaymentConcurrencyTest.confirmationQueuedBehindAPaymentCancelDoesNotReviveTheCancelledAttempt
+  owner: quality
+  status: VERIFIED
+- id: QA-0010
+  severity: P3
+  application: control
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1cf3d8f5
+  steps: Two parallel Control refunds with one Idempotency-Key.
+  expected: One audit row
+  actual: Two audit rows; money moved once.
+  test: DirectPaymentConcurrencyTest.parallelRetriesOfOneControlRefundRequestOneReturn
+  owner: quality
+  status: VERIFIED
+- id: QA-0011
+  severity: P3
+  application: client
+  service: home-services
+  module: booking
+  environment: local
+  commit: 1cf3d8f5
+  steps: Business confirms while the client cancels a pending order.
+  expected: History records confirmed>cancelled
+  actual: History recorded pending>cancelled.
+  test: OrderLifecycleRaceTest.confirmQueuedBeforeCancelIsFollowedByTheCancel
+  owner: quality
+  status: VERIFIED
+- id: QA-0012
+  severity: P3
+  application: control
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1cf3d8f5
+  steps: POST /api/v1/control/payments/{intentId}/refund (the older endpoint). Found by reading the code.
+  expected: A Control audit row and a mandatory Idempotency-Key, as on the finance endpoint
+  actual: 'No Control audit row (fixed); the key is optional (kept: requiring it would break the contract).'
+  test: PaymentsApiTest (audit rows of the provider refund)
+  owner: home-services
+  status: FIXED
+- id: QA-0013
+  severity: P2
+  application: client
+  service: home-services
+  module: booking
+  environment: local
+  commit: 1cf3d8f5
+  steps: Business confirms a pending order while the client reschedules it.
+  expected: The order stays confirmed with the new time
+  actual: Both answered 200 and the order went back to pending.
+  test: OrderLifecycleRaceTest.rescheduleQueuedBehindAConfirmationKeepsTheOrderConfirmed
+  owner: quality
+  status: VERIFIED
+- id: QA-0014
+  severity: P2
+  application: control
+  service: home-services
+  module: ui-state
+  environment: local
+  commit: b33e9c6
+  steps: In a debug or test build, open Business → applications and press retry or the next page (ApplicationsScreen).
+    The same setState arrow pattern stood in 36 places in all (33 in Control, 3 in Business).
+  expected: The list reloads
+  actual: Flutter throws "setState() callback argument returned a Future" and the widget is not marked for rebuild.
+    Release builds do not run the assertion.
+  test: tests/test_flutter_set_state.py, apps/zangar_control/test/applications_screen_test.dart
+  owner: quality
+  status: VERIFIED
+- id: QA-0015
+  severity: P3
+  application: control
+  service: home-services
+  module: directory
+  environment: local
+  commit: b33e9c6
+  steps: Search apps/zangar_control/lib for uses of DirectoryScreen and apps/zangar_client/lib for AsyncList.
+  expected: Screens recorded in docs/design-system/registry/screens.json (CT-HS-019, CL-HS-049) are reachable
+  actual: Neither widget is constructed anywhere in its app, so both records point at dead code
+  test: ''
+  owner: design-system
+  status: NEW
+- id: QA-0016
+  severity: P1
+  application: backend
+  service: home-services
+  module: marketing
+  environment: local
+  commit: 1ae12bd
+  steps: 'Cancel or pay an order while every pooled connection is in use (deterministic with a pool of one).'
+  expected: 'The marketing event is written on the order transaction'
+  actual: 'An after-commit transaction waited for a second connection, timed out and the event was dropped. Fixed for the analytics events; the payment hooks are QA-0024'
+  test: MarketingHookConnectionTest.theEventIsRecordedWhenTheRequestHoldsTheOnlyConnection
+  owner: 'quality'
+  status: VERIFIED
+- id: QA-0017
+  severity: P1
+  application: client
+  service: home-services
+  module: identity
+  environment: local
+  commit: 1ae12bd
+  steps: 'A token refresh request stalls (network switch) in any mobile app.'
+  expected: 'The request fails after a bound and can be retried'
+  actual: 'No timeout: the single-flight refresh held every later request of the app'
+  test: 'packages/zangar_identity/test/token_timeout_test.dart'
+  owner: 'quality'
+  status: VERIFIED
+- id: QA-0018
+  severity: P2
+  application: backend
+  service: home-services
+  module: security
+  environment: local
+  commit: 1ae12bd
+  steps: 'The identity JWKS endpoint accepts connections and does not answer (Home Services, Beauty, feature flags).'
+  expected: 'Key fetch gives up'
+  actual: 'The default client had no connect or read timeout'
+  test: JwkFetchTimeoutTest (home-services, beauty, feature-flags)
+  owner: 'quality'
+  status: VERIFIED
+- id: QA-0019
+  severity: P2
+  application: backend
+  service: home-services
+  module: web
+  environment: local
+  commit: 1ae12bd
+  steps: 'Close the client connection while a response is written (lab stage signed-catalog 5000).'
+  expected: 'Not counted as a server error'
+  actual: 'Logged as internal_error 500 (647 lines in one lab run)'
+  test: ClientGoneTest (home-services, beauty, feature-flags)
+  owner: 'quality'
+  status: VERIFIED
+- id: QA-0020
+  severity: P2
+  application: pro
+  service: home-services
+  module: support
+  environment: local
+  commit: 1ae12bd
+  steps: 'Send a thread message or support request (Pro) or a dispute message (Control), lose the answer and send again.'
+  expected: 'One message or ticket'
+  actual: 'Each attempt got a new id, so the server stored a duplicate'
+  test: state_coverage_test.dart, disputes_api_test.dart, workspace_test.dart (pro), ui_test.dart (control)
+  owner: 'quality'
+  status: VERIFIED
+- id: QA-0021
+  severity: P1
+  application: backend
+  service: home-services
+  module: media
+  environment: local
+  commit: 1ae12bd
+  steps: 'Confirm photo uploads while object storage is slow.'
+  expected: 'No pooled connection is held during a storage call'
+  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced. Photo confirmations fixed. Identity calls reviewed: rename and city change now build the view after the transaction. Two background jobs keep the disableUser call inside on purpose (AccountDeletionService.execute holds the request lock so a cancel waits; ErasureWorker marks the erasure finished atomically): one connection each, no request path'
+  test: SealedUploadApiTest (the fake storage refuses content access inside a transaction); PartnerInvitationsApiTest.changingTheProfileAsksIdentityOutsideTheTransaction
+  owner: 'backend'
+  status: FIXED
+- id: QA-0022
+  severity: P2
+  application: pro
+  service: home-services
+  module: support
+  environment: local
+  commit: 1ae12bd
+  steps: 'Report a job problem or ask to reschedule in Pro, or create a service in Business, lose the answer and repeat. Or open notification settings on a stalled network.'
+  expected: 'One record; the screen reaches its error state'
+  actual: 'No idempotency key on these writes, and PushApi has no timeout. Found by code reading, not reproduced. Pro report and reschedule request now return the unanswered request on a repeat; Business service creation and the PushApi timeout are still open'
+  test: ProWorkspaceApiTest (repeated problem report)
+  owner: 'backend'
+  status: IN_PROGRESS
+- id: QA-0023
+  severity: P2
+  application: client
+  service: home-services
+  module: realtime
+  environment: local
+  commit: 1ae12bd
+  steps: 'Reconnect 100 STOMP clients at the same moment (lab stage signed-reconnect).'
+  expected: 'All sign in on the first attempt, or the limit is a documented decision'
+  actual: 'Sockets not yet signed in share a limit of 50 (#1035) and the oldest are closed; 72 to 84 of 300 failed. Apps retry with jittered backoff'
+  test: 'scripts/reliability/lab.sh'
+  owner: 'security'
+  status: TRIAGED
+- id: QA-0024
+  severity: P2
+  application: backend
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1ae12bd
+  steps: A payment succeeds while every pooled connection is in use.
+  expected: The referral step and the promo release run without a second pooled connection
+  actual: MarketingPaymentHooks run after commit in their own transaction while the payment connection is still held. Moving
+    them into the payment transaction is not safe as it is - the PSP paths lock the intent before the order (deadlock with a
+    business confirmation) and a failing flag query would abort the payment.
+  test: ''
+  owner: payments
+  status: TRIAGED
+- id: QA-0025
+  severity: P3
+  application: business
+  service: home-services
+  module: orders
+  environment: local
+  commit: a17856c
+  steps: With TalkBack, focus the call button on the assigned specialist card of an order (key order-call-specialist).
+  expected: The button is announced as calling the specialist
+  actual: Its tooltip is callCustomer ("Call customer"), though it dials the specialist. Found by reading
+    order_specialist_card.dart, not on a device.
+  test: ''
+  owner: business
+  status: TRIAGED
+- id: QA-0026
+  severity: P3
+  application: business
+  service: home-services
+  module: overview
+  environment: dev
+  commit: 54ca319
+  steps: Run dev-app-login-capture.yml with verify_business on the Business APK and open Today summary from the home
+    section link (run 52917135935, both attempts; run 52924864452, attempt 2).
+  expected: The Today summary opens and is captured
+  actual: The emulator process disappears (ColorBuffer errors, device emulator-5554 not found). Same signature as the
+    Impeller deaths in docs/ci-cd/ANDROID_RELIABILITY.md; not reproduced or ruled out on a real phone.
+  test: ''
+  owner: qa
+  status: TRIAGED
+- id: QA-0027
+  severity: P3
+  application: business
+  service: home-services
+  module: orders
+  environment: dev
+  commit: ca23b94
+  steps: Open a confirmed order and tap the call-customer button (run 52924864452, business-call-session.png).
+  expected: The dialog explains test mode in the user's language
+  actual: >-
+    It reads "Call customer: mock — Only the test mode works right now..."; the raw session mode "mock" is shown
+    (order_screen.dart and incoming_order_screen.dart).
+  test: ''
+  owner: business
+  status: TRIAGED

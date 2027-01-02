@@ -1,7 +1,6 @@
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/orders/orders_api.dart';
 import 'package:zangar_business/ui/incoming_order_screen.dart';
-import 'package:zangar_business/ui/notifications_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 IncomingOrderScreen incomingOrderFixture(OrdersApi api) {
@@ -31,9 +30,5 @@ IncomingOrderScreen incomingOrderFixture(OrdersApi api) {
     ),
     customerName: 'Ануар М.',
   );
-  return IncomingOrderScreen(
-    api: api,
-    order: rich,
-    notificationsBuilder: (_) => NotificationsScreen(api: api),
-  );
+  return IncomingOrderScreen(api: api, order: rich);
 }

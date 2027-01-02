@@ -26,7 +26,7 @@ class ControlOrderListController {
     }
 
     @GetMapping("/orders")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')")
     OrderPage orders(@RequestParam(required = false) String status, @RequestParam(required = false) String city,
                      @RequestParam(required = false) UUID offerId, @RequestParam(required = false) UUID specialistId,
                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,

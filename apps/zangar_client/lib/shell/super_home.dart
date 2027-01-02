@@ -1,25 +1,35 @@
 import 'package:material_ui/material_ui.dart';
+import '../account/account_widgets.dart' show AccountTheme;
+import '../auth/auth_guard.dart';
+import '../marketing/growth_api.dart';
+import '../marketing/seen_probe.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
-import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
-import '../checkout/scope.dart' show CheckoutScope;
-import '../orders/orders_widgets.dart' show GradientPill;
+import '../home/direction_cards.dart';
 import '../home/home_blocks.dart';
-import '../home/home_cards.dart';
+import '../home/home_categories.dart';
+import '../home/home_header.dart';
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
-import '../search/search_api.dart';
-import '../search/search_screen.dart';
+import '../ui/action_state.dart';
 import '../ui/strings.dart';
+import '../verticals/vertical_module.dart';
+import '../verticals/direction_closed.dart';
+import '../verticals/verticals_controller.dart';
+import 'active_order_card.dart';
 import 'city_picker_screen.dart';
 import 'notifications_screen.dart';
+import 'offline_screen.dart';
 import 'scope.dart';
 
 /// ZANGAR Client home (the approved Home design). Everything shown comes from `GET /api/v1/me/home`; favourites are saved on the server.
 class SuperHome extends StatefulWidget {
-  const SuperHome({super.key, required this.onOpenOrders, required this.onOpenCatalog, this.active = true});
+  const SuperHome({super.key, required this.onOpenOrders, required this.onOpenCatalog, required this.verticals, required this.onOpenVertical, this.active = true});
+
+  final VerticalsController verticals;
+  final ValueChanged<String> onOpenVertical;
 
   /// Kept for the shell contract (the Orders tab); Home itself no longer lists orders.
   final VoidCallback onOpenOrders;
@@ -32,10 +42,21 @@ class SuperHome extends StatefulWidget {
 }
 
 class _SuperHomeState extends State<SuperHome> {
-  final _pages = PageController();
-  int _page = 0;
   String? _loadedLang;
   HomeController? _home;
+
+  /// What this Home already reported, so that rebuilds and swipes send nothing twice.
+  final _reported = <String>{};
+
+  void _reportOnce(String name, String key, [Map<String, Object> props = const {}]) {
+    if (!mounted) return;
+    final growth = signedInGrowthOf(context);
+    if (growth != null && _reported.add(key)) reportMarketingEvent(growth, name, dedupeKey: key, props: props);
+  }
+
+  void _reportViewed() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.active && _home?.data != null) _reportOnce('home_viewed', 'home:${marketingDay()}');
+      });
 
   @override
   void didChangeDependencies() {
@@ -58,7 +79,6 @@ class _SuperHomeState extends State<SuperHome> {
   @override
   void dispose() {
     _home?.removeListener(_onChange);
-    _pages.dispose();
     super.dispose();
   }
 
@@ -72,148 +92,117 @@ class _SuperHomeState extends State<SuperHome> {
     setState(() {});
   }
 
-  void _openService(String id) => openHomeService(context, id);
-
-  void _openFilters() {
-    final api = CheckoutScope.of(context).api;
-    final search = api is SearchApi ? api as SearchApi : const NotConnectedSearchApi();
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(api: search, city: _home!.citySlug, openFilters: true)));
-  }
-
-  void _banner(HomeBanner b) {
-    switch (b.action.type) {
-      case 'category':
-        widget.onOpenCatalog(category: b.action.target);
-      case 'service':
-        final id = b.action.target;
-        if (id != null) _openService(id);
-      default:
-        widget.onOpenCatalog();
-    }
-  }
-
   Future<void> _openNotifications() async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()));
     if (mounted) await _home!.refresh(); // reading may have cleared the unread dot
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AccountTheme(builder: _content);
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final home = _home!;
     final data = home.data;
+    final bare = data == null && home.snapshot == null && !isDirectionClosed(home.error);
+    if (widget.active && data != null) _reportViewed();
     return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review, RealtimeTopics.notification}, onRefresh: home.refreshSilently, child: LayoutBuilder(builder: (context, box) {
-      final scale = ZHomeScale.unitFor(box.maxWidth);
+      // The shared direction cards and banner still size themselves by the Home scale.
       return ZHomeScale(
-        unit: scale,
+        unit: ZHomeScale.unitFor(box.maxWidth),
         child: Builder(builder: (context) {
-          final u = context.hpx;
-          // Text sizes follow the screen width; the system font scale is allowed up to 1.2 so that nothing can overflow.
+          // The system font scale is allowed up to 1.2 so that nothing can overflow.
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.2)),
-            child: ColoredBox(
-              color: c.page,
+            child: SeenScope(active: widget.active && AuthGuard.isSignedIn(context), child: Material(
+              color: z.bg,
               child: RefreshIndicator(
                 onRefresh: home.refresh,
                 child: ListView(
                   key: const Key('super-home'),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(u(32), u(14), u(32), u(30)),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   children: [
-                    ZHomeHeader(
-                      cityName: home.cityName ?? '',
-                      unread: data?.unread ?? 0,
-                      bellLabel: s['notifications'],
+                    HomeHeader(
+                      cityName: home.cityName,
+                      unread: (data?.unread ?? 0) + VerticalScope.of(context).unread,
                       onBell: _openNotifications,
                       onCity: () => openCityPicker(context),
                     ),
-                    ZHomeSearchBar(hint: s['homeSearchHint'], filtersLabel: s['homeFilters'], onTap: () => widget.onOpenCatalog(focusSearch: true), onFilters: _openFilters),
-                    SizedBox(height: u(34)),
-                    ..._body(context, s, home, data, u),
+                    const SizedBox(height: 8),
+                    if (!bare) ...[
+                      HomeSearch(onTap: () => widget.onOpenCatalog(focusSearch: true)),
+                      const SizedBox(height: 12),
+                      ActiveOrderCard(refresh: data),
+                      HomeDirections(controller: widget.verticals, onOpen: widget.onOpenVertical),
+                      const SizedBox(height: 12),
+                    ],
+                    ..._body(context, s, home, data),
                   ],
                 ),
               ),
-            ),
+            )),
           );
         }),
       );
     }));
   }
 
-  List<Widget> _body(BuildContext context, Strings s, HomeController home, HomeData? data, double Function(double) u) {
-    final c = ZHomeColors.of(context);
+  List<Widget> _body(BuildContext context, Strings s, HomeController home, HomeData? data) {
+    final u = context.hpx;
+    final c = ZV31.of(context);
     if (data == null) {
       final cache = home.snapshot;
-      if (home.error != null) {
+      // With nothing to show, an unreachable server takes the whole screen ([OfflineScreen]).
+      if (home.error != null && !isOfflineBare(home)) {
         final format = MaterialLocalizations.of(context);
         return [
           _ErrorBlock(failure: home.error!, onRetry: home.refresh),
           if (cache != null) ...[
             Text("${s['offlineCategories']} · ${cache.city} · ${format.formatShortDate(cache.saved)} "
                 "${format.formatTimeOfDay(TimeOfDay.fromDateTime(cache.saved))}",
-                style: zHomeText(size: u(26), color: c.hint)),
+                style: ZV31Text.caption.copyWith(color: c.inkMuted)),
             for (final title in cache.titles) ListTile(title: Text(title)),
           ],
         ];
       }
-      return [_Skeleton(u: u)];
+      return const [_Skeleton(), SizedBox(height: 16)];
     }
     return [
-      if (home.error != null)
+      if (isDirectionClosed(home.error))
+        const DirectionClosedCard()
+      else if (home.error != null)
         Padding(
           padding: EdgeInsets.only(bottom: u(20)),
-          child: Row(key: const Key('home-stale'), children: [
-            Expanded(child: Text(s['homeStale'], style: zHomeText(size: u(26), color: c.hint))),
+          child: Column(key: const Key('home-stale'), crossAxisAlignment: CrossAxisAlignment.end, children: [
+            ZV31Banner(text: s['homeStale']),
             TextButton(onPressed: home.refresh, child: Text(s['retry'])),
           ]),
         ),
-      // Control decides which blocks show and in what order.
+      // Control decides which blocks show and in what order; only the category circles are held right under the
+      // directions, where the frame draws them.
       for (final section in data.sections)
-        ...switch (section.key) {
-          'banners' => _banners(data.banners.take(section.limit).toList(), u),
-          'categories' => _categories(s, data.categories.take(section.limit).toList(), u),
-          _ => homeBlock(context, section, data),
-        },
+        if (section.key == 'categories') ..._categories(data, section),
+      for (final section in data.sections)
+        if (section.key != 'categories') ...homeBlock(context, section, data),
     ];
   }
 
-  List<Widget> _banners(List<HomeBanner> banners, double Function(double) u) {
-    if (banners.isEmpty) return const [];
-    final page = _page.clamp(0, banners.length - 1);
-    return [
-      LayoutBuilder(builder: (context, box) {
-        return SizedBox(
-          height: box.maxWidth * 342 / 823,
-          child: PageView.builder(
-            key: const Key('home-banners'),
-            controller: _pages,
-            itemCount: banners.length,
-            onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (context, i) {
-              final b = banners[i];
-              return ZPromoBanner(title: b.title, subtitle: b.subtitle, cta: b.cta, image: homePhoto(b.imageUrl, logicalWidth: box.maxWidth), onCta: () => _banner(b));
-            },
-          ),
-        );
-      }),
-      SizedBox(height: u(18)),
-      if (banners.length > 1) ZCarouselDots(count: banners.length, index: page),
-      SizedBox(height: u(banners.length > 1 ? 14 : 8)),
-    ];
-  }
-
-  List<Widget> _categories(Strings s, List<HomeCategory> categories, double Function(double) u) {
+  /// V3.1 "quick choice": the server's categories as round pictures with "All" last.
+  List<Widget> _categories(HomeData data, HomeSection section) {
+    final categories = data.categories.take(section.limit).toList();
     if (categories.isEmpty) return const [];
     return [
-      ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: () => widget.onOpenCatalog()),
-      SizedBox(height: u(6)),
-      ZCardGrid(columns: 4, gap: 18, children: [
-        for (final k in categories)
-          ZCategoryTile(key: Key('category-tile-${k.id}'), iconKey: k.icon, title: k.title, onTap: () => widget.onOpenCatalog(category: k.id)),
-      ]),
-      SizedBox(height: u(34)),
+      HomeCategories(
+        categories: categories,
+        city: data.city.slug,
+        refresh: data,
+        onOpen: (id) => widget.onOpenCatalog(category: id),
+        onAll: () => widget.onOpenCatalog(),
+      ),
+      const SizedBox(height: 12),
     ];
   }
 }
@@ -226,59 +215,29 @@ class _ErrorBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
+    if (isDirectionClosed(failure)) return const DirectionClosedCard();
     final notConnected = failure is ContractUnavailable;
-    // Ref 49: a transport failure (no HTTP status, not the unprovisioned seam) is shown as the offline state.
-    if (!notConnected && failure is! BookingApiException) {
-      return Padding(
-        key: const Key('home-error'),
-        padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(60)),
-        child: Column(children: [
-          Container(width: u(320), height: u(320), decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle), child: Icon(Icons.wifi_off_rounded, size: u(160), color: c.accent)),
-          SizedBox(height: u(48)),
-          Text(s['offlineTitle'], textAlign: TextAlign.center, style: zHomeText(size: u(48), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-          SizedBox(height: u(16)),
-          Text(s['offlineBody'], textAlign: TextAlign.center, style: zHomeText(size: u(32), color: c.ink.withValues(alpha: 0.75), height: 1.35)),
-          SizedBox(height: u(48)),
-          SizedBox(width: double.infinity, child: GradientPill(key: const Key('home-retry'), label: s['retry'], icon: Icons.refresh_rounded, onPressed: onRetry)),
-        ]),
-      );
-    }
-    return Container(
+    // Offline over data already shown keeps the inline block, anything else is the load error (127:104643).
+    final offline = isOfflineFailure(failure);
+    return ActionState(
       key: const Key('home-error'),
-      padding: EdgeInsets.all(u(40)),
-      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(30))),
-      child: Column(children: [
-        Icon(Icons.cloud_off_rounded, size: u(80), color: c.accent),
-        SizedBox(height: u(18)),
-        Text(notConnected ? s['homeNotConnected'] : s['homeLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
-        SizedBox(height: u(10)),
-        Text(s['homeLoadFailedBody'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint)),
-        SizedBox(height: u(26)),
-        FilledButton(key: const Key('home-retry'), onPressed: onRetry, child: Text(s['retry'])),
-      ]),
+      glyph: offline ? ZV31Glyph.wifiOff : ZV31Glyph.alert,
+      title: s[offline ? 'offlineTitle' : (notConnected ? 'homeNotConnected' : 'homeLoadFailed')],
+      body: s[offline ? 'offlineBody' : 'homeLoadFailedBody'],
+      action: s['retry'],
+      actionKey: const Key('home-retry'),
+      onAction: onRetry,
     );
   }
 }
 
+/// V3.1 127:104636: still blocks under the header while the home screen loads.
 class _Skeleton extends StatelessWidget {
-  const _Skeleton({required this.u});
-  final double Function(double) u;
+  const _Skeleton();
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    Widget block(double h, double r) => Container(height: u(h), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(r))));
-    return Column(key: const Key('home-loading'), children: [
-      block(342, 40),
-      SizedBox(height: u(60)),
-      for (var r = 0; r < 2; r++) ...[
-        Row(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) SizedBox(width: u(17)), Expanded(child: block(160, 30))]]),
-        SizedBox(height: u(19)),
-      ],
-      SizedBox(height: u(30)),
-      Row(children: [Expanded(child: block(295, 36)), SizedBox(width: u(18)), Expanded(child: block(295, 36))]),
-    ]);
+    final label = Strings.of(context)['rvSending'];
+    return Column(key: const Key('home-loading'), spacing: 12, children: [ZV31Skeleton(label: label), ZV31Skeleton(label: label, rows: 2)]);
   }
 }

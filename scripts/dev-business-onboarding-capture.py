@@ -13,6 +13,8 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "services/home-services/ops"))
 import dev_business_onboarding as scenario  # noqa: E402
+import dev_curated  # noqa: E402
+import dev_device_fixtures as fixtures  # noqa: E402
 import dev_smoke as smoke  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("login_capture", ROOT / "scripts/dev-login-capture.py")
@@ -22,6 +24,18 @@ BUSINESS = "kz.zangar.zangar_business"
 CONTROL = "kz.zangar.zangar_control"
 OUT = Path("business-onboarding-shots")
 COMPANY = "DEV Emulator " + secrets.token_hex(3)
+# Screen labels: V3.1 first, then the label of APKs built before it.
+TITLES = {
+    "representative": ("Представитель", "Регистрация представителя бизнеса"),
+    "company": ("Компания", "Регистрация компании"),
+    "profile": ("Профиль компании", "Информация о компании"),
+    "review": ("Проверьте данные", "Проверка данных"),
+    "pending": ("Заявка на проверке", "Заявка на подключение"),
+    "rejected": ("Нужно исправить данные", "Заявка отклонена"),
+    "active": ("Компания подключена", "Компания подключена!"),
+}
+OTP_TITLE = ("Введите код", "Подтвердите номер")
+SUBMIT = ("Отправить на проверку", "Отправить заявку")
 
 
 def launch(package):
@@ -29,17 +43,19 @@ def launch(package):
 
 
 def text_node(tree, text, *, partial=False, editable=False):
+    texts = (text,) if isinstance(text, str) else text
     for node in tree:
         if editable and node.get("class") != "android.widget.EditText":
             continue
         for label in (node.get("text", ""), node.get("content-desc", ""), node.get("hint", "")):
-            if text in label if partial else text in label.splitlines():
+            if any(t in label if partial else t in label.splitlines() for t in texts):
                 return node
     return None
 
 
 def wait_text(package, text, seconds=75):
-    return ui.wait_for(package, lambda tree: text_node(tree, text, partial=True), "expected screen", seconds)
+    # Alternative headings match whole lines: «Компания» is also a part of other titles.
+    return ui.wait_for(package, lambda tree: text_node(tree, text, partial=isinstance(text, str)), "expected screen", seconds)
 
 
 def seek(package, text, *, editable=False, scroll=True):
@@ -63,8 +79,15 @@ def seek(package, text, *, editable=False, scroll=True):
                 ("Регистрация представителя", ("Имя", "Фамилия")),
                 ("Регистрация компании", ("БИН", "Официальное название")),
                 ("Информация о компании", ("Коммерческое название", "Описание компании", "Адрес", "Контактный телефон")),
+                ("Представитель", ("Фамилия", "Имя")),
+                ("Компания", ("БИН", "Официальное название")),
+                ("Профиль компании", ("Название для клиентов", "Адрес", "Телефон", "WhatsApp", "Описание")),
                 ("Отклонить", ("Причина отклонения", "Исправления")),
             )
+            if (node is None and package == BUSINESS and text == "Описание"
+                    and editors and text_node(tree, "Продолжить") is not None):
+                # V3.1 puts the multiline description last; its heading may sit far above the field's centre.
+                node = editors[-1]
             if (node is None and package == BUSINESS and text == "Контактный телефон"
                     and len(editors) >= 2 and text_node(tree, "Продолжить") is not None):
                 # The end of the profile always contains phone, optional WhatsApp,
@@ -109,32 +132,69 @@ def shot(number, name, title):
     print(f"Captured Android screen {number}: {name} (light and dark)", flush=True)
 
 
+def screen_text(png):
+    """What OCR reads on a screenshot, or nothing."""
+    try:
+        ocr = subprocess.run(["tesseract", "stdin", "stdout", "-l", "rus+eng", "--psm", "11"],
+                             input=png, capture_output=True, timeout=45, check=False)
+    except subprocess.TimeoutExpired:
+        return ""
+    return "" if ocr.returncode else ocr.stdout.decode(errors="replace")
+
+
+def business_code_title(png):
+    """True when OCR reads the title of Business's code screen: uiautomator times out there, so the tree never
+    shows it. The code field is still empty at this point."""
+    return "Введите код" in screen_text(png)
+
+
+def diagnose_registration():
+    """Why the first registration step was not found. The picture is kept only when OCR positively reads that step
+    and not the code screen, so a typed code can never be in it."""
+    nodes = len(ui.nodes(BUSINESS))
+    png = ui.screenshot()
+    text = screen_text(png)
+    step, code = "Представитель" in text, "Введите код" in text
+    # Fixed app captions only, as yes/no: nothing read from the screen is printed.
+    seen = [key for key, caption in (("sign-in", "Номер телефона"), ("load failed", "Не удалось"),
+                                     ("retry", "Повторить"), ("offline", "Нет соединения"),
+                                     ("application", "Заявка")) if caption in text]
+    print(f"Registration not found: tree nodes={nodes}, step title read={step}, code title read={code}, "
+          f"also read={seen}", flush=True)
+    if step and not code:
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "failure-representative.png").write_bytes(png)
+
+
 def login(package, phone, *, capture=False):
     button_labels = {"Продолжить", "Continue", "Получить код", "Get code"}
     field, _ = ui.wait_for(package, lambda tree: ui.form(tree, button_labels), "phone form")
     if capture:
         shot(2, "sign-in", "Вход в бизнес-аккаунт")
     ui.tap(field)
-    ui.enter(phone)
+    # Business's shared phone field already shows +7, and typed digits are not stripped of it: type the rest only.
+    ui.enter(phone.removeprefix("+7") if package == BUSINESS else phone)
     ui.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     time.sleep(2)
     if ui.form(ui.nodes(package), button_labels):
         ui.hide_keyboard()
-        tap_text(package, "Продолжить" if package == BUSINESS else "Получить код")
-    code = smoke.kc.sms_code(phone)
-    if capture:
-        wait_text(package, "Подтвердите номер")
-        shot(3, "otp", "Подтвердите номер")
-    field = ui.wait_for(package, ui.editable, "OTP input")
-    ui.tap(field)
+        tap_text(package, ("Получить код", "Продолжить") if package == BUSINESS else "Получить код")
+    # The persistent fixture operator is on the test-number allowlist: its code is the configured one (never printed).
+    code = fixtures.render_var("ZANGAR_OTP_TEST_CODE") if phone == fixtures.CONTROL_PHONE else smoke.kc.sms_code(phone)
+    if package == BUSINESS:
+        # The field is transparent and autofocused, so there is nothing to tap. No screenshot of this screen is kept.
+        ui.wait_for(package, lambda tree: text_node(tree, OTP_TITLE) is not None
+                    or business_code_title(ui.screenshot()), "OTP form")
+    else:
+        ui.tap(ui.wait_for(package, ui.editable, "OTP input"))
     ui.enter(code)
     ui.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     time.sleep(2)
     if ui.editable(ui.nodes(package)) is not None:
-        title = "Подтвердите номер" if package == BUSINESS else "Confirm"
+        title = OTP_TITLE if package == BUSINESS else "Confirm"
         if text_node(ui.nodes(package), title, partial=True) is not None:
             ui.hide_keyboard()
-            tap_text(package, "Подтвердить" if package == BUSINESS else "Confirm")
+            tap_text(package, ("Войти", "Подтвердить") if package == BUSINESS else "Confirm")
 
 
 def record_launch():
@@ -201,7 +261,7 @@ def add_logo():
     uri = f"{collection}/{match.group(1).decode()}"
     source = ROOT / "apps/zangar_business/assets/welcome_briefcase.png"
     ui.adb("shell", "-T", "content", "write", "--uri", uri, payload=source.read_bytes())
-    tap_text(BUSINESS, "Добавить логотип")
+    tap_text(BUSINESS, ("Добавить фото", "Добавить логотип"))
 
     def picker_entry():
         ui.adb("shell", "uiautomator", "dump", "/data/local/tmp/zangar-photo-picker.xml")
@@ -230,25 +290,33 @@ def add_logo():
 def list_select(label, value):
     tap_text(BUSINESS, label)
     tap_text(BUSINESS, value, scroll=False)
+    # The closing sheet gives focus back and reopens the keyboard, which moves the fields under the next tap.
+    time.sleep(1.5)
+    ui.hide_keyboard()
 
 
 def registration(phone):
-    wait_text(BUSINESS, "Регистрация представителя")
-    shot(4, "representative", "Регистрация представителя")
-    type_field(BUSINESS, "Имя", "DEV")
+    try:
+        wait_text(BUSINESS, TITLES["representative"])
+    except RuntimeError:
+        diagnose_registration()
+        raise
+    shot(4, "representative", TITLES["representative"])
     type_field(BUSINESS, "Фамилия", "Applicant")
+    type_field(BUSINESS, "Имя", "DEV")
     tap_text(BUSINESS, "Принимаю условия")
     tap_text(BUSINESS, "Продолжить")
 
-    wait_text(BUSINESS, "Регистрация компании")
-    shot(5, "company", "Регистрация компании")
+    wait_text(BUSINESS, TITLES["company"])
+    shot(5, "company", TITLES["company"])
     type_field(BUSINESS, "БИН", scenario.fixture_identifier())
     type_field(BUSINESS, "Официальное название", COMPANY)
     list_select("Сфера деятельности", "Домашние услуги")
     tap_text(BUSINESS, "Продолжить")
 
-    wait_text(BUSINESS, "Информация о компании")
-    shot(6, "company-profile", "Информация о компании")
+    wait_text(BUSINESS, TITLES["profile"])
+    redesigned = text_node(ui.nodes(BUSINESS), TITLES["profile"][0]) is not None
+    shot(6, "company-profile", TITLES["profile"])
     try:
         add_logo()
     except RuntimeError:
@@ -259,19 +327,30 @@ def registration(phone):
         scenario.upload_logo(token)
         ui.adb("shell", "am", "force-stop", BUSINESS)
         launch(BUSINESS)
-        wait_text(BUSINESS, "Информация о компании")
+        wait_text(BUSINESS, TITLES["profile"])
         wait_text(BUSINESS, "Удалить")
-    type_field(BUSINESS, "Коммерческое название", COMPANY)
-    type_field(BUSINESS, "Описание компании", "Household services for DEV testing")
+    # Top to bottom: the search only scrolls down. V3.1 moved the description under the contacts.
+    description = "Household services for DEV testing"
+    type_field(BUSINESS, "Название для клиентов" if redesigned else "Коммерческое название", COMPANY)
+    if not redesigned:
+        type_field(BUSINESS, "Описание компании", description)
     list_select("Город", "Алматы")
     type_field(BUSINESS, "Адрес", "Synthetic address")
-    type_field(BUSINESS, "Контактный телефон", phone)
+    type_field(BUSINESS, "Телефон" if redesigned else "Контактный телефон", phone)
+    if redesigned:
+        type_field(BUSINESS, "Описание", description)
     tap_text(BUSINESS, "Продолжить")
-    wait_text(BUSINESS, "Проверка данных")
-    shot(7, "review", "Проверка данных")
-    tap_text(BUSINESS, "Отправить заявку")
-    wait_text(BUSINESS, "Заявка на подключение")
-    shot(8, "submitted", "Заявка на подключение")
+    try:
+        wait_text(BUSINESS, TITLES["review"])
+    except RuntimeError:
+        # Signed in and on the company form, so no code field can be in the picture: it shows which value was refused.
+        OUT.mkdir(parents=True, exist_ok=True)
+        ui.capture_png(OUT / "failure-review.png")
+        raise
+    shot(7, "review", TITLES["review"])
+    tap_text(BUSINESS, SUBMIT)
+    wait_text(BUSINESS, TITLES["pending"])
+    shot(8, "submitted", TITLES["pending"])
 
 
 def select_application():
@@ -289,10 +368,10 @@ def rejection_button():
     return ui.wait_for(CONTROL, find, "enabled rejection dialog action")
 
 
-def moderate_through_control(operator, name):
+def moderate_through_control(name):
     if name == "reject":
         launch(CONTROL)
-        login(CONTROL, operator["phone"])
+        login(CONTROL, fixtures.CONTROL_PHONE)
         select_application()
         tap_text(CONTROL, "Отклонить")
         type_field(CONTROL, "Причина отклонения", "DEV address verification")
@@ -309,16 +388,16 @@ def moderate_through_control(operator, name):
         wait_text(CONTROL, "Подключено", seconds=35)
 
 
-def moderate(operator, name):
+def moderate(name):
     ui_verified = True
     try:
-        moderate_through_control(operator, name)
+        moderate_through_control(name)
         print(f"Control Android confirmed {name}", flush=True)
     except RuntimeError as error:
         # A Control UI failure must not prevent collecting the Business states
         # against the real API. Report and verify the decision separately.
         print(f"Control Android {name} not confirmed: {error}", flush=True)
-        control = smoke.kc.tokens("zangar-control", operator)["access_token"]
+        control = dev_curated.control_token(smoke.kc)
         rows = scenario.call("GET", scenario.CONTROL + "?page=0&size=100", control)
         row = next(item for item in rows if (item["company"] or {}).get("officialName") == COMPANY)
         endpoint = f"{scenario.CONTROL}/{row['id']}/decision"
@@ -344,7 +423,7 @@ def main():
     smoke.ds._install_header_and_tolerant_admin()
     phone = kc.new_phone()
     assert not kc.users_by_phone(phone)
-    operator = kc.create_user("hs-device-business-control", roles=("control",))
+    dev_curated.control_token(kc)   # fail early unless the granted DEV Control fixture account can sign in
     OUT.mkdir(exist_ok=True)
     try:
         for package, apk in ((BUSINESS, sys.argv[1]), (CONTROL, sys.argv[2])):
@@ -354,23 +433,23 @@ def main():
         welcome_captured = splash_frames()
         login(BUSINESS, phone, capture=True)
         registration(phone)
-        rejected_ui = moderate(operator, "reject")
+        rejected_ui = moderate("reject")
 
-        wait_text(BUSINESS, "Заявка отклонена")
-        shot(9, "rejected", "Заявка отклонена")
+        wait_text(BUSINESS, TITLES["rejected"])
+        shot(9, "rejected", TITLES["rejected"])
         tap_text(BUSINESS, "Исправить данные")
         type_field(BUSINESS, "Адрес", "Corrected synthetic address", replace=True)
         tap_text(BUSINESS, "Продолжить")
-        tap_text(BUSINESS, "Отправить заявку")
-        wait_text(BUSINESS, "Заявка на подключение")
-        approved_ui = moderate(operator, "approve")
-        wait_text(BUSINESS, "Компания подключена!")
-        shot(10, "active", "Компания подключена!")
-        tap_text(BUSINESS, "Перейти в кабинет")
+        tap_text(BUSINESS, SUBMIT)
+        wait_text(BUSINESS, TITLES["pending"])
+        approved_ui = moderate("approve")
+        wait_text(BUSINESS, TITLES["active"])
+        shot(10, "active", TITLES["active"])
+        tap_text(BUSINESS, ("Открыть кабинет", "Перейти в кабинет"))
         ui.wait_for(BUSINESS, lambda tree: ui.signed_in(tree, "business"), "existing Business cabinet")
         ui.adb("shell", "am", "force-stop", BUSINESS)
         launch(BUSINESS)
-        wait_text(BUSINESS, "Компания подключена!")
+        wait_text(BUSINESS, TITLES["active"])
         print("DEV emulator completed the Business onboarding flow, including restart", flush=True)
         missing = []
         if not welcome_captured:
@@ -381,7 +460,7 @@ def main():
             raise RuntimeError("Android acceptance unverified: " + ", ".join(missing))
     finally:
         try:
-            scenario.cleanup(operator)
+            scenario.cleanup()
         finally:
             for package in (BUSINESS, CONTROL):
                 try:

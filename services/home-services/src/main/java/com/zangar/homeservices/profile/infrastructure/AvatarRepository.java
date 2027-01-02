@@ -34,8 +34,8 @@ public class AvatarRepository {
                 .param("id", id).param("s", subject).param("c", contentType).param("n", sizeBytes).param("k", key).update();
     }
 
-    public void markUploaded(UUID id) {
-        jdbc.sql("UPDATE user_avatar SET status = 'uploaded' WHERE id = :id").param("id", id).update();
+    public void markUploaded(UUID id, String key) {
+        jdbc.sql("UPDATE user_avatar SET storage_key = :key, status = 'uploaded' WHERE id = :id").param("id", id).param("key", key).update();
     }
 
     public void delete(UUID id) {

@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'pro_chrome.dart';
+import 'pro_account_page.dart';
+import 'pro_state_image.dart';
 import 'strings.dart';
 
 /// Call from a load's `catch` while mounted: a failed refresh keeps the [loaded] content and says so
@@ -26,24 +27,18 @@ class ProLoadErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final e = error;
-    if (e is JobsApiException && e.offline) {
-      return ZOfflineState(
-        title: s['offlineTitle'],
-        message: s['offlineBody'],
-        retryLabel: s['retry'],
-        onRetry: onRetry,
-      );
-    }
-    return ZErrorState(
-      title: s['loadFailedTitle'],
-      message: s['loadFailedBody'],
-      retryLabel: s['retry'],
+    final offline = e is JobsApiException && e.offline;
+    return ProRetryState(
+      icon: offline ? Icons.cloud_off_outlined : Icons.error_outline,
+      art: offline ? const ProStateImage.offline() : null,
+      title: s[offline ? 'offlineTitle' : 'loadFailedTitle'],
+      body: s[offline ? 'offlineBody' : 'loadFailedBody'],
       onRetry: onRetry,
     );
   }
 }
 
-/// Ref 87: the server-side failure page of the home and orders tabs.
+/// The server-side failure page of the home and orders tabs.
 class ProServerErrorState extends StatelessWidget {
   const ProServerErrorState({
     super.key,
@@ -57,23 +52,63 @@ class ProServerErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return ProCenteredState(
-      titleSize: 28,
-      illustration: const ProServerStateIllustration(),
+    return ProRetryState(
+      retryKey: retryKey,
+      icon: Icons.plumbing_outlined,
+      art: const ProStateImage.serverError(),
       title: s['serverErrorTitle'],
-      message: s['serverErrorBody'],
-      child: FilledButton.icon(
-        key: retryKey,
-        onPressed: onRetry,
-        icon: const Icon(Icons.refresh, size: 20),
-        label: Text(s['retry']),
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+      body: s['serverErrorBody'],
+      onRetry: onRetry,
+    );
+  }
+}
+
+/// V3.1 load state (section 12): the state page with an outlined «Повторить» under the text.
+class ProRetryState extends StatelessWidget {
+  const ProRetryState({
+    super.key,
+    this.retryKey,
+    required this.icon,
+    this.art,
+    required this.title,
+    required this.body,
+    required this.onRetry,
+  });
+
+  final Key? retryKey;
+  final IconData icon;
+  final Widget? art;
+  final String title;
+  final String body;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final v31 = Theme.of(context).extension<ZV31>() ??
+        (Theme.of(context).brightness == Brightness.dark ? ZV31.workDark : ZV31.workLight);
+    return ProAccountPage(
+      icon: icon,
+      art: art,
+      title: title,
+      body: body,
+      extras: [
+        const SizedBox(height: ZSpace.md),
+        Center(
+          child: FilledButton(
+            key: retryKey,
+            onPressed: onRetry,
+            // Drawn outlined as in section 12; it stays the screen's one primary action.
+            style: FilledButton.styleFrom(
+              // 220 wide with the control border, as V3/State/Offline (127:204463).
+              minimumSize: const Size(220, 48),
+              backgroundColor: Colors.transparent,
+              foregroundColor: ZangarColors.of(context).ink,
+              side: BorderSide(color: v31.controlBorder),
+            ),
+            child: Text(Strings.of(context)['retry']),
           ),
         ),
-      ),
+      ],
     );
   }
 }

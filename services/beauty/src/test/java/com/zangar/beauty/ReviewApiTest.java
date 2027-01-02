@@ -158,7 +158,7 @@ class ReviewApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/pro/reviews").with(as(s.pro(), "pro")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(reviewId));
         mvc.perform(get("/api/v1/control/reviews?published=false").with(control()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(reviewId));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(reviewId));
         mvc.perform(put("/api/v1/control/reviews/" + reviewId + "/publication").with(control())
                         .contentType("application/json").content("{\"published\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.published").value(true)).andExpect(jsonPath("$.publishedAt").isNotEmpty());
@@ -192,11 +192,11 @@ class ReviewApiTest extends IntegrationBase {
         String id = createSpecific(s, "consumer-1", "review-key-04");
 
         mvc.perform(get("/api/v1/control/appointments?status=pending").with(control()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(id));
         mvc.perform(get("/api/v1/control/appointments/" + id).with(control()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.consumerSubject").doesNotExist())
-                .andExpect(jsonPath("$.consumerCancelReason").doesNotExist());
+                .andExpect(jsonPath("$.appointment.consumerSubject").doesNotExist())
+                .andExpect(jsonPath("$.appointment.consumerCancelReason").doesNotExist());
         mvc.perform(get("/api/v1/control/appointments")
                         .with(jwt().jwt(j -> j.subject("ctl-1")).authorities(new SimpleGrantedAuthority("ROLE_control"))))
                 .andExpect(status().isForbidden());

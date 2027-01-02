@@ -38,7 +38,7 @@ def run(cmd, attempts=3, base_delay=15, sleep=time.sleep, runner=None):
                 else "functional failure, not retried"
             print(f"::error::command failed ({kind}), exit {code}", flush=True)
             return code
-        delay = base_delay * attempt
+        delay = base_delay * 2 ** (attempt - 1)
         print(f"::warning::infrastructure failure on attempt {attempt}/{attempts}; retrying in {delay}s", flush=True)
         sleep(delay)
     return 1

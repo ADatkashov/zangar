@@ -11,7 +11,8 @@ public final class ControlFinanceDtos {
 
     public record PaymentRow(UUID intentId, UUID orderId, String orderNumber, String serviceTitle, UUID partnerId, String partnerName,
                       String status, String provider, int amountTenge, int commissionTenge, int refundedTenge, String currency,
-                      String createdAt, String mode, String method, String confirmedByRole, String confirmedAt, int openReturns) {}
+                      String createdAt, String mode, String method, String confirmedByRole, String confirmedAt, int openReturns,
+                      int discountTenge, String promoCode) {}
 
     public record StatusCount(String status, long count) {}
 

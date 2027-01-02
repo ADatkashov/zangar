@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_business/beauty/beauty_strings.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/notifications_screen.dart';
 import 'package:zangar_business/ui/queue_screen.dart';
@@ -28,15 +29,22 @@ void main() {
   });
 
   test('every literal s[...] key used in lib/ is defined', () {
-    final defined = Strings.tableKeys('ru');
+    final home = Strings.tableKeys('ru');
     final used = <String, String>{};
     final pattern = RegExp(r"\bs\[\s*'(\w+)'\s*\]");
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
       for (final m in pattern.allMatches(f.readAsStringSync())) {
-        used.putIfAbsent(m.group(1)!, () => f.path);
+        // The Beauty workspace has its own table.
+        used['${f.path.startsWith('lib/beauty/') ? 'beauty' : 'home'}:${m.group(1)}'] = f.path;
       }
     }
-    final missing = used.entries.where((e) => !defined.contains(e.key)).map((e) => '${e.key} (${e.value})').toList();
+    final missing = used.entries
+        .where((e) {
+          final [table, key] = e.key.split(':');
+          return !(table == 'beauty' ? BeautyStrings.table.keys.toSet() : home).contains(key);
+        })
+        .map((e) => '${e.key} (${e.value})')
+        .toList();
     expect(missing, isEmpty);
   });
 
@@ -47,6 +55,15 @@ void main() {
     expect(Strings('kk')['wd6'], 'Сн');
     expect(Strings('en')['companyStatusActive'], 'Active');
     expect(Strings('en')['mapTitle'], 'Map');
+  });
+
+  test('every Beauty string has all three languages and English has no Cyrillic', () {
+    final cyrillic = RegExp('[А-Яа-яӘәҒғҚқҢңӨөҰұҮүІі]');
+    for (final MapEntry(:key, value: texts) in BeautyStrings.table.entries) {
+      expect(texts, hasLength(3), reason: key);
+      expect(texts.every((t) => t.isNotEmpty), isTrue, reason: key);
+      expect(cyrillic.hasMatch(texts[2]), isFalse, reason: key);
+    }
   });
 
   for (final lang in ['ru', 'kk', 'en']) {

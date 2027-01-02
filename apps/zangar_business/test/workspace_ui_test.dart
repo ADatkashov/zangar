@@ -21,27 +21,59 @@ void main() {
       refundedTenge: 0,
     );
     await pump(t, api, openQueue: false);
-    for (final label in ['Новых заказов', 'В работе', 'Ожидают']) {
-      final tile = find.ancestor(of: find.text(label), matching: find.byType(Container));
-      expect(
-        find.descendant(of: tile, matching: find.text('1')),
-        findsWidgets,
-        reason: label,
-      );
+    for (final (key, count) in [('kpi-new', '1'), ('kpi-no-master', '1'), ('kpi-in-work', '0')]) {
+      expect(t.widget<Text>(find.byKey(Key(key))).data, count, reason: key);
     }
-    expect(find.text('Выручка'), findsOneWidget);
+    expect(find.text('Оплачено'), findsOneWidget);
     expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
-    final pendingOrder = find.text('№Z-100001');
+    final pendingOrder = find.byKey(const Key('overview-order-new'));
     await t.scrollUntilVisible(pendingOrder, 100);
     await t.pumpAndSettle();
     await t.tap(pendingOrder);
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('action-confirm')), findsOneWidget);
+    expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
     api.orders = [];
-    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();
-    expect(find.text('Новых заявок нет'), findsOneWidget);
+    expect(find.text('Всё под контролем'), findsOneWidget);
   });
+
+  testWidgets('home: the request is accepted on the card; search lists matches with a count and clears', (t) async {
+    final api = FakeApi([order(OrderStatus.pending, id: 'new', title: 'Замена смесителя', number: 'Z-100001')]);
+    await pump(t, api, openQueue: false);
+    await t.tap(find.byKey(const Key('overview-accept')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('confirm:new'));
+
+    await t.tap(find.byKey(const Key('tab-queue')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('orders-search')), 'электр');
+    await t.pumpAndSettle();
+    expect(find.text('Найдено: 1'), findsOneWidget);
+    await t.tap(find.byKey(const Key('orders-search-clear')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('orders-found')), findsNothing);
+  });
+
+  for (final lang in ['ru', 'kk', 'en']) {
+    testWidgets('$lang, dark, 320dp at 200% text: no overflow on home and notifications', (t) async {
+      final api = FakeApi([
+        order(OrderStatus.pending, id: 'new'),
+        order(OrderStatus.pending, id: 'more'),
+        order(OrderStatus.confirmed, id: 'free'),
+      ])..feedData = Feed(unread: 1, items: [FeedItem(id: 1, bookingId: 'new', orderNumber: 'HS-1', serviceTitle: 'Электрик', action: 'create', status: 'pending', at: DateTime(2026, 12, 8, 10), read: false)]);
+      await pump(t, api, openQueue: false, size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
+      expect(t.takeException(), isNull);
+      await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, -2000));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, 3000));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('tab-notifications')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  }
 
   testWidgets('team: add a specialist, switch the shift, a refusal because of live jobs is explained', (t) async {
     final api = FakeApi([]);
@@ -65,10 +97,6 @@ void main() {
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-name')), findsOneWidget); // the card opens the employee profile
-    await t.tap(find.byKey(const Key('employee-tab-actions')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-edit')), 100);
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-edit')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('specialist-available')), 120, scrollable: find.byType(Scrollable).first);
@@ -80,23 +108,18 @@ void main() {
     await t.tap(find.byKey(const Key('specialist-save')));
     await t.pumpAndSettle();
     expect(api.calls, contains('updateSpecialist:sp1:Ерлан:true:false'));
-    await t.drag(find.byType(ListView), const Offset(0, 3000));
-    await t.pumpAndSettle();
     expect(find.text('Не на смене'), findsOneWidget);
-    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();
     api.updateError = const OrdersApiException(409, 'has_live_jobs');
     await t.tap(find.byKey(const Key('specialist-sp2')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('employee-tab-actions')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle-confirm')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-error')), 100);
+    expect(find.byKey(const Key('deactivation-blocked')), findsOneWidget);
+    await t.tap(find.byKey(const Key('biz-back')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-error')), findsOneWidget);
     expect(find.textContaining('текущие заказы'), findsWidgets);
@@ -105,11 +128,10 @@ void main() {
   testWidgets('schedule: default Mon-Fri is only stored on save; a day off is dropped', (t) async {
     final api = FakeApi([]);
     await pump(t, api, size: const Size(400, 1400));
-    await t.tap(find.byKey(const Key('tab-team')));
+    await t.tap(find.byKey(const Key('tab-calendar')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('team-menu')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('open-schedule')));
+    await t.ensureVisible(find.byKey(const Key('calendar-hours')));
+    await t.tap(find.byKey(const Key('calendar-hours')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('day-on-5')));
     await t.pump();
@@ -119,7 +141,7 @@ void main() {
     expect(find.text('График сохранён.'), findsOneWidget);
   });
 
-  testWidgets('notifications tab lists server events in plain words and marks them read', (t) async {
+  testWidgets('notifications tab lists server events; only «Прочитать все» marks them read', (t) async {
     final api = FakeApi([])
       ..feedData = Feed(
         unread: 1,
@@ -140,9 +162,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notification-1')), findsOneWidget);
     expect(find.text('Новый заказ'), findsOneWidget);
-    expect(find.text('Услуга: Электрик'), findsOneWidget);
-    expect(find.byKey(const Key('notifications-mark-all')), findsOneWidget);
+    expect(find.text('Электрик · 10:00'), findsOneWidget);
+    expect(find.byKey(const Key('notification-unread-1')), findsNothing);
+    expect(api.feedRead, isFalse);
+    api.feedData = Feed(unread: 0, items: api.feedData.items);
+    await t.tap(find.byKey(const Key('notifications-mark-all')));
+    await t.pumpAndSettle();
     expect(api.feedRead, isTrue);
+    expect(find.byKey(const Key('notifications-mark-all')), findsNothing);
     await t.tap(find.byKey(const Key('ntf-filter-company')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notifications-empty')), findsOneWidget); // no company-category source in the feed
@@ -166,19 +193,21 @@ void main() {
     await pump(t, api, openQueue: false);
     await t.tap(find.byKey(const Key('tab-notifications')));
     await t.pumpAndSettle();
-    expect(find.text('Новый заказ №HS-1'), findsOneWidget);
-    expect(find.text('Заказ завершён №HS-2'), findsOneWidget);
+    expect(find.text('Новый заказ'), findsOneWidget);
+    expect(find.text('№HS-1 · Электрик · 10:00'), findsOneWidget);
     expect(find.text('Клиент подтвердил выполнение'), findsOneWidget);
+    expect(find.text('№HS-2 · Электрик · 10:00'), findsOneWidget);
   });
 
-  testWidgets('team tab lists specialists with the linked state; empty state is explicit', (t) async {
+  testWidgets('team tab lists specialists without a Pro line; empty state is explicit', (t) async {
     final api = FakeApi([], team: [erlan, aida]);
     await pump(t, api);
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
     expect(find.text('Ерлан'), findsOneWidget);
-    expect(find.text('В ZANGAR Pro'), findsOneWidget);
-    expect(find.text('Не подключён'), findsOneWidget);
+    // BZ-V3-070: the Pro link state lives on the employee profile, not on the row.
+    expect(find.text('В ZANGAR Pro'), findsNothing);
+    expect(find.text('Не подключён'), findsNothing);
     final none = FakeApi([], team: []);
     await pump(t, none);
     await t.tap(find.byKey(const Key('tab-team')));
@@ -191,11 +220,13 @@ void main() {
       final api = FakeApi([order(OrderStatus.confirmed, sp: 'sp1')]);
       await pump(t, api, size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
       expect(t.takeException(), isNull);
+      await t.scrollUntilVisible(find.text('Электрик'), 100, scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first);
+      await t.pumpAndSettle();
       await t.tap(find.text('Электрик'));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
       final assign = find.byKey(const Key('action-assign'));
-      expect(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)), findsOneWidget);
       await t.scrollUntilVisible(assign, 100);
       await t.ensureVisible(assign);
       await t.pumpAndSettle();
@@ -205,7 +236,7 @@ void main() {
       expect(t.takeException(), isNull);
       await t.tap(find.byKey(const Key('pick-cancel')));
       await t.pumpAndSettle();
-      await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+      await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('tab-team')));
       await t.pumpAndSettle();

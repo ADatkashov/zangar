@@ -9,7 +9,7 @@ import 'package:zangar_pro/ui/work_schedule_screen.dart';
 import 'support/fake_jobs.dart';
 
 void main() {
-  testWidgets('profile «Мой график» opens the work schedule; «Календарь» leads to the month view', (t) async {
+  testWidgets('no block under Help; the read-only work schedule opens from the Schedule tab and back returns there', (t) async {
     t.view.physicalSize = const Size(411, 890);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -26,21 +26,21 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-profile')));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('profile-schedule')));
-    await t.tap(find.byKey(const Key('profile-schedule')));
+    expect(find.text('Отзывы и рейтинг'), findsOneWidget);
+    for (final gone in ['profile-schedule', 'profile-notifications', 'profile-language', 'profile-theme', 'profile-disputes', 'profile-support', 'profile-about', 'sign-out']) {
+      expect(find.byKey(Key(gone)), findsNothing, reason: 'the frame has nothing under Help');
+    }
+    await t.tap(find.byKey(const Key('tab-schedule')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('open-work-schedule')));
+    await t.tap(find.byKey(const Key('open-work-schedule')));
     await t.pumpAndSettle();
     expect(find.byType(WorkScheduleScreen), findsOneWidget);
 
-    await t.tap(find.text('Календарь'));
+    await t.tap(find.byTooltip(MaterialLocalizations.of(t.element(find.byType(WorkScheduleScreen))).backButtonTooltip));
     await t.pumpAndSettle();
     expect(find.byType(WorkScheduleScreen), findsNothing);
-    expect(t.widget<ScheduleScreen>(find.byType(ScheduleScreen)).initialMode, 'month');
 
-    // The tab bar still opens the day view.
-    await t.tap(find.byKey(const Key('tab-home')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('tab-schedule')));
-    await t.pumpAndSettle();
     expect(t.widget<ScheduleScreen>(find.byType(ScheduleScreen)).initialMode, 'day');
   });
 }

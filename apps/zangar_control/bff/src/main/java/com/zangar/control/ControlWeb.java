@@ -52,9 +52,17 @@ public class ControlWeb {
     }
 
     @Profile("!setup")
-    @Bean SecurityFilterChain security(HttpSecurity http, OAuth2AuthorizedClientRepository clients) throws Exception {
-        return http.authorizeHttpRequests(a -> a
-                .requestMatchers("/api/**", "/control/session", "/ws").authenticated()
+    @Bean SecurityFilterChain security(HttpSecurity http, OAuth2AuthorizedClientRepository clients,
+            org.springframework.security.oauth2.jwt.JwtDecoder decoder,
+            @Value("${control.media-origins}") String media, @Value("${control.map-origins}") String maps)
+            throws Exception {
+        return http.headers(h -> SecurityHeaders.apply(h, SecurityHeaders.contentSecurityPolicy(media, maps)))
+            .authorizeHttpRequests(a -> a
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/actuator/prometheus")
+                .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(
+                        ControlAccess.scrapeAllowed(decoder, context.getRequest().getHeader("Authorization"))))
+                .requestMatchers("/actuator/**").denyAll()
+                .requestMatchers("/api/**", "/beauty/**", "/flags/**", "/control/session", "/ws").authenticated()
                 .anyRequest().permitAll())
             .requestCache(c -> c.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

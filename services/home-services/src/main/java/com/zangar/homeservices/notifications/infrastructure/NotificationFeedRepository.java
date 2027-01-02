@@ -20,8 +20,11 @@ public class NotificationFeedRepository {
 
     NotificationFeedRepository(JdbcClient jdbc) { this.jdbc = jdbc; }
 
-    public Optional<UUID> partnerOf(String subject) {
-        return jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", subject).query(UUID.class).optional();
+    public record Member(UUID partnerId, String role, UUID specialistId) {}
+
+    public Optional<Member> memberOf(String subject) {
+        return jdbc.sql("SELECT partner_id, role, specialist_id FROM partner_member WHERE subject = :s").param("s", subject)
+                .query((rs, i) -> new Member(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class))).optional();
     }
 
     /** Active, unrestricted specialists only. */

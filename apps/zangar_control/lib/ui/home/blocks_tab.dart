@@ -8,13 +8,16 @@ import '../../catalog/catalog_api.dart';
 import '../../home/home_api.dart';
 import '../../home/home_models.dart';
 import '../../shell/unsaved_guard.dart';
+import '../dispute_v31.dart' show v31Scope;
 import '../localization/loc.dart';
+import '../v31_tabs.dart' show v31PhoneWidth;
 import 'block_card.dart';
 import 'home_parts.dart';
+import 'home_preview.dart';
 
 /// Order, visibility, card count and period of the Home blocks, for the common layout or one city.
 class BlocksTab extends StatefulWidget {
-  const BlocksTab({super.key, required this.api, required this.catalog, required this.guard, this.onHome, this.onSettings});
+  const BlocksTab({super.key, required this.api, required this.catalog, required this.guard, this.onHome, this.onSettings, this.cityPick});
   final HomeManagementApi api;
   final CatalogApi catalog;
 
@@ -22,6 +25,9 @@ class BlocksTab extends StatefulWidget {
   final SectionDraftGuard guard;
   final VoidCallback? onHome;
   final VoidCallback? onSettings;
+
+  /// Receives the city selector, which the page shows beside its tabs.
+  final ValueNotifier<CityPick?>? cityPick;
 
   @override
   State<BlocksTab> createState() => BlocksTabState();
@@ -39,6 +45,15 @@ class BlocksTabState extends State<BlocksTab> {
 
   bool get _dirty => _layout != null && !listEquals(_draft, _layout!.blocks);
   bool get _valid => _draft.every((b) => homePeriodValid(b.startsAt, b.endsAt));
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _cities.isEmpty) return;
+      widget.cityPick?.value = CityPick(value: _city, cities: _cities, onChanged: _busy ? null : _selectCity);
+    });
+  }
 
   @override
   void initState() {
@@ -141,16 +156,8 @@ class BlocksTabState extends State<BlocksTab> {
   Widget _head(Loc l, HomeLayout? layout, bool editable) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      HomeCityField(
-        key: const Key('home-city'),
-        value: _city,
-        cities: _cities,
-        nullLabel: l['hmCommonLayout'],
-        onChanged: _busy ? null : _selectCity,
-      ),
-      if (!editable) ...[const SizedBox(height: ZSpace.sm), HomeNotice(l['hmReadOnly'], icon: Icons.lock_outline)],
+      if (!editable) ...[HomeNotice(l['hmReadOnly'], icon: Icons.lock_outline), const SizedBox(height: ZSpace.sm)],
       if (layout != null && _city != null) ...[
-        const SizedBox(height: ZSpace.sm),
         HomeNotice(l[layout.overridden ? 'hmOwnLayout' : 'hmUsesCommon'], key: const Key('home-override-note')),
         if (layout.overridden && editable)
           Align(
@@ -162,90 +169,122 @@ class BlocksTabState extends State<BlocksTab> {
               label: Text(l['hmReset']),
             ),
           ),
+        const SizedBox(height: ZSpace.sm),
       ],
-      const SizedBox(height: ZSpace.sm),
     ],
   );
 
-  Widget _saveBar(Loc l, HomeLayout layout) {
+  /// Save (or create the city layout) under the list.
+  Widget _saveBar(Loc l, HomeLayout layout, {required bool wide}) {
     final creates = _city != null && !layout.overridden;
     final canSave = !_busy && _valid && (_dirty || creates);
-    return Container(
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: ZangarColors.of(context).outline))),
-      padding: const EdgeInsets.all(ZSpace.sm),
-      alignment: Alignment.center,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_saveError != null)
-              Text(_saveError!, key: const Key('home-save-error'), style: TextStyle(color: ZangarColors.of(context).danger))
-            else if (_dirty)
-              Text(l['hmUnsaved'], key: const Key('home-unsaved'), style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: ZSpace.xs),
-            FilledButton(
-              key: const Key('home-save'),
-              onPressed: canSave ? () => _write(() => widget.api.saveLayout(_draft, city: _city)) : null,
-              child: Text(l[creates ? 'hmCreateCityLayout' : 'hmSave']),
-            ),
-          ],
+    final z = ZV31.of(context);
+    final save = FilledButton(
+      key: const Key('home-save'),
+      style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
+      onPressed: canSave ? () => _write(() => widget.api.saveLayout(_draft, city: _city)) : null,
+      child: Text(l[creates ? 'hmCreateCityLayout' : 'hmSave']),
+    );
+    final state = _saveError != null
+        ? Text(_saveError!, key: const Key('home-save-error'), style: ZV31Text.caption.copyWith(color: z.dangerFg))
+        : _dirty
+        ? Text(l['hmUnsaved'], key: const Key('home-unsaved'), style: ZV31Text.caption.copyWith(color: z.inkMuted))
+        : null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (state != null) Padding(padding: const EdgeInsets.only(bottom: 4), child: state),
+          if (wide) Align(alignment: AlignmentDirectional.centerEnd, child: save) else save,
+        ],
+      ),
+    );
+  }
+
+  /// One bordered card of rows on a wide screen, flat rows between dividers on a phone.
+  Widget _row(int i, bool editable, bool wide) {
+    final z = ZV31.of(context);
+    final side = BorderSide(color: z.divider);
+    final first = i == 0, last = i == _draft.length - 1;
+    final r = Radius.circular(z.radiusCard);
+    return DecoratedBox(
+      key: ValueKey('${_draft[i].key}-$_generation'),
+      decoration: BoxDecoration(
+        color: z.surface,
+        borderRadius: wide ? BorderRadius.vertical(top: first ? r : Radius.zero, bottom: last ? r : Radius.zero) : null,
+        border: wide
+            ? Border(left: side, right: side, bottom: side, top: first ? side : BorderSide.none)
+            : Border(bottom: side),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: KeyedSubtree(
+          key: Key('home-block-${_draft[i].key}'),
+          child: BlockCard(
+            block: _draft[i],
+            index: i,
+            count: _draft.length,
+            editable: editable && !_busy,
+            onChanged: (b) => _change(i, b),
+            onMove: (by) => _move(i, i + by),
+          ),
         ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_content);
+
+  Widget _content(BuildContext context) {
     final l = Loc.of(context);
     final layout = _layout;
     final editable = AccessScope.can(context, Perm.catalogWrite);
     if (layout == null) {
-      final pending = HomePending(error: _error, onRetry: reload, onHome: widget.onHome, onSettings: widget.onSettings);
-      // A failed city read keeps the selector, so another layout can still be opened.
-      if (_cities.isEmpty) return pending;
-      return Column(
-        children: [
-          Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0), child: _head(l, null, editable)),
-          Expanded(child: pending),
-        ],
-      );
+      // A failed city read keeps the selector above, so another layout can still be opened.
+      return HomePending(error: _error, onRetry: reload, onHome: widget.onHome, onSettings: widget.onSettings);
     }
-    return Column(
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final side = box.maxWidth > 792 ? (box.maxWidth - 760) / 2 : ZSpace.md;
-              return ReorderableListView.builder(
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= v31PhoneWidth;
+        final preview = box.maxWidth >= 1080 && MediaQuery.textScalerOf(context).scale(16) <= 20;
+        final pad = wide ? 24.0 : 16.0;
+        final editor = Column(
+          children: [
+            Flexible(
+              child: ReorderableListView.builder(
                 key: const Key('home-blocks'),
-                padding: EdgeInsets.fromLTRB(side, ZSpace.md, side, ZSpace.md),
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
                 buildDefaultDragHandles: false,
                 header: _head(l, layout, editable),
                 itemCount: _draft.length,
                 onReorderItem: _move,
-                itemBuilder: (context, i) => Padding(
-                  key: ValueKey('${_draft[i].key}-$_generation'),
-                  padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                  child: KeyedSubtree(
-                    key: Key('home-block-${_draft[i].key}'),
-                    child: BlockCard(
-                      block: _draft[i],
-                      index: i,
-                      count: _draft.length,
-                      editable: editable && !_busy,
-                      onChanged: (b) => _change(i, b),
-                      onMove: (by) => _move(i, i + by),
-                    ),
-                  ),
+                itemBuilder: (context, i) => _row(i, editable, wide),
+              ),
+            ),
+            if (editable) _saveBar(l, layout, wide: wide),
+          ],
+        );
+        return Padding(
+          padding: EdgeInsets.fromLTRB(pad, wide ? 16 : 8, pad, 0),
+          child: !preview
+              ? Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 880), child: editor),
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: editor),
+                    const SizedBox(width: 16),
+                    SizedBox(width: 360, child: HomePreview(blocks: _draft)),
+                  ],
                 ),
-              );
-            },
-          ),
-        ),
-        if (editable) _saveBar(l, layout),
-      ],
+        );
+      },
     );
   }
 }

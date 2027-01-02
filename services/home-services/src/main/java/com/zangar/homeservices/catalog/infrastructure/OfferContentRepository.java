@@ -17,10 +17,6 @@ public class OfferContentRepository {
         this.jdbc = jdbc;
     }
 
-    public Optional<UUID> partnerOf(String subject) {
-        return jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", subject).query(UUID.class).optional();
-    }
-
     public boolean ownsOffer(UUID partner, UUID offer) {
         return jdbc.sql("SELECT count(*) FROM service_offer WHERE id = :o AND partner_id = :p").param("o", offer).param("p", partner).query(Long.class).single() > 0;
     }

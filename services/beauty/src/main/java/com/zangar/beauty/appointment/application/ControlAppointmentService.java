@@ -2,8 +2,12 @@ package com.zangar.beauty.appointment.application;
 
 import com.zangar.beauty.appointment.domain.AppointmentLifecycle;
 import com.zangar.beauty.appointment.domain.AppointmentView;
+import com.zangar.beauty.appointment.domain.ControlAppointmentDetail;
+import com.zangar.beauty.appointment.domain.ControlAppointmentFilter;
 import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
-import java.util.List;
+import com.zangar.beauty.appointment.infrastructure.ControlAppointmentRepository;
+import com.zangar.beauty.web.PageQuery;
+import com.zangar.beauty.web.PageResult;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,18 +16,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ControlAppointmentService {
     private final AppointmentReadRepository reads;
+    private final ControlAppointmentRepository registry;
 
-    ControlAppointmentService(AppointmentReadRepository reads) {
+    ControlAppointmentService(AppointmentReadRepository reads, ControlAppointmentRepository registry) {
         this.reads = reads;
+        this.registry = registry;
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentView> appointments(UUID partnerId, String status) {
-        return reads.controlAppointments(partnerId, AppointmentLifecycle.checkedStatus(status));
+    public PageResult<AppointmentView> appointments(ControlAppointmentFilter filter, PageQuery page) {
+        ControlAppointmentFilter checked = filter.withStatus(AppointmentLifecycle.checkedStatus(filter.status()));
+        return page.result(registry.count(checked), registry.page(checked, page.size(), page.offset()));
     }
 
     @Transactional(readOnly = true)
-    public AppointmentView appointment(UUID id) {
-        return reads.controlAppointment(id);
+    public ControlAppointmentDetail appointment(UUID id) {
+        return new ControlAppointmentDetail(reads.controlAppointment(id), registry.history(id));
     }
 }

@@ -10,7 +10,9 @@ import com.zangar.homeservices.payments.infrastructure.PaymentReturnRepository;
 import com.zangar.homeservices.payments.infrastructure.PaymentReturnRepository.LockedIntent;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import com.zangar.homeservices.payments.domain.OrderRefunded;
 import org.springframework.transaction.annotation.Transactional;
 import static com.zangar.homeservices.payments.domain.PaymentErrors.invalidState;
 import static com.zangar.homeservices.payments.domain.PaymentErrors.notFound;
@@ -26,7 +28,11 @@ public class DirectReturns {
     private final PaymentIntentRepository intents;
     private final PaymentEventRepository history;
 
-    DirectReturns(PaymentReturnRepository returns, PaymentIntentRepository intents, PaymentEventRepository history) {
+    private final ApplicationEventPublisher published;
+
+    DirectReturns(PaymentReturnRepository returns, PaymentIntentRepository intents, PaymentEventRepository history,
+                  ApplicationEventPublisher published) {
+        this.published = published;
         this.returns = returns;
         this.intents = intents;
         this.history = history;
@@ -40,9 +46,10 @@ public class DirectReturns {
         return returns.ofOrder(orderId);
     }
 
-    public Page page(String state, int limit, int offset) {
-        var items = returns.page(state, limit, offset);
-        return new Page(returns.count(state), items);
+    public Page page(String state, java.time.OffsetDateTime from, java.time.OffsetDateTime to, int limit, int offset) {
+        var items = returns.page(state, from, to, limit, offset);
+        var totals = returns.totals(state, from, to);
+        return new Page(totals.count(), totals.amountTenge(), items);
     }
 
     public ReturnView get(UUID returnId) {
@@ -110,6 +117,7 @@ public class DirectReturns {
         int refunded = in.refunded() + current.amountTenge();
         intents.recordRefunded(in.id(), refunded, PaymentLifecycle.statusAfterRefund(refunded, in.amount()));
         history.directEvent(in.id(), "payment.return_confirmed", role, actor, current.amountTenge(), null, note);
+        if (refunded == in.amount()) published.publishEvent(new OrderRefunded(in.orderId()));
         return get(returnId);
     }
 

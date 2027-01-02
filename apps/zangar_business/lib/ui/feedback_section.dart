@@ -110,20 +110,26 @@ class _FeedbackSectionState extends State<FeedbackSection> with LiveReload<Feedb
                         resolution: d.disputes[i].resolution,
                         createdAt: d.disputes[i].createdAt,
                         resolvedAt: d.disputes[i].resolvedAt,
+                        openedBy: d.disputes[i].openedBy,
                       ),
                     ),
                   );
                   if (mounted) await _load();
                 },
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(disputeReasonLabel(s, d.disputes[i].reason), style: t.titleSmall),
+            Text(
+              d.disputes[i].openedBy == 'business' ? disputeChipLabel(s, d.disputes[i].reason) : disputeReasonLabel(s, d.disputes[i].reason),
+              style: t.titleSmall,
+            ),
+            if (disputeOpenerLabel(s, d.disputes[i].openedBy) case final opener?)
+              Text('${s['disputeOpenedBy']}: $opener', key: Key('feedback-dispute-opener-$i'), style: t.bodyMedium?.copyWith(color: z.muted)),
             const SizedBox(height: ZSpace.xs),
             Text(d.disputes[i].description),
             const SizedBox(height: ZSpace.xs),
             Text(
               switch (d.disputes[i].status) {
                 DisputeStatus.open => s['disputeOpen'],
-                DisputeStatus.resolved => s['disputeResolved'],
+                DisputeStatus.resolved => s[d.disputes[i].openedBy == 'business' ? 'disputeResolvedNeutral' : 'disputeResolved'],
                 DisputeStatus.rejected => s['disputeRejected'],
                 DisputeStatus.cancelled => s['disputeCancelled'],
               },

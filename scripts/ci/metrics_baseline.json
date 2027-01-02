@@ -1,0 +1,19 @@
+{
+  "source": "docs/ci-cd/RELIABILITY_BASELINE.md",
+  "window": "2026-12-08..2026-12-29",
+  "values": {
+    "success_rate": 0.9255,
+    "cancelled_rate": 0.078,
+    "retry_rate": 0.028,
+    "infrastructure_share": 0.277,
+    "duration_p50_seconds": 152,
+    "duration_p95_seconds": 999,
+    "mttr_p50_hours": 0.6,
+    "pr_merge_p50_hours": 0.2,
+    "pr_merge_p95_hours": 7.4,
+    "queue_linux_p95_seconds": 323,
+    "queue_macos_p95_seconds": 2621,
+    "change_failure_rate": 0.229,
+    "cache_hit_rate": 0.988
+  }
+}

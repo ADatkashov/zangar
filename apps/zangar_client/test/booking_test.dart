@@ -1,3 +1,5 @@
+import 'package:zangar_design/zangar_design.dart' show ZV31;
+import 'package:zangar_client/verticals/vertical_module.dart';
 import 'package:zangar_client/shell/user_profile.dart';
 import 'package:zangar_client/catalog/catalog_repository.dart';
 import 'dart:async';
@@ -6,6 +8,8 @@ import 'package:zangar_client/shell/notification_center.dart';
 import 'package:zangar_client/shell/support_center.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_chat/zangar_chat.dart';
+import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_client/app.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
@@ -25,6 +29,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import 'checkout_fakes.dart';
 import 'orders_fakes.dart';
 import 'support.dart';
+import 'support/shell_steps.dart';
 
 /// Test double for the (not yet existing) booking contract. It lives in tests only and is never wired into the app.
 class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi {
@@ -293,8 +298,8 @@ class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetails
   Future<List<PriceProposal>> prices(String id) async => List.of(priceList);
 
   @override
-  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve}) async {
-    decisions.add('${approve ? 'approve' : 'reject'}:$priceId');
+  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve, int? revision}) async {
+    decisions.add('${approve ? 'approve' : 'reject'}:$priceId${revision == null ? '' : '@$revision'}');
     if (decideError != null) throw decideError!;
     final i = priceList.indexWhere((p) => p.id == priceId);
     final o = priceList[i];
@@ -381,19 +386,19 @@ final fixedNow = DateTime.utc(2026, 12, 3, 3);
 FakeOrdersApi lastOrders = FakeOrdersApi();
 
 Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
-    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder, FakeOrdersApi? orders, ThreadsApi? threads, UserProfile? profile, MapsLauncher? maps, RealtimeClient? realtime}) async {
+    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder, FakeOrdersApi? orders, ThreadsApi? threads, UserProfile? profile, MapsLauncher? maps, RealtimeClient? realtime, ChatServices? chat, PushService? push, List<VerticalModule> modules = const [], String lang = 'ru'}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
-  t.platformDispatcher.localesTestValue = [const Locale('ru')];
+  t.platformDispatcher.localesTestValue = [Locale(lang)];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
   t.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
   final h = Harness();
   lastOrders = orders ?? FakeOrdersApi();
   final app = b == null
-      ? ZangarApp(controller: h.controller, now: () => fixedNow, notifications: notifications, support: support, realtime: realtime)
-      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder, orders: lastOrders, threads: threads, ordersPoll: Duration.zero, profile: profile, maps: maps, realtime: realtime);
+      ? ZangarApp(verticals: VerticalRegistry(modules), controller: h.controller, chat: chat, push: push, now: () => fixedNow, notifications: notifications, support: support, realtime: realtime)
+      : ZangarApp(verticals: VerticalRegistry(modules), controller: h.controller, chat: chat, push: push, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder, orders: lastOrders, threads: threads, ordersPoll: Duration.zero, profile: profile, maps: maps, realtime: realtime);
   await t.pumpWidget(wrap == null ? app : wrap(app));
   await h.controller.bootstrap();
   await t.pumpAndSettle();
@@ -408,7 +413,12 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
 
 /// ZANGAR home -> the one catalog with a category chosen, so that the concrete services are listed.
 Future<void> openHomeServices(WidgetTester t) async {
-  await t.tap(find.byKey(const Key('category-tile-k1')));
+  await tapOnHome(t, 'all-categories');
+  await pause(t);
+  // A catalog that failed to load or is still loading has no chips to choose from.
+  final chip = find.byKey(const Key('catalog-filter-k1'));
+  if (chip.evaluate().isEmpty) return;
+  await t.tap(chip);
   await pause(t);
 }
 
@@ -430,12 +440,12 @@ Future<void> placeOrder(WidgetTester t, {String street = 'ул. Абая 1', Str
   await tapKey('order-button');
   await tapKey('checkout-time');
   await tapKey('slot-$slot');
-  await tapKey('checkout-next'); // -> address
+  await tapKey('checkout-address-row');
   await tapKey('checkout-address-field');
   await t.enterText(find.byKey(const Key('address-search')), street);
   await t.pump(const Duration(milliseconds: 600));
   await tapKey('use-manual');
-  await tapKey('checkout-next'); // -> confirmation
+  await tapKey('checkout-next'); // "Сохранить адрес": back to the checkout
   await tapKey('checkout-next'); // create the order
   await tapKey('checkout-next'); // "Отслеживать заказ"
 }
@@ -446,7 +456,7 @@ void main() {
     expect(find.byKey(const Key('home-error')), findsOneWidget);
     expect(find.text('Сервис пока не подключён'), findsOneWidget);
     expect(find.byKey(const Key('banner-cta')), findsNothing); // no invented banners, categories or prices
-    await t.tap(find.byKey(const Key('tab-catalog')));
+    await openCatalogTab(t);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('catalog-error')), findsOneWidget);
     expect(find.text('Не удалось загрузить услуги'), findsOneWidget);
@@ -478,7 +488,8 @@ void main() {
     await t.tap(find.byKey(const Key('catalog-filter-all')));
     await pause(t);
     expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget);
-    expect(find.text('Электрик'), findsNothing);
+    // No filtered result list any more; the V2 "Popular services" grid under the categories may name the service.
+    expect(find.byKey(Key('service-${electrician.id}')), findsNothing);
   });
 
   testWidgets('empty list and error with retry', (t) async {
@@ -508,7 +519,7 @@ void main() {
     expect(b.submits, 1);
     expect(find.byKey(const Key('order-history')), findsOneWidget);
     expect(find.text('Ожидает подтверждения'), findsWidgets);
-    expect(find.text('Заказ создан'), findsOneWidget); // a real event, nothing is confirmed locally
+    expect(find.textContaining('Заказ создан'), findsOneWidget); // a real event, nothing is confirmed locally
     expect(find.text('Заказ принят в работу'), findsNothing);
   });
 
@@ -543,7 +554,7 @@ void main() {
     await signedIn(t, b);
     final scaffold = t.widget<Scaffold>(find.byType(Scaffold).first);
     // The first Scaffold is the signed-in shell, which paints the dark Home page colour.
-    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF0D0C17));
+    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, ZV31.clientDark.bg);
     expect(Theme.of(t.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
     await t.ensureVisible(find.byKey(const Key('service-el')));
     await t.pumpAndSettle();

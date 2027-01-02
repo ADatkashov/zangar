@@ -1,0 +1,89 @@
+[
+  {
+    "mode": "orders",
+    "users": 100,
+    "journeys": 100,
+    "failures": 100,
+    "errors": {
+      "catalog.timeout": 100
+    },
+    "signed": true,
+    "p95ms": 14378.793354000001,
+    "successP95ms": null
+  },
+  {
+    "mode": "catalog",
+    "users": 100,
+    "journeys": 300,
+    "failures": 231,
+    "errors": {
+      "catalog.timeout": 181,
+      "catalog.429": 49,
+      "catalog.500": 1
+    },
+    "signed": false,
+    "p95ms": 9831.659309000002,
+    "successP95ms": 5790.2935069999985
+  },
+  {
+    "mode": "signed-catalog",
+    "users": 100,
+    "journeys": 300,
+    "failures": 0,
+    "errors": {},
+    "signed": true,
+    "p95ms": 3607.502629,
+    "successP95ms": 3607.5009059999998
+  },
+  {
+    "mode": "signed-catalog",
+    "users": 500,
+    "journeys": 1500,
+    "failures": 1009,
+    "errors": {
+      "catalog.timeout": 966,
+      "catalog.500": 43
+    },
+    "signed": true,
+    "p95ms": 7032.843616999999,
+    "successP95ms": 6307.225987
+  },
+  {
+    "mode": "reconnect",
+    "users": 100,
+    "journeys": 300,
+    "failures": 0,
+    "errors": {},
+    "signed": false,
+    "p95ms": 1659.0675730000003,
+    "successP95ms": 1659.0651689999995
+  },
+  {
+    "maxActive": 5,
+    "maxPending": 189
+  },
+  {
+    "mode": "recovery",
+    "users": 100,
+    "journeys": 3000,
+    "failures": 2900,
+    "errors": {
+      "catalog.transport": 2900
+    },
+    "signed": true,
+    "p95ms": 408.17008699999997,
+    "successP95ms": 1552.1429469999998
+  },
+  {
+    "mode": "signed-catalog",
+    "users": 100,
+    "journeys": 300,
+    "failures": 263,
+    "errors": {
+      "catalog.timeout": 263
+    },
+    "signed": true,
+    "p95ms": 8278.881184,
+    "successP95ms": 5232.092304000001
+  }
+]

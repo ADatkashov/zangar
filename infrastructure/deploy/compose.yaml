@@ -1,0 +1,20 @@
+# One Compose project per service (`-p zangar-<service>`), so a release or rollback never touches another service.
+# Every value comes from deploy.sh; secrets come from ENV_FILE (mode 0600 on the host, never in Git).
+services:
+  app:
+    image: ${IMAGE:?set by deploy.sh}
+    restart: unless-stopped
+    env_file: ${ENV_FILE:?set by deploy.sh}
+    ports:
+      - "${HOST_PORT:?}:${CONTAINER_PORT:?}"
+    # Internal calls (e.g. FEATURE_FLAGS_URL) go to the sibling service on the same host.
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    mem_limit: ${MEM_LIMIT:-1g}
+    cpus: ${CPU_LIMIT:-1.0}
+    pids_limit: 512
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 40s
+    logging:
+      driver: json-file
+      options: {max-size: "20m", max-file: "5"}

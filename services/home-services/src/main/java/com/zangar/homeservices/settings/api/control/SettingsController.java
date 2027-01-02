@@ -35,7 +35,7 @@ class SettingsController {
 
     record WindowBody(@NotNull OffsetDateTime startsAt, @NotNull OffsetDateTime endsAt, @NotNull String reason) {}
 
-    private static final String READ = "hasAuthority('ROLE_control')";
+    private static final String READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
     private static final String MANAGE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ADMINS_MANAGE')";
 
     private final NotificationSettingsService notifications;

@@ -1,0 +1,8 @@
+# Only used by verify.sh, loopback with random ports for synthetic inputs.
+services:
+  collector:
+    ports: ["127.0.0.1::4318"]
+  tempo:
+    ports: ["127.0.0.1::3200"]
+  loki:
+    ports: ["127.0.0.1::3100"]

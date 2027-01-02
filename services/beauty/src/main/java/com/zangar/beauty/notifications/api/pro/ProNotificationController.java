@@ -1,5 +1,6 @@
 package com.zangar.beauty.notifications.api.pro;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.notifications.application.NotificationFeedService;
 import com.zangar.beauty.notifications.domain.Feed;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.SPECIALIST)
 public class ProNotificationController {
     private final NotificationFeedService notifications;
 

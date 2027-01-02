@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../disputes/disputes_api.dart';
 import '../events/events_api.dart';
+import '../notifications/control_notifications_api.dart';
 import '../shell/insights_api.dart';
 import '../net/control_timeouts.dart';
 part 'control_payment.dart';
@@ -282,17 +283,7 @@ abstract interface class LedgerApi {
   Future<Map<String, int>> ledgerTotals();
 }
 
-Future<Map<String,int>> readTotals(ControlOrdersApi api) async {
-  if (api is! LedgerApi) return const {};
-  try {
-    return await (api as LedgerApi).ledgerTotals();
-  } catch (_) {
-    // Older deployments may lack totals. Never substitute a partial page sum.
-    return const {};
-  }
-}
-
-class HttpControlOrdersApi with InsightsFetch, EventsFetch implements LedgerApi, ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
+class HttpControlOrdersApi with InsightsFetch, EventsFetch, NotificationsFetch implements LedgerApi, ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
   @override
   Future<Map<String,int>> ledgerTotals() async =>
       (await _get('/api/v1/control/payments/totals') as Map).cast<String,int>();

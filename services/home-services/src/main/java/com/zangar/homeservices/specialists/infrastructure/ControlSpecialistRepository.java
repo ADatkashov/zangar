@@ -45,16 +45,18 @@ public class ControlSpecialistRepository {
 
     public record Requests(List<ConnectionRequest> items, long total, RequestCounts counts) {}
 
-    public Requests requests(String status, String text, int limit, int offset) {
+    public Requests requests(String status, String text, UUID partnerId, String city, int limit, int offset) {
         String where = " " + """
                  WHERE (CAST(:st AS text) IS NULL OR r.status = :st)
+                   AND (CAST(:partner AS uuid) IS NULL OR p.id = :partner)
+                   AND (CAST(:city AS text) IS NULL OR EXISTS (SELECT 1 FROM service_offer c WHERE c.partner_id = p.id AND c.city = :city))
                    AND (:q = '' OR strpos(lower(concat_ws(' ', s.name, s.phone, s.specialty_ru, p.name)), lower(:q)) > 0)""";
         var items = jdbc.sql(REQUEST_COLUMNS + where + " ORDER BY r.created_at DESC, r.id DESC LIMIT :limit OFFSET :offset")
-                .param("st", status).param("q", text).param("limit", limit).param("offset", offset)
+                .param("st", status).param("q", text).param("partner", partnerId).param("city", city).param("limit", limit).param("offset", offset)
                 .query(this::requestRow).list();
         long total = jdbc.sql("SELECT count(*) FROM specialist_connection_request r JOIN specialist s ON s.id = r.specialist_id "
                         + "JOIN partner p ON p.id = s.partner_id" + where)
-                .param("st", status).param("q", text).query(Long.class).single();
+                .param("st", status).param("q", text).param("partner", partnerId).param("city", city).query(Long.class).single();
         RequestCounts counts = jdbc.sql("""
                 SELECT count(*) FILTER (WHERE status = 'new'), count(*) FILTER (WHERE status = 'in_review'),
                        count(*) FILTER (WHERE status = 'approved'), count(*) FILTER (WHERE status = 'rejected')
@@ -83,12 +85,13 @@ public class ControlSpecialistRepository {
                 .param("actor", actor).update();
     }
 
-    public void approve(UUID specialist) {
-        jdbc.sql("UPDATE specialist SET verified = true, restricted = false WHERE id = :s").param("s", specialist).update();
+    public void verify(UUID specialist) {
+        jdbc.sql("UPDATE specialist SET verified = true WHERE id = :s").param("s", specialist).update();
     }
 
-    public void restrict(UUID specialist) {
-        jdbc.sql("UPDATE specialist SET restricted = true WHERE id = :s").param("s", specialist).update();
+    /** False when the account was already restricted. */
+    public boolean restrict(UUID specialist) {
+        return jdbc.sql("UPDATE specialist SET restricted = true WHERE id = :s AND NOT restricted").param("s", specialist).update() == 1;
     }
 
     /** {@code sort} must be {@link #sortable}; {@code st} is null, active or inactive. */

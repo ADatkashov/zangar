@@ -4,167 +4,75 @@ import 'package:zangar_design/zangar_design.dart';
 import '../config.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
-import 'profile_green_scaffold.dart';
-import '../ui/pro_palette.dart';
+import '../ui/pro_v31.dart';
 
-/// Refs 71/72: language and theme are full screens (title + hint, selectable
-/// cards, [Подтвердить]); the choice is applied only on confirm.
-class ProfileChoiceScreen<T> extends StatefulWidget {
-  const ProfileChoiceScreen({
-    super.key,
-    required this.title,
-    required this.hint,
-    required this.options,
-    required this.current,
-    required this.onConfirm,
-    required this.confirmKey,
-    this.confirmLabel = 'confirm',
-  });
-
-  final String title;
-  final String hint;
-  final List<(T, String, Key)> options;
-  final T current;
-  final void Function(T) onConfirm;
-  final Key confirmKey;
-
-  /// Strings key of the confirm button label (ref 71 «Подтвердить», ref 72 «Сохранить»).
-  final String confirmLabel;
-
-  @override
-  State<ProfileChoiceScreen<T>> createState() => _ProfileChoiceScreenState<T>();
-}
-
-class _ProfileChoiceScreenState<T> extends State<ProfileChoiceScreen<T>> {
-  late T _picked = widget.current;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ProfileGreenScaffold(
-      title: widget.title,
-      subtitle: widget.hint,
-      body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          for (final o in widget.options)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              // The radio glyph is the only visual cue of the choice.
-              child: Semantics(
-                button: true,
-                inMutuallyExclusiveGroup: true,
-                checked: _picked == o.$1,
-                child: InkWell(
+/// `V3/SheetHeader` and radio rows (frames 127:203951, 127:203968): a tap applies the choice and closes the sheet.
+Future<void> _showChoiceSheet<T>(
+  BuildContext context, {
+  required String title,
+  required T current,
+  required List<(T, String, Key)> options,
+  required void Function(T) onPicked,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (sheet) => ProV31(
+    child: SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ZV31SheetHeader(title: title, closeLabel: Strings.of(context)['close']),
+            const SizedBox(height: ZSpace.sm),
+            for (final o in options)
+              ZV31ChoiceRow(
                 key: o.$3,
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => setState(() => _picked = o.$1),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: _picked == o.$1
-                          ? z.primary
-                          : z.muted.withValues(alpha: 0.3),
-                      width: _picked == o.$1 ? 2 : 1,
-                    ),
-                    color: _picked == o.$1
-                        ? z.primary.withValues(alpha: 0.08)
-                        : null,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          o.$2,
-                          style: t.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        _picked == o.$1
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_off,
-                        color: _picked == o.$1 ? z.primary : z.muted,
-                      ),
-                    ],
-                  ),
-                ),
+                radio: true,
+                title: o.$2,
+                selected: o.$1 == current,
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  onPicked(o.$1);
+                },
               ),
-              ),
-            ),
-        ],
-      ),
-      bottom: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            key: widget.confirmKey,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            onPressed: () {
-              widget.onConfirm(_picked);
-              Navigator.of(context).pop();
-            },
-            child: Text(s[widget.confirmLabel]),
-          ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-/// Language screen (ref 71); applies on [Подтвердить].
-Future<void> showProfileLanguageSheet(
-  BuildContext context,
-  AppSettings settings,
-) {
-  final s = Strings.of(context);
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ProfileChoiceScreen<String>(
-        title: s['languageScreenTitle'],
-        hint: s['languageHint'],
-        current: s.lang,
-        confirmKey: const Key('lang-confirm'),
-        onConfirm: settings.setLanguage,
-        options: const [
-          ('kk', 'Қазақша', Key('lang-opt-kk')),
-          ('ru', 'Русский', Key('lang-opt-ru')),
-          ('en', 'English', Key('lang-opt-en')),
-        ],
-      ),
     ),
+  ),
+);
+
+Future<void> showProfileLanguageSheet(BuildContext context, AppSettings settings) {
+  final s = Strings.of(context);
+  return _showChoiceSheet<String>(
+    context,
+    title: s['language'],
+    current: s.lang,
+    onPicked: settings.setLanguage,
+    options: const [
+      ('kk', 'Қазақша', Key('lang-opt-kk')),
+      ('ru', 'Русский', Key('lang-opt-ru')),
+      ('en', 'English', Key('lang-opt-en')),
+    ],
   );
 }
 
-/// Theme screen (ref 72); applies on [Подтвердить].
 Future<void> showProfileThemeSheet(BuildContext context, AppSettings settings) {
   final s = Strings.of(context);
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ProfileChoiceScreen<ThemeMode>(
-        title: s['themeScreenTitle'],
-        hint: s['themeHint'],
-        current: settings.themeMode,
-        confirmKey: const Key('theme-confirm'),
-        confirmLabel: 'saveBtn',
-        onConfirm: settings.setTheme,
-        options: [
-          (ThemeMode.light, s['themeLight'], const Key('theme-opt-light')),
-          (ThemeMode.dark, s['themeDark'], const Key('theme-opt-dark')),
-          (ThemeMode.system, s['themeSystem'], const Key('theme-opt-system')),
-        ],
-      ),
-    ),
+  return _showChoiceSheet<ThemeMode>(
+    context,
+    title: s['themeSheetTitle'],
+    current: settings.themeMode,
+    onPicked: settings.setTheme,
+    options: [
+      (ThemeMode.system, s['themeSystem'], const Key('theme-opt-system')),
+      (ThemeMode.light, s['themeLight'], const Key('theme-opt-light')),
+      (ThemeMode.dark, s['themeDark'], const Key('theme-opt-dark')),
+    ],
   );
 }
 
@@ -177,112 +85,92 @@ Future<void> showProfileAbout(BuildContext context) async {
     builder: (context) => AlertDialog(
       key: const Key('about-dialog'),
       title: Text(s['aboutApp']),
-      content: Text(
-        '${s['versionLabel'].replaceAll('{v}', version)}\n\n${s['aboutBody']}',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(s['close']),
-        ),
-      ],
+      content: Text('${s['versionLabel'].replaceAll('{v}', version)}\n\n${s['aboutBody']}'),
+      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close']))],
     ),
   );
 }
 
-/// Ref 80: sign-out is a bottom sheet (drag handle, close button, rose logout tile,
-/// centered copy, red confirm + grey cancel), not a centered dialog. Returns true when confirmed.
+/// Frame 127:203984: a dialog with a tinted «Выйти» and a quiet «Назад». Returns true when confirmed.
 Future<bool> confirmProfileSignOut(BuildContext context) async {
   final s = Strings.of(context);
   final z = ZangarColors.of(context);
-  final t = Theme.of(context).textTheme;
-  final dark = Theme.of(context).brightness == Brightness.dark;
-  final yes = await showModalBottomSheet<bool>(
+  final yes = await showDialog<bool>(
     context: context,
-    builder: (ctx) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: z.outline,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                key: const Key('logout-close'),
-                tooltip: s['close'],
-                onPressed: () => Navigator.pop(ctx, false),
-                icon: const Icon(Icons.close),
-              ),
-            ),
-            Center(
-              child: Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: dark
-                      ? ProPalette.dangerTintDark
-                      : ProPalette.dangerTintLight,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(Icons.logout, color: z.danger, size: 30),
-              ),
-            ),
-            const SizedBox(height: ZSpace.md),
-            Text(
-              s['logoutTitle'],
-              textAlign: TextAlign.center,
-              style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: ZSpace.sm),
-            Text(
-              s['logoutBody'],
-              textAlign: TextAlign.center,
-              style: t.bodyMedium?.copyWith(color: z.muted),
-            ),
-            const SizedBox(height: ZSpace.lg),
-            FilledButton(
-              key: const Key('logout-confirm'),
-              onPressed: () => Navigator.pop(ctx, true),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(54),
-                backgroundColor: z.danger,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(s['logoutConfirm']),
-            ),
-            const SizedBox(height: ZSpace.sm),
-            FilledButton(
-              key: const Key('logout-cancel'),
-              onPressed: () => Navigator.pop(ctx, false),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
-                backgroundColor: z.card,
-                foregroundColor: z.ink,
-                side: BorderSide(color: z.outline),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(s['cancelAction']),
-            ),
-          ],
-        ),
+    builder: (ctx) => AlertDialog(
+      scrollable: true,
+      title: Text(s['logoutTitle'], style: ZV31Text.section.copyWith(color: z.ink)),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['logoutBody'], style: ZV31Text.body.copyWith(color: z.muted)),
+          const SizedBox(height: ZSpace.lg),
+          ProfileSignOutButton(
+            key: const Key('logout-confirm'),
+            label: s['logoutConfirm'],
+            margin: EdgeInsets.zero,
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+          TextButton(
+            key: const Key('logout-cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s['logoutBack']),
+          ),
+        ],
       ),
     ),
   );
   return yes == true;
 }
+
+/// The danger-tinted «Выйти» button of the settings, the profile and the confirmation.
+class ProfileSignOutButton extends StatelessWidget {
+  const ProfileSignOutButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.margin = const EdgeInsets.fromLTRB(20, ZSpace.md, 20, ZSpace.sm),
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final ZV31Glyph? icon;
+  final EdgeInsets margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: margin,
+      child: FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          backgroundColor: z.danger.withValues(alpha: .1),
+          foregroundColor: z.danger,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon case final icon?) ...[ZV31Icon(icon, size: 20, color: z.danger), const SizedBox(width: 8)],
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The language's own name, the same in every interface language.
+String profileLanguageName(String lang) => switch (lang) {
+  'kk' => 'Қазақша',
+  'en' => 'English',
+  _ => 'Русский',
+};
+
+String profileThemeName(Strings s, ThemeMode mode) => switch (mode) {
+  ThemeMode.light => s['themeLight'],
+  ThemeMode.dark => s['themeDark'],
+  ThemeMode.system => s['themeSystem'],
+};

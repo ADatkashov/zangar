@@ -1,0 +1,3 @@
+# Accepted findings of the Dependency Scan. Every entry needs: id, expired_at (at most 90 days ahead) and a statement
+# naming the owner, why it is accepted and the plan to fix it. Checked by tests/test_workflow_security.py.
+vulnerabilities: []

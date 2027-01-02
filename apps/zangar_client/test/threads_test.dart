@@ -286,13 +286,12 @@ void main() {
       expect(find.text('Смеситель установлен, но протекает.'), findsOneWidget);
       expect(find.byKey(const Key('dispute-status')), findsOneWidget);
       expect(find.text('Спор принят, смотрим фото.'), findsOneWidget);
-      expect(find.text('Поддержка ZANGAR'), findsOneWidget);
+      expect(find.textContaining('Поддержка ZANGAR'), findsOneWidget);
       expect(find.byKey(const Key('thread-cancel-dispute')), findsOneWidget);
-      expect(find.byKey(const Key('thread-input')), findsNothing); // ref 26: composer sits behind the button
-      await tapKey(t, 'thread-add-message');
       expect(find.byKey(const Key('thread-input')), findsOneWidget);
 
-      await t.tap(find.byKey(const Key('thread-photo-gallery')));
+      await tapKey(t, 'thread-attach');
+      await tapKey(t, 'thread-photo-gallery');
       await pause(t);
       await t.enterText(find.byKey(const Key('thread-input')), 'Прикладываю фото протечки');
       await tapKey(t, 'thread-send');
@@ -319,12 +318,22 @@ void main() {
       await pause(t);
       await tapKey(t, 'menu-support');
       await tapKey(t, 'support-appeals');
+      await t.tap(find.byKey(const Key('appeals-filter-closed')));
+      await pause(t);
       await tapKey(t, 'support-request-s1');
 
       expect(find.byKey(const Key('thread-screen')), findsOneWidget);
       expect(find.text('Не назначен мастер'), findsWidgets); // header preview + the opening bubble
       expect(find.text('Здравствуйте! Мастер назначен.'), findsOneWidget);
       expect(find.byKey(const Key('thread-input')), findsOneWidget);
+
+      await t.enterText(find.byKey(const Key('thread-input')), 'Недописанный ответ');
+      await t.pump();
+      await t.binding.handlePopRoute();
+      await pause(t);
+      expect(find.byKey(const Key('unsaved-dialog')), findsOneWidget);
+      await tapKey(t, 'unsaved-stay');
+      expect(find.text('Недописанный ответ'), findsOneWidget);
 
       await t.enterText(find.byKey(const Key('thread-input')), 'Мастер ещё не приехал');
       await tapKey(t, 'thread-send');

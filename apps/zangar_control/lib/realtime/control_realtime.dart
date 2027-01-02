@@ -1,3 +1,4 @@
+import 'package:zangar_observability/zangar_observability.dart' as obs;
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
@@ -14,6 +15,7 @@ RealtimeClient controlRealtimeClient({required String serviceUrl, required Autho
     RealtimeClient(
       RealtimeConfig.forService(
         serviceUrl,
+        observer: (kind, elapsed) => obs.Diagnostics.realtime(kind.name, elapsed),
         replayPath: _replayPath,
         token: token,
         get: (url) => send(() => http.Request('GET', url)),

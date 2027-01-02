@@ -33,7 +33,7 @@ class EmulatorSmokeTest(unittest.TestCase):
     def test_a_dropped_transport_is_retried(self):
         done, calls = self.run_smoke("exec-out screencap*", 1)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(self.count(calls, "exec-out screencap"), 3)
+        self.assertEqual(self.count(calls, "exec-out screencap"), 5)
 
     def test_it_gives_up_after_three_attempts(self):
         done, calls = self.run_smoke("install*", 9)
@@ -44,6 +44,18 @@ class EmulatorSmokeTest(unittest.TestCase):
         done, calls = self.run_smoke("install*", 9, "INSTALL_FAILED_INSUFFICIENT_STORAGE")
         self.assertNotEqual(done.returncode, 0)
         self.assertEqual(self.count(calls, "install"), 1)
+
+    def test_the_theme_is_switched_under_the_running_app(self):
+        done, calls = self.run_smoke("nothing", 0)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        stop = calls.index("shell am force-stop kz.test")
+        after_dark_start = calls[[i for i, c in enumerate(calls) if c.startswith("shell monkey")][-1]:]
+        self.assertGreater(len(calls) - len(after_dark_start), stop)
+        self.assertEqual([c.split()[-1] for c in after_dark_start if "uimode night" in c], ["no", "yes", "no"])
+
+    def test_a_failure_leaves_emulator_evidence(self):
+        done, _ = self.run_smoke("install*", 9)
+        self.assertIn("emulator processes", done.stdout)
 
     def test_a_dead_app_still_fails(self):
         done, calls = self.run_smoke("shell pidof*", 9, "")

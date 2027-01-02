@@ -10,6 +10,11 @@ class DirectPaymentsServer {
   bool savedMethods = false;
   bool configDown = false;
   int amount = 15000;
+
+  /// Promo codes on offer; `SALE10` takes 10% off.
+  bool promoCodes = false;
+  String? promo;
+  int get discount => promo == null ? 0 : amount ~/ 10;
   String? blockedReason;
   String partner = 'ТОО «Мастер Сервис»';
   List<Map<String, Object?>> methods = [
@@ -95,13 +100,24 @@ class DirectPaymentsServer {
         return _ok({
           'mode': mode,
           'orderId': 'o1',
-          'amountTenge': amount,
+          'amountTenge': amount - discount,
+          'grossTenge': amount,
+          'discountTenge': discount,
+          'promoCode': promo,
+          'promoCodes': promoCodes,
           'currency': 'KZT',
           'payable': blockedReason == null,
           'blockedReason': blockedReason,
           'partnerName': partner,
           'methods': methods,
         });
+      case 'POST /me/marketing/orders/o1/promo':
+        if (body['code'] != 'SALE10') return _problem(422, 'promo_not_found');
+        promo = 'SALE10';
+        return _ok({'discountTenge': discount});
+      case 'DELETE /me/marketing/orders/o1/promo':
+        promo = null;
+        return http.Response('', 204);
       case 'GET /me/orders/o1/payment':
         return payment == null ? _problem(404, 'payment_not_found') : _ok(payment);
       case 'POST /me/orders/o1/payment-intents':

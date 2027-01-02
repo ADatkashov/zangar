@@ -1,5 +1,6 @@
 package com.zangar.homeservices.booking.application;
 
+import com.zangar.homeservices.shared.EveryShard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,6 +23,7 @@ class DecisionDeadlineSweeper {
 
     DecisionDeadlineSweeper(BookingExpiry service) { this.service = service; }
 
+    @EveryShard
     @Scheduled(initialDelayString = "${zangar.booking.deadline-sweep-initial-ms:30000}",
             fixedDelayString = "${zangar.booking.deadline-sweep-ms:30000}")
     void sweep() {

@@ -5,6 +5,8 @@ import '../ui/strings.dart';
 import '../shell/scope.dart';
 import 'home_cards.dart';
 import 'home_models.dart';
+import 'v31_widgets.dart';
+import '../account/account_widgets.dart' show AccountHeader;
 
 Future<void> openHomeSection(BuildContext context, String section, String title) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HomeSectionScreen(section: section, title: title)));
@@ -90,48 +92,42 @@ class _HomeSectionScreenState extends State<HomeSectionScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    return Scaffold(
-      key: const Key('section-screen'),
-      backgroundColor: c.page,
-      appBar: AppBar(backgroundColor: c.page, title: Text(widget.title)),
-      body: LayoutBuilder(
-        builder: (context, box) => ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
-          child: Builder(builder: (context) {
-            final u = context.hpx;
-            final rows = (_items.length + 1) ~/ 2;
-            return ListView.builder(
-              controller: _scroll,
-              padding: EdgeInsets.fromLTRB(u(32), u(16), u(32), u(60)),
-              itemCount: rows + 1,
-              itemBuilder: (context, row) {
-                if (row == rows) return _footer(s, c, u);
-                return Padding(
-                  padding: EdgeInsets.only(bottom: u(26)),
-                  child: ZCardGrid(children: [
-                    for (final card in _items.skip(row * 2).take(2)) HomeServiceCard(key: Key('section-${card.id}'), card: card, onFavorite: () => _favorite(card)),
-                  ]),
-                );
-              },
-            );
-          }),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AccountTheme(builder: (context) {
+        final s = Strings.of(context);
+        final z = ZV31.of(context);
+        return Scaffold(
+          key: const Key('section-screen'),
+          body: Column(children: [
+            AccountHeader(title: widget.title, backLabel: s['back']),
+            Expanded(
+              child: ListView.builder(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                itemCount: _items.length + 1,
+                itemBuilder: (context, row) {
+                  if (row == _items.length) return _footer(s, z);
+                  final card = _items[row];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: HomeServiceCard(key: Key('section-${card.id}'), card: card, onFavorite: () => _favorite(card)),
+                  );
+                },
+              ),
+            ),
+          ]),
+        );
+      });
 
-  Widget _footer(Strings s, ZHomeColors c, double Function(double) u) {
-    if (_loading) return Padding(padding: EdgeInsets.all(u(40)), child: const Center(child: CircularProgressIndicator()));
+  Widget _footer(Strings s, ZV31 z) {
+    final style = ZV31Text.body.copyWith(color: z.inkMuted);
+    if (_loading) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
     if (_error != null) {
       return Column(children: [
-        Text(s['homeListFailed'], style: zHomeText(size: u(28), color: c.hint)),
+        Text(s['homeListFailed'], style: style),
         TextButton(key: const Key('section-retry'), onPressed: () => _more(retry: true), child: Text(s['retry'])),
       ]);
     }
-    if (_items.isEmpty && !_hasMore) return Center(child: Text(s['homeListEmpty'], style: zHomeText(size: u(28), color: c.hint)));
+    if (_items.isEmpty && !_hasMore) return Center(child: Text(s['homeListEmpty'], style: style));
     return const SizedBox.shrink();
   }
 }

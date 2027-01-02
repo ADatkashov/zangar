@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/control/geo")
 class ControlGeoController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
 
     private final ControlGeoService geo;
@@ -29,7 +31,7 @@ class ControlGeoController {
     }
 
     @GetMapping("/districts")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<District> districts(@RequestParam(required = false) String city) {
         return geo.districts(city);
     }
@@ -47,7 +49,7 @@ class ControlGeoController {
     }
 
     @GetMapping("/zones")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     ZonePage zones(@RequestParam(required = false) String city, @RequestParam(required = false) String status,
                    @RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "20") int limit,
                    @RequestParam(defaultValue = "0") int offset) {
@@ -62,7 +64,7 @@ class ControlGeoController {
     }
 
     @GetMapping("/zones/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Zone zone(@PathVariable UUID id) {
         return geo.getZone(id);
     }
@@ -74,7 +76,7 @@ class ControlGeoController {
     }
 
     @GetMapping("/coverage")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Coverage coverage(@RequestParam String city, @RequestParam(defaultValue = "30") int days, @RequestParam(defaultValue = "") String q,
                       @RequestParam(required = false) Boolean covered, @RequestParam(defaultValue = "50") int limit,
                       @RequestParam(defaultValue = "0") int offset) {

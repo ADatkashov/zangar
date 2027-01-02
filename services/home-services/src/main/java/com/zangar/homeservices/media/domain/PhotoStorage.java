@@ -26,10 +26,31 @@ public interface PhotoStorage {
                 "storage_not_configured", "Photo storage is not enabled in this environment");
     }
 
+    /** Ends the key of the copy without metadata that a confirmation stores next to the upload key. */
+    String SEALED_SUFFIX = ".clean";
+
+    /**
+     * Remove a photo together with the other object of its pair (uploaded file and cleaned copy), so nothing of a removed
+     * record stays behind when an earlier confirmation was interrupted or the upload link was used again.
+     */
+    default void deletePhoto(String key) {
+        deleteImage(key);
+        deleteImage(key.endsWith(SEALED_SUFFIX) ? key.substring(0, key.length() - SEALED_SUFFIX.length()) : key + SEALED_SUFFIX);
+    }
+
     /** A short-lived URL to read one object (HTTP GET). The bucket stays private; callers authorise before asking. */
     default UploadTarget viewUrl(String key) {
         throw new com.zangar.homeservices.web.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "storage_not_configured", "Photo storage is not enabled in this environment");
     }
+
+    /** True when the implementation can read objects back; only then are uploads copied without their metadata. */
+    default boolean contentAccess() { return false; }
+
+    /** The whole object of the announced size, or null when it is not there. Only with {@link #contentAccess}. */
+    default byte[] readImage(String key, long sizeBytes) { return null; }
+
+    /** True when an object is stored under this key, whatever its size. Only with {@link #contentAccess}. */
+    default boolean holds(String key) { return false; }
 
     /** True only when the object really exists in storage with the announced size. */
     boolean exists(String key, long sizeBytes);

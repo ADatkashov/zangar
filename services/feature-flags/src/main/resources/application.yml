@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: ${SERVICE_NAME:feature-flags-service}
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:20s}
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:3000}
+  flyway:
+    # Runtime never migrates and never holds migration credentials. See application-migrate.yml.
+    enabled: false
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+logging:
+  structured:
+    format:
+      console: ecs
+zangar:
+  control:
+    # Comma-separated Keycloak subjects allowed to change flags (the bootstrap super admins of the other services).
+    # Empty by default: nobody can write.
+    bootstrap-super-admins: ${ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS:}
+  security:
+    issuer: ${OIDC_ISSUER}
+    audience: ${OIDC_AUDIENCE}
+    jwk-set-uri: ${OIDC_JWK_SET_URI}
+    allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
+    api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
+  registry:
+    # Token subjects allowed to read the shard registry in Control; empty means nobody.
+    reader-subjects: ${ZANGAR_REGISTRY_READERS:}
+management:
+  metrics:
+    distribution:
+      slo:
+        http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s,30s
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+springdoc:
+  swagger-ui:
+    enabled: false

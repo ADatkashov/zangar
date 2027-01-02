@@ -5,7 +5,6 @@ import static com.zangar.beauty.web.Inputs.blankToNull;
 import com.zangar.beauty.media.domain.PhotoStorage;
 import com.zangar.beauty.partner.domain.PartnerView;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,7 +22,8 @@ public class PartnerRepository {
 
     public Optional<PartnerView> find(UUID id) {
         return jdbc.sql("""
-                        SELECT id, name, city, address_text, latitude, longitude, logo_key, timezone, active
+                        SELECT id, name, city, address_text, latitude, longitude, logo_key, timezone, active,
+                            suspended_at IS NOT NULL AS suspended
                         FROM partner WHERE id = :id
                         """)
                 .param("id", id)
@@ -31,14 +31,8 @@ public class PartnerRepository {
                         rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("city"),
                         rs.getString("address_text"), rs.getBigDecimal("latitude"), rs.getBigDecimal("longitude"),
                         storage.viewUrlOrNull(rs.getString("logo_key")),
-                        rs.getString("timezone"), rs.getBoolean("active")))
+                        rs.getString("timezone"), rs.getBoolean("active"), rs.getBoolean("suspended")))
                 .optional();
-    }
-
-    public List<UUID> idsByName() {
-        return jdbc.sql("SELECT id FROM partner ORDER BY name, id")
-                .query(UUID.class)
-                .list();
     }
 
     public boolean memberExists(String subject) {
@@ -60,6 +54,20 @@ public class PartnerRepository {
                 .param("latitude", latitude)
                 .param("longitude", longitude)
                 .param("timezone", timezone)
+                .update();
+    }
+
+    public void updateProfile(UUID id, String name, String addressText, BigDecimal latitude, BigDecimal longitude) {
+        jdbc.sql("""
+                        UPDATE partner SET name = :name, address_text = :address, latitude = :latitude,
+                            longitude = :longitude, updated_at = current_timestamp
+                        WHERE id = :id
+                        """)
+                .param("name", name)
+                .param("address", blankToNull(addressText))
+                .param("latitude", latitude)
+                .param("longitude", longitude)
+                .param("id", id)
                 .update();
     }
 

@@ -18,6 +18,9 @@ import javax.crypto.spec.SecretKeySpec;
  * with atomic putIfAbsent slots; store keys contain only HMAC identifiers, never the phone number.
  */
 public final class OtpService {
+    /** Failed code checks one number may cost per hour, however many codes are sent to it. Successful checks do not count. */
+    static final int MAX_FAILED_CHECKS_PER_PHONE_PER_HOUR = 25;
+
     public enum SendResult { SENT, COOLDOWN, RATE_LIMITED, DELIVERY_FAILED }
     public enum VerifyResult { OK, INVALID, EXPIRED_OR_MISSING, TOO_MANY_ATTEMPTS }
 
@@ -80,9 +83,12 @@ public final class OtpService {
     private SendResult issue0(String phone, String ip, OtpConfig cfg, boolean deliver, OtpMessages.Language language) {
         String id = hasher.id(phone);
         if (cfg.resendCooldownSeconds() > 0 && !store.putIfAbsent("otp-cd:" + id, cfg.resendCooldownSeconds())) return SendResult.COOLDOWN;
-        if (!slot("phone", id, cfg.phoneSendLimit(phone, env, clock.millis())) || !slot("ip", hasher.id(ip == null ? "unknown" : ip), cfg.sendsPerIpPerHour())) {
+        // The caller's own address budget comes first: a refused caller must not use up this number's cooldown or hourly quota.
+        if (!slot("ip", hasher.id(ip == null ? "unknown" : ip), cfg.sendsPerIpPerHour())) {
+            store.take("otp-cd:" + id);
             return SendResult.RATE_LIMITED;
         }
+        if (!slot("phone", id, cfg.phoneSendLimit(phone, env, clock.millis()))) return SendResult.RATE_LIMITED;
         String fixed = testNumbers.codeFor(phone, cfg.length());   // synthetic non-production numbers only (see TestNumbers)
         String code = fixed != null ? fixed : digits(cfg.length());
         byte[] salt = new byte[16];
@@ -117,11 +123,16 @@ public final class OtpService {
         Map<String, String> rec = new HashMap<>(taken);       // never mutate what a store hands out (Keycloak's maps are immutable)
         long exp = Long.parseLong(rec.get("exp"));
         if (clock.millis() >= exp) return VerifyResult.EXPIRED_OR_MISSING;
+        String failure = reserveFailedCheck(id);
+        if (failure == null) return VerifyResult.TOO_MANY_ATTEMPTS;   // the number's hourly budget is spent: the code is dead
         String given = candidate == null ? "" : candidate.strip();
         boolean shapeOk = given.matches("[0-9]{" + cfg.length() + "}");
         boolean match = MessageDigest.isEqual(digest(id, rec.get("s"), shapeOk ? given : "x").getBytes(StandardCharsets.UTF_8),
                 rec.get("h").getBytes(StandardCharsets.UTF_8));
-        if (match && shapeOk) return VerifyResult.OK;      // record stays removed: single use
+        if (match && shapeOk) {
+            store.take(failure);                           // not a failure: give the slot back
+            return VerifyResult.OK;                        // record stays removed: single use
+        }
         int attempts = Integer.parseInt(rec.get("a")) + 1;
         if (attempts >= cfg.maxAttempts()) return VerifyResult.TOO_MANY_ATTEMPTS;   // code is dead
         rec.put("a", Integer.toString(attempts));
@@ -132,6 +143,15 @@ public final class OtpService {
     }
 
     public SmsProvider provider() { return sms; }
+
+    /** The key of the slot taken for this check, or null when none is left. Taken before comparing, so parallel guesses count. */
+    private String reserveFailedCheck(String id) {
+        for (int i = 0; i < MAX_FAILED_CHECKS_PER_PHONE_PER_HOUR; i++) {
+            String key = "otp-fail:" + id + ":" + i;
+            if (store.putIfAbsent(key, 3600)) return key;
+        }
+        return null;
+    }
 
     private boolean slot(String scope, String id, int limit) {
         for (int i = 0; i < limit; i++) {

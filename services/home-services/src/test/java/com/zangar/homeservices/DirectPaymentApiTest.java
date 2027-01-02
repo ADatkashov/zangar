@@ -41,6 +41,11 @@ class DirectPaymentApiTest extends IntegrationBase {
         return text.isEmpty() ? null : BookingApiTest.JSON.readTree(text);
     }
 
+    private String cardPaymentState(JobFlow.Job j) throws Exception {
+        JsonNode state = send(get("/api/v1/me/orders/" + j.id()).with(client(j)), 200).get("card").get("paymentState");
+        return state.isNull() ? null : state.asString();
+    }
+
     private static RequestPostProcessor client(JobFlow.Job j) { return BookingApiTest.as(j.client(), "consumer"); }
 
     private static RequestPostProcessor business(String subject) { return BookingApiTest.as(subject, "business"); }
@@ -79,6 +84,10 @@ class DirectPaymentApiTest extends IntegrationBase {
 
     private static String confirmation(int amount, String method) {
         return "{\"amountTenge\":" + amount + ",\"method\":\"" + method + "\"}";
+    }
+
+    private UUID offerOf(JobFlow.Job j) {
+        return jdbc.sql("SELECT offer_id FROM booking_request WHERE id = :id").param("id", j.id()).query(UUID.class).single();
     }
 
     private UUID partnerOf(JobFlow.Job j) {
@@ -127,8 +136,11 @@ class DirectPaymentApiTest extends IntegrationBase {
         send(json(put("/api/v1/partner/payment-settings"), settings).with(business(staff)), 403);
         JsonNode saved = send(json(put("/api/v1/partner/payment-settings"), settings).with(business(j.business())), 200);
         assertThat(saved.get("commissionBps").asInt()).isZero();
+        send(json(put("/api/v1/partner/payment-settings"), "{\"methods\":[null]}").with(business(j.business())), 400);
         send(get("/api/v1/partner/payment-settings").with(business(staff)), 403);
         assertThat(send(get("/api/v1/partner/payment-settings").with(business(manager)), 200).get("canEdit").asBoolean()).isFalse();
+
+        assertThat(cardPaymentState(j)).isNull();
 
         // Client chooses, changes the method and says they paid. The order is not paid.
         JsonNode intent = send(choose(j, "cash"), 201);
@@ -144,6 +156,7 @@ class DirectPaymentApiTest extends IntegrationBase {
             assertThat(send(post("/api/v1/me/payments/" + id + "/claim").with(client(j)), 200).get("status").asString())
                     .isEqualTo("processing");
         }
+        assertThat(cardPaymentState(j)).isEqualTo("processing");
         send(post("/api/v1/me/payments/" + id + "/cancel").with(client(j)), 409);
         send(json(post("/api/v1/me/payments/" + id + "/confirm"), "{}").with(client(j)), 409);
 
@@ -158,6 +171,7 @@ class DirectPaymentApiTest extends IntegrationBase {
         assertThat(rejected.get("payment").get("rejectionReason").asString()).isEqualTo("Деньги не поступили");
         send(post("/api/v1/me/payments/" + id + "/claim").with(client(j)), 200);
 
+        assertThat(send(get("/api/v1/pro/jobs").with(pro(j)), 200).get(0).get("paidTenge").isNull()).isTrue();
         // Specialist: no right until the owner grants it.
         JsonNode job = send(get("/api/v1/pro/jobs/" + j.id() + "/payment").with(pro(j)), 200);
         assertThat(job.get("canConfirm").asBoolean()).isFalse();
@@ -174,6 +188,11 @@ class DirectPaymentApiTest extends IntegrationBase {
             assertThat(paid.get("payment").get("status").asString()).isEqualTo("succeeded");
             assertThat(paid.get("payment").get("confirmedByRole").asString()).isEqualTo("specialist");
         }
+        JsonNode proJob = send(get("/api/v1/pro/jobs").with(pro(j)), 200).get(0);
+        assertThat(proJob.get("agreedAmountTenge").asInt()).isEqualTo(15000);
+        assertThat(proJob.get("paidTenge").asInt()).isEqualTo(15000);
+        assertThat(proJob.get("paidAt").isNull()).isFalse();
+        assertThat(cardPaymentState(j)).isEqualTo("succeeded");
         send(choose(j, "cash"), 409);
         send(json(post(order + "/reject"), "{\"reason\":\"Поздно\"}").with(business(j.business())), 409);
 
@@ -226,6 +245,16 @@ class DirectPaymentApiTest extends IntegrationBase {
         String returnId = send(get("/api/v1/control/finance/payment-returns").with(finance).param("state", "requested")
                 .param("limit", "100"), 200).get("items").valueStream()
                 .filter(r -> r.get("intentId").asString().equals(id)).findFirst().orElseThrow().get("id").asString();
+        var listed = send(get("/api/v1/control/finance/payment-returns").with(finance).param("state", "requested")
+                .param("limit", "100").param("from", java.time.OffsetDateTime.now().minusHours(1).toString()), 200);
+        var mineListed = listed.get("items").valueStream().filter(r -> r.get("id").asString().equals(returnId)).findFirst().orElseThrow();
+        assertThat(mineListed.get("partnerName").asString()).isNotBlank();
+        assertThat(mineListed.get("serviceTitle").asString()).isNotBlank();
+        assertThat(listed.get("totalAmountTenge").asLong()).isGreaterThanOrEqualTo(mineListed.get("amountTenge").asLong());
+        var later = send(get("/api/v1/control/finance/payment-returns").with(finance)
+                .param("from", java.time.OffsetDateTime.now().plusDays(1).toString()), 200);
+        assertThat(later.get("total").asLong()).isZero();
+        assertThat(later.get("totalAmountTenge").asLong()).isZero();
 
         // Business sends, client says it did not arrive, business sends again, client confirms.
         String sendUrl = "/api/v1/partner/payment-returns/" + returnId + "/send";
@@ -283,6 +312,11 @@ class DirectPaymentApiTest extends IntegrationBase {
                 .with(business(j.business())), 200);
         assertThat(paid.get("payment").get("status").asString()).isEqualTo("succeeded");
         assertThat(paid.get("payment").get("confirmedByRole").asString()).isEqualTo("business");
+        var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Almaty"));
+        assertThat(send(get("/api/v1/partner/team-stats?from=" + day.minusDays(1) + "&to=" + day).with(business(j.business())), 200)
+                .get("revenueTenge").asInt()).isEqualTo(15000);
+        assertThat(send(get("/api/v1/partner/services/" + offerOf(j) + "/analytics").with(business(j.business())), 200)
+                .get("revenueTenge").asInt()).isEqualTo(15000);
         mvc.perform(post("/api/v1/me/payment-methods").with(client(j)).contentType("application/json")
                         .content("{\"brand\":\"visa\",\"last4\":\"4242\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("payment_mode_direct"));

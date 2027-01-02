@@ -1,7 +1,7 @@
 """The curated blocks of the DEV Client Home, made through the Control API exactly as an operator would: one seasonal collection
 and one special offer for Almaty. Needs the demo services (modes `seed` and `services`). Running it again updates the same two records.
 `d` is the dev_demo module: it provides the Keycloak and API helpers."""
-import datetime, json
+import datetime, json, types
 
 SEASONAL = ("Обслуживание кондиционера", "Мытьё окон")
 OFFER_SERVICE, PERCENT, DAYS = "Установка кондиционера", 10, 60
@@ -45,14 +45,28 @@ def apply(d, control, partner, now):
 
 
 def operator_token(d, fixtures):
-    """Home writes need an operator with CATALOG_WRITE (ADR-016), so this signs in as the DEV Control test account the owner
+    """Control operations need an operator permission (ADR-016), so this signs in as the DEV Control test account the owner
     granted super_admin, the same way dev_device_fixtures does. Nothing is changed in Identity and the test code is not printed."""
     d.expect(d.kc.REALM == "zangar-dev", "DEV realm only")
     d.expect(fixtures.CONTROL_PHONE in fixtures.render_var("ZANGAR_OTP_TEST_NUMBERS").split(","), "run the device fixtures first")
     d.expect(fixtures.account_by_name(fixtures.OPERATOR), "no DEV Control fixture account: run the device fixtures first")
     code = fixtures.render_var("ZANGAR_OTP_TEST_CODE")
+    previous = getattr(d.kc, "sms_code", None)
     d.kc.sms_code = lambda _phone: code
-    return d.kc.tokens("zangar-control", {"username": fixtures.OPERATOR, "phone": fixtures.CONTROL_PHONE})["access_token"]
+    try:
+        return d.kc.tokens("zangar-control", {"username": fixtures.OPERATOR, "phone": fixtures.CONTROL_PHONE})["access_token"]
+    finally:
+        d.kc.sms_code = previous  # other sign-ins of the run keep their own SMS source
+
+
+def control_token(kc):
+    """operator_token for the other DEV scripts; needs SID and RENDER_API_KEY to read the fixture test code."""
+    import dev_device_fixtures
+
+    def expect(condition, message):
+        assert condition, message
+
+    return operator_token(types.SimpleNamespace(kc=kc, expect=expect), dev_device_fixtures)
 
 
 def run(d):

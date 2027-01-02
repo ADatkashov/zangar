@@ -108,6 +108,26 @@ class ControlReviewInsightsApiTest extends IntegrationBase {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("offerId", UUID.randomUUID().toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        var company = jdbc.sql("SELECT o.partner_id, b.order_number FROM review r JOIN booking_request b ON b.id = r.booking_id "
+                        + "JOIN service_offer o ON o.id = b.offer_id WHERE r.id = :r").param("r", review)
+                .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).single();
+        mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("partnerId", company[0]).param("q", company[1]))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(review.toString()));
+        mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("partnerId", UUID.randomUUID().toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        // «Скрытые» are the ones a moderator decided against, not those still waiting
+        mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("partnerId", company[0]).param("state", "published"))
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].state").value("published"));
+        mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("partnerId", company[0]).param("state", "hidden"))
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(put("/api/v1/control/reviews/" + review + "/publication").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"published\":false,\"reason\":\"test\"}")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("partnerId", company[0]).param("state", "hidden"))
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].state").value("hidden"));
+        mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("partnerId", company[0]).param("state", "pending"))
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("state", "deleted")).andExpect(status().isBadRequest());
     }
 
     @Test void specialistProfileShowsRealCountersAndEditsAreGuarded() throws Exception {

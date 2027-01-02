@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 class SystemController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final SystemStatusService system;
 
     SystemController(SystemStatusService system) {
@@ -18,7 +20,7 @@ class SystemController {
     }
 
     @GetMapping("/control/system/status")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     SystemStatusView status() {
         return system.status();
     }

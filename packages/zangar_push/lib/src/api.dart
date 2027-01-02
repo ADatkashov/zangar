@@ -20,10 +20,15 @@ class PushApiException implements Exception {
 
 /// `/api/v1/notifications/devices` and `/preferences` of the owning backend (Home Services; Beauty reuses the same shape).
 class PushApi {
-  PushApi({required this.baseUrl, required this.send});
+  PushApi({required this.baseUrl, required this._send, this.timeout = const Duration(seconds: 60)});
 
   final String baseUrl;
-  final AuthedSend send;
+  final AuthedSend _send;
+
+  /// A request that never answers would otherwise block device registration until the app restarts.
+  final Duration timeout;
+
+  Future<http.Response> send(http.BaseRequest Function() build) => _send(build).timeout(timeout);
 
   Uri _uri(String path, [Map<String, String>? query]) => Uri.parse('$baseUrl/api/v1/notifications$path').replace(queryParameters: query);
 

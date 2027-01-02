@@ -9,6 +9,7 @@ import 'package:zangar_business/shell/company_edit_screen.dart';
 import 'package:zangar_business/shell/company_profile.dart';
 import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 const _application = {
   'id': 'app-1',
@@ -30,6 +31,11 @@ const _application = {
   'hasLogo': false,
   'corrections': [],
 };
+
+class _NoTransport implements PushTransport {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 const _setup = {
   'cities': [
@@ -101,6 +107,12 @@ CompanyProfile _profile() => const CompanyProfile(
   status: 'ACTIVE',
 );
 
+Future<void> _open(WidgetTester t, String key) async {
+  await t.scrollUntilVisible(find.byKey(Key(key)), 100, scrollable: find.byType(Scrollable).first);
+  await t.tap(find.byKey(Key(key)));
+  await t.pumpAndSettle();
+}
+
 Future<void> _pumpProfile(
   WidgetTester t,
   Future<CompanyProfile> Function(String lang) loader, {
@@ -147,6 +159,38 @@ void main() {
     expect(profile.citySlug, 'almaty');
   });
 
+  testWidgets('company hub: offers and news row appears only with push and opens the consent screen', (t) async {
+    await _pumpProfile(t, (_) async => _profile());
+    expect(find.byKey(const Key('open-marketing-consent')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    final paths = <String>[];
+    PushService.active = PushService(
+      app: PushApp.business,
+      transport: _NoTransport(),
+      storage: MemoryPushStorage(),
+      locale: () => 'ru',
+      enabled: false,
+      api: PushApi(
+        baseUrl: 'https://api.test',
+        send: (build) async {
+          paths.add(build().url.path);
+          return http.Response('{"push":false,"quietStartMinute":1260,"quietEndMinute":540,"maxPerWeek":3}', 200);
+        },
+      ),
+    );
+    addTearDown(() => PushService.active = null);
+    await _pumpProfile(t, (_) async => _profile());
+    await _open(t, 'open-app-settings');
+    final row = find.byKey(const Key('open-marketing-consent'));
+    await t.scrollUntilVisible(row, 200, scrollable: find.descendant(of: find.byKey(const Key('app-settings')), matching: find.byType(Scrollable)).first);
+    await t.ensureVisible(row);
+    await t.pumpAndSettle();
+    await t.tap(row);
+    await t.pumpAndSettle();
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('marketing-push-switch'))).value, isFalse);
+    expect(paths, ['/api/v1/partner/marketing/consent']);
+  });
+
   testWidgets('company hub: the edit button opens the callback with the loaded profile', (t) async {
     CompanyProfile? opened;
     await _pumpProfile(
@@ -157,6 +201,7 @@ void main() {
         return false;
       },
     );
+    await _open(t, 'company-hub');
     expect(find.byKey(const Key('company-edit-blocked')), findsNothing);
     await t.ensureVisible(find.byKey(const Key('company-edit')));
     await t.tap(find.byKey(const Key('company-edit')));
@@ -197,6 +242,7 @@ void main() {
           api: api,
           initial: const CompanyProfile(
             tradeName: 'Fixture Almaty',
+            sector: 'Бытовые услуги',
             description: 'Сантехника и электрика',
             address: 'ул. Fixture, 12',
             phone: '+77010000000',
@@ -208,9 +254,12 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    // Ref 63 legal card: the registration number is shown read-only and never sent back.
-    expect(find.text('123456789012'), findsOneWidget);
-    expect(find.text('БИН'), findsOneWidget);
+    // BZ-V3-131: the registration number is not on the form (it is on «Компания») and is never sent back.
+    expect(find.text('123456789012'), findsNothing);
+    // The frame draws the activity type (the read-only sector), not the description.
+    expect(find.descendant(of: find.byKey(const Key('company-sector')), matching: find.text('Бытовые услуги')), findsOneWidget);
+    expect(find.byKey(const Key('company-description')), findsNothing);
+    expect(find.text('Сантехника и электрика'), findsNothing);
     await t.enterText(find.byKey(const Key('company-trade-name')), 'Новое название');
     await t.scrollUntilVisible(find.byKey(const Key('company-save')), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('company-save'))); // the shorter form (no built-in counters) leaves the button at the edge
@@ -220,6 +269,7 @@ void main() {
     expect(putPath, '/api/v1/partner/profile');
     expect(putBody?['tradeName'], 'Новое название');
     expect(putBody?['city'], 'almaty');
+    expect(putBody?['description'], 'Сантехника и электрика'); // required by the server, sent back unchanged
     expect(putBody!.containsKey('legalName'), isFalse); // legal identity is never sent
     expect(putBody!.containsKey('registrationNumber'), isFalse);
     expect(putBody!.containsKey('sector'), isFalse);
@@ -236,6 +286,7 @@ void main() {
     expect(profile.phone, '+77010000000');
     expect(profile.whatsapp, '+77010000001');
     expect(profile.status, 'ACTIVE');
+    expect(profile.registration, (labelKey: 'companyBin', number: '123456789012'));
   });
 
   test(
@@ -258,11 +309,12 @@ void main() {
   });
 
   testWidgets(
-    'company hub shows the server profile read-only and keeps the settings below it',
+    'company hub opens the read-only company screen and keeps the settings behind the header',
     (t) async {
       await _pumpProfile(t, (_) async => _profile());
 
       expect(find.byKey(const Key('company-hub')), findsOneWidget);
+      await _open(t, 'company-hub');
       expect(
         t.widget<Text>(find.byKey(const Key('company-trade-name'))).data,
         'Fixture Almaty',
@@ -271,7 +323,7 @@ void main() {
         t.widget<Text>(find.byKey(const Key('company-legal-name'))).data,
         'ТОО «Fixture Services»',
       );
-      expect(find.text('Верифицирована'), findsOneWidget);
+      expect(find.text('Проверена'), findsOneWidget);
       for (final value in [
         'Алматы',
         'Бытовые услуги',
@@ -283,23 +335,9 @@ void main() {
         expect(find.text(value), findsOneWidget, reason: value);
       }
       expect(find.byKey(const Key('company-edit-blocked')), findsOneWidget);
-      // The existing account/settings UI is still there below the hub.
-      await t.scrollUntilVisible(
-        find.byKey(const Key('account')),
-        120,
-        scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first,
-      );
-      expect(find.byKey(const Key('account')), findsOneWidget);
-      await t.scrollUntilVisible(
-        find.byKey(const Key('sign-out')),
-        120,
-        scrollable: find
-            .descendant(
-              of: find.byKey(const Key('profile')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await _open(t, 'open-app-settings');
       expect(find.byKey(const Key('theme-dark')), findsOneWidget);
       expect(find.byKey(const Key('sign-out')), findsOneWidget);
       expect(t.takeException(), isNull);
@@ -353,6 +391,12 @@ void main() {
           reason: lang,
         );
         expect(t.takeException(), isNull, reason: lang);
+        for (final screen in ['company-hub', 'open-app-settings']) {
+          await _open(t, screen);
+          expect(t.takeException(), isNull, reason: '$lang $screen');
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+        }
       },
     );
   }

@@ -13,7 +13,9 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Business management of a service offer's gallery. */
 @Service
@@ -22,13 +24,16 @@ public class ServiceGalleryService {
     private final ServiceGalleryRepository gallery;
     private final ImageUploadService uploads;
     private final TenantAccess tenants;
+    private final TransactionTemplate tx;
 
     public ServiceGalleryService(ServiceOfferRepository offers, ServiceGalleryRepository gallery,
-                                 ImageUploadService uploads, TenantAccess tenants) {
+                                 ImageUploadService uploads, TenantAccess tenants,
+                                 PlatformTransactionManager transactions) {
         this.offers = offers;
         this.gallery = gallery;
         this.uploads = uploads;
         this.tenants = tenants;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     public ImageUpload prepareUpload(Jwt jwt, UUID serviceId, ImageSpec spec) {
@@ -42,11 +47,14 @@ public class ServiceGalleryService {
         return gallery.list(serviceId);
     }
 
-    @Transactional
+    /** The image is copied before the transaction, so no pooled connection waits on storage. */
     public void confirm(Jwt jwt, UUID serviceId, ImageSpec spec) {
         requireOwnService(jwt, serviceId);
         String key = uploads.confirm("catalog/services/" + serviceId, spec);
-        gallery.append(serviceId, key, spec.revision());
+        tx.executeWithoutResult(status -> {
+            requireOwnService(jwt, serviceId);
+            gallery.append(serviceId, key, spec.revision());
+        });
     }
 
     @Transactional

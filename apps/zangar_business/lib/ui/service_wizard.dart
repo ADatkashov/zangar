@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'biz_chrome.dart';
 import 'service_photos.dart';
 import 'strings.dart';
+import 'v31_work_theme.dart';
 
 import 'service_wizard_layout.dart';
 import 'service_category_step.dart';
+import 'service_city_card.dart';
 import 'service_details_step.dart';
 import 'service_price_step.dart';
 import 'service_extras_card.dart';
@@ -39,15 +40,21 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   final _included = TextEditingController();
   final _start = TextEditingController(text: '09:00');
   final _end = TextEditingController(text: '20:00');
-  final _search = TextEditingController();
-  final _visit = TextEditingController();
-  ServiceType _type = ServiceType.home;
+  bool _fixed = false;
   List<ServiceAddon> _addons = const [];
   int _slot = 60;
   int _step = 0;
   String? _category;
   List<ServiceCategory> _categories = const [];
   bool _categoriesLoaded = false;
+
+  /// True once the company profile gave no usable city, so the owner has to pick one.
+  bool _askCity = false;
+  CityOption? _city;
+
+  /// Name of the company city, shown read-only; null until resolved.
+  String? _companyCity;
+  bool _cityResolved = false;
   final _photos = <PickedServicePhoto>[];
   bool _sending = false;
   String? _error;
@@ -60,6 +67,12 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   void initState() {
     super.initState();
     _category = widget.initialCategory;
+    _loadCategories();
+  }
+
+  /// A new service must have a category, so a failed load offers a retry instead of letting the wizard go on.
+  void _loadCategories() {
+    _categoriesLoaded = false;
     widget.api
         .categories()
         .then((c) {
@@ -71,14 +84,33 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
           }
         })
         .catchError((_) {
-          // the category is optional on the server: the wizard stays usable without the list
           if (mounted) setState(() => _categoriesLoaded = true);
         });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_cityResolved) return;
+    _cityResolved = true;
+    _resolveCity(Strings.of(context).lang);
+  }
+
+  Future<void> _resolveCity(String lang) async {
+    final slug = await widget.api.listingCity();
+    if (!mounted) return;
+    if (slug == null) return setState(() => _askCity = true);
+    try {
+      final name = (await widget.api.cities(lang)).where((c) => c.slug == slug).firstOrNull?.name;
+      if (mounted) setState(() => _companyCity = name);
+    } catch (_) {
+      // the name is display only; the service is still listed in the company city
+    }
+  }
+
+  @override
   void dispose() {
-    for (final c in [_title, _summary, _price, _master, _included, _start, _end, _search, _visit]) {
+    for (final c in [_title, _summary, _price, _master, _included, _start, _end]) {
       c.dispose();
     }
     super.dispose();
@@ -93,14 +125,12 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
     final bad = <String>{};
     switch (step) {
       case 0:
-        final missing = _categories.isNotEmpty && !_categories.any((c) => c.id == _category);
+        final missing = !_categories.any((c) => c.id == _category);
         if (missing) bad.add('category');
       case 1:
         if (_title.text.trim().isEmpty) bad.add('title');
         if (_summary.text.trim().isEmpty) bad.add('summary');
         if (_master.text.trim().isEmpty) bad.add('master');
-        if (!_hhmmRe.hasMatch(_start.text.trim())) bad.add('start');
-        if (!_hhmmRe.hasMatch(_end.text.trim())) bad.add('end');
         final lines = _includedLines;
         if (lines.length > 12 || lines.any((l) => l.length > 120)) {
           bad.add('included');
@@ -108,7 +138,9 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       case 2:
         final price = int.tryParse(_price.text.trim());
         if (price == null || price < 0 || price > 100000000) bad.add('price');
-        if (parseVisitFee(_visit.text) == null) bad.add('visit');
+        if (_askCity && _city == null) bad.add('city');
+        if (!_hhmmRe.hasMatch(_start.text.trim())) bad.add('start');
+        if (!_hhmmRe.hasMatch(_end.text.trim())) bad.add('end');
     }
     setState(() => _invalid = bad);
     return bad.isEmpty;
@@ -185,10 +217,16 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
           workEnd: _end.text.trim(),
           slotMinutes: _slot,
           categoryId: _category,
-          serviceType: _type,
-          visitFee: parseVisitFee(_visit.text) ?? 0,
+          city: _askCity ? _city?.slug : null,
         ),
       );
+      if (_fixed) {
+        try {
+          await widget.api.setFixedPrice(created.id, _includedLines);
+        } catch (_) {
+          messenger.showSnackBar(SnackBar(content: Text(s['svcPriceTypeFailed'])));
+        }
+      }
       if (_addons.isNotEmpty) {
         try {
           await widget.api.replaceAddons(created.id, _addons);
@@ -221,10 +259,21 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       if (mounted) nav.pop(created);
     } on ServicesApiException catch (e) {
       if (!mounted) return;
+      final city = e.cityRequired || e.invalidCity;
       setState(() {
         _sending = false;
-        _error = e.invalidHours ? s['svcInvalidHours'] : s['svcSaveFailed'];
-        if (e.invalidHours) _step = 1;
+        _error = e.invalidHours
+            ? s['svcInvalidHours']
+            : e.invalidCity
+            ? s['svcCityRejected']
+            : e.cityRequired
+            ? s['svcCityRequired']
+            : s['svcSaveFailed'];
+        if (city) {
+          _askCity = true;
+          _city = null;
+        }
+        if (e.invalidHours || city) _step = 2;
       });
     } catch (_) {
       if (!mounted) return;
@@ -235,158 +284,123 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
     }
   }
 
+  Widget _cityRow(Strings s) => _askCity
+      ? ServiceCityCard(
+          api: widget.api,
+          selected: _city,
+          invalid: _invalid.contains('city'),
+          onSelected: (c) => setState(() {
+            _city = c;
+            _invalid = {..._invalid}..remove('city');
+          }),
+        )
+      : _companyCity == null
+      ? const SizedBox.shrink()
+      : ZV31ListRow(key: const Key('svc-city-company'), title: s['svcCityLabel'], subtitle: _companyCity);
+
+  Widget _stepBody(Strings s) => switch (_step) {
+    0 => ServiceCategoryStep(
+      categories: _categories,
+      categoriesLoaded: _categoriesLoaded,
+      onRetry: () => setState(_loadCategories),
+      category: _category,
+      invalid: _invalid,
+      onSelect: (id) => setState(() {
+        _category = id;
+        _invalid = {};
+      }),
+    ),
+    1 => ServiceDetailsStep(
+      title: _title,
+      summary: _summary,
+      master: _master,
+      included: _included,
+      invalid: _invalid,
+      addons: ServiceAddonsSection(addons: _addons, onAddons: (a) => setState(() => _addons = a)),
+    ),
+    2 => ServicePriceStep(
+      price: _price,
+      start: _start,
+      end: _end,
+      slot: _slot,
+      onSlot: (v) => setState(() => _slot = v),
+      invalid: _invalid,
+      city: _cityRow(s),
+      fixed: _fixed,
+      onFixed: (v) => setState(() => _fixed = v),
+    ),
+    3 => ServicePhotoStep(
+      photos: _photos,
+      photoError: _photoError,
+      maxPhotos: maxPhotos,
+      onAdd: _addPhoto,
+      onRemove: (i) => setState(() => _photos.removeAt(i)),
+    ),
+    _ => ServiceReviewStep(
+      categories: _categories,
+      category: _category,
+      title: _title.text,
+      price: _price.text,
+      fixed: _fixed,
+      slot: _slot,
+      photos: _photos,
+      onEdit: (step) => setState(() => _step = step),
+      addons: _addons,
+      city: _askCity ? _city?.name : _companyCity,
+    ),
+  };
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: _step == 0 || _sending,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _step > 0) _back();
+    },
+    child: V31WorkTheme(child: Builder(builder: _page)),
+  );
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
+    final z = ZV31.of(context);
     final last = _step == 4;
-    return PopScope(
-      canPop: _step == 0 || _sending,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _step > 0) _back();
-      },
-      child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                key: ValueKey('wiz-body-$_step'),
-                padding: EdgeInsets.zero,
-                children: [
-                  BizHeader(
-                    title: s['wizTitle'],
-                    subtitle: s['wizStep'].replaceAll('{n}', '${_step + 1}'),
-                    onBack: _back,
-                    bottom: ServiceStepper(
-                      step: _step,
-                      labels: [s['wizSCategory'], s['wizSDetails'], s['wizSPrice'], s['wizSPhoto'], s['wizSReview']],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(ZSpace.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        switch (_step) {
-                          0 => ServiceCategoryStep(
-                            search: _search,
-                            categories: _categories,
-                            categoriesLoaded: _categoriesLoaded,
-                            category: _category,
-                            invalid: _invalid,
-                            onSearch: () => setState(() {}),
-                            onSelect: (id) => setState(() {
-                              _category = id;
-                              _invalid = {};
-                            }),
-                          ),
-                          1 => ServiceDetailsStep(
-                              title: _title,
-                              summary: _summary,
-                              master: _master,
-                              included: _included,
-                              start: _start,
-                              end: _end,
-                              slot: _slot,
-                              categories: _categories,
-                              category: _category,
-                              invalid: _invalid,
-                              onSlot: (v) => setState(() => _slot = v ?? _slot),
-                              type: _type,
-                              onType: (t) => setState(() => _type = t),
-                          ),
-                          2 => Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              wizardCard(context, ServicePriceStep(price: _price, invalid: _invalid)),
-                              const SizedBox(height: ZSpace.md),
-                              wizardCard(
-                                context,
-                                ServiceExtrasCard(
-                                  visitFee: _visit,
-                                  visitInvalid: _invalid.contains('visit'),
-                                  addons: _addons,
-                                  onAddons: (a) => setState(() => _addons = a),
-                                ),
-                              ),
-                            ],
-                          ),
-                          3 => wizardCard(
-                            context,
-                            ServicePhotoStep(
-                              photos: _photos,
-                              photoError: _photoError,
-                              maxPhotos: maxPhotos,
-                              onAdd: _addPhoto,
-                              onRemove: (i) => setState(() => _photos.removeAt(i)),
-                            ),
-                          ),
-                          _ => ServiceReviewStep(
-                            categories: _categories,
-                            category: _category,
-                            title: _title.text,
-                            summary: _summary.text,
-                            price: _price.text,
-                            slot: _slot,
-                            start: _start.text,
-                            end: _end.text,
-                            master: _master.text,
-                            photos: _photos,
-                            onEdit: (step) => setState(() => _step = step),
-                            type: _type,
-                            visitFee: parseVisitFee(_visit.text) ?? 0,
-                            addons: _addons,
-                          ),
-                        },
-                        if (_error != null) ...[
-                          const SizedBox(height: ZSpace.md),
-                          Text(
-                            _error!,
-                            key: const Key('svc-error'),
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: ZangarColors.of(context).danger, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+    return Scaffold(
+      body: Column(
+        children: [
+          ZV31AppBar.back(title: s['wizTitle'], backLabel: s['back'], onBack: _back),
+          Expanded(
+            child: ListView(
+              key: ValueKey('wiz-body-$_step'),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              children: [
+                ServiceStepper(
+                  step: _step,
+                  labels: [s['wizSCategory'], s['wizSDetails'], s['wizSPrice'], s['wizSPhoto'], s['wizSReview']],
+                  caption: s['wizStep'].replaceAll('{n}', '${_step + 1}'),
+                ),
+                const SizedBox(height: 16),
+                _stepBody(s),
+                if (_error != null)
+                  Text(_error!, key: const Key('svc-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
+              ],
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.sm),
-                child: Row(
-                  children: [
-                    if (_step > 0) ...[
-                      Expanded(
-                        child: OutlinedButton(
-                          key: const Key('wiz-back'),
-                          onPressed: _sending ? null : _back,
-                          child: Text(s['wizBack']),
-                        ),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                    ],
-                    Expanded(
-                      flex: _step > 0 ? 2 : 1,
-                      child: FilledButton(
-                        key: Key(last ? 'svc-publish' : 'wiz-next'),
-                        onPressed: _sending ? null : (last ? _publish : _next),
-                        child: _sending
-                            ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : Text(last ? s['wizPublish'] : s['wizNext']),
-                      ),
-                    ),
-                  ],
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: Key(last ? 'svc-publish' : 'wiz-next'),
+                  onPressed: _sending ? null : (last ? _publish : _next),
+                  child: _sending
+                      ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: z.onPrimary))
+                      : Text(last ? s['wizPublish'] : s['wizNext']),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

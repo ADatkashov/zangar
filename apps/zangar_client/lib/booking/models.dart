@@ -165,14 +165,31 @@ enum PriceStatus { proposed, approved, rejected, withdrawn }
 
 /// A price the master proposed on site. The customer decides; nothing is applied locally before the server answers.
 class PriceProposal {
-  const PriceProposal({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status});
+  const PriceProposal({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status, this.revision, this.items = const []});
   final String id;
   final PriceKind kind;
   final String title;
   final int amountTenge;
   final String? note;
   final PriceStatus status;
+
+  /// Grows every time the master changes a price; the decision names the one the customer saw.
+  final int? revision;
+
+  /// The priced positions the master entered; empty when the estimate is a single amount.
+  final List<PriceItem> items;
 }
+
+class PriceItem {
+  const PriceItem({required this.title, required this.qty, required this.unit, required this.totalTenge});
+  final String title;
+  final int qty;
+  final String unit;
+  final int totalTenge;
+}
+
+/// Query of a price decision: the revision the customer saw, when known.
+Map<String, String>? revisionQuery(int? revision) => revision == null ? null : {'revision': '$revision'};
 
 /// The customer's single review of a completed order (the server allows one per order).
 class OrderReview {
@@ -185,14 +202,20 @@ enum DisputeReason { price, quality, noShow, damage, other }
 
 enum DisputeStatus { open, resolved, rejected, cancelled }
 
-/// A complaint about a completed order. The status and resolution are whatever Control decided; the app never sets them.
+/// A complaint about an order in progress or completed. The status and resolution are whatever Control decided; the app never sets them.
 class Dispute {
-  const Dispute({required this.id, required this.reason, required this.description, required this.status, this.resolution});
+  const Dispute({required this.id, required this.reason, required this.description, required this.status, this.resolution, this.openedBy});
   final String id;
   final DisputeReason reason;
   final String description;
   final DisputeStatus status;
   final String? resolution;
+
+  /// `consumer` or `business`; null when the server does not say.
+  final String? openedBy;
+
+  /// A company's report is not the customer's to withdraw (the server answers 409).
+  bool get byBusiness => openedBy == 'business';
 }
 
 /// An uploaded photo of the order. The bytes stay in private storage; they are read through a short-lived URL.

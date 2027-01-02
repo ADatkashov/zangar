@@ -4,14 +4,12 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../ui/strings.dart';
 import 'overview_stats.dart';
-import '../ui/control_palette.dart';
 import '../net/server_caps.dart';
 
 class OverviewKpis extends StatelessWidget {
   const OverviewKpis({
     super.key,
     required this.ordersFuture,
-    required this.attention,
     required this.clients,
     required this.partners,
     required this.period,
@@ -25,7 +23,6 @@ class OverviewKpis extends StatelessWidget {
   final DashboardPeriod? report;
   final Future<String?> clients;
   final Future<String?> partners;
-  final int? attention;
 
   /// (length in days, days ago).
   final (int, int) period;
@@ -41,9 +38,6 @@ class OverviewKpis extends StatelessWidget {
         ? null
         : periodCounts(orders, period.$1, period.$2, now);
     final capped = report == null && orders != null && orders.length >= ServerCaps.orders;
-    final problems =
-        attention ??
-        (orders == null ? null : problemOrders(orders, now).length);
     final t = Theme.of(context).textTheme;
     Widget card(
       String label,
@@ -57,16 +51,6 @@ class OverviewKpis extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: controlViolet.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, size: 19, color: controlViolet),
-              ),
-              const SizedBox(width: ZSpace.sm),
               Expanded(
                 child: Text(
                   label,
@@ -76,6 +60,7 @@ class OverviewKpis extends StatelessWidget {
                   maxLines: 2,
                 ),
               ),
+              Icon(icon, size: 18, color: ZangarColors.of(context).primary),
             ],
           ),
           const SizedBox(height: ZSpace.sm),
@@ -99,15 +84,6 @@ class OverviewKpis extends StatelessWidget {
         return Text(v, style: t.headlineMedium);
       },
     );
-    Widget plainValue(int? v) {
-      if (report == null &&
-          ordersFuture.connectionState != ConnectionState.done) {
-        return const ZSkeleton(width: 56, height: 28);
-      }
-      if (v == null) return Text(s['overviewUnavailable'], style: t.bodyMedium);
-      return Text(capped ? '≥$v' : '$v', style: t.headlineMedium);
-    }
-
     Widget ordersValue() {
       if (report == null &&
           ordersFuture.connectionState != ConnectionState.done) {
@@ -160,16 +136,10 @@ class OverviewKpis extends StatelessWidget {
         card(s['tabClients'], Icons.people_outline, countValue(clients));
     Widget businessCard() =>
         card(s['tabBusiness'], Icons.business_outlined, countValue(partners));
-    Widget problemsCard() => card(
-      s['dashNeedsAttention'],
-      Icons.warning_amber_outlined,
-      plainValue(problems),
-      onTap: onOrders,
-    );
     return LayoutBuilder(
       builder: (context, bounds) {
-        final perRow = bounds.maxWidth >= 980
-            ? 4
+        final perRow = bounds.maxWidth >= 840
+            ? 3
             : bounds.maxWidth >= 560
             ? 2
             : 1;
@@ -181,7 +151,6 @@ class OverviewKpis extends StatelessWidget {
             SizedBox(width: width, child: ordersCard()),
             SizedBox(width: width, child: clientsCard()),
             SizedBox(width: width, child: businessCard()),
-            SizedBox(width: width, child: problemsCard()),
           ],
         );
       },

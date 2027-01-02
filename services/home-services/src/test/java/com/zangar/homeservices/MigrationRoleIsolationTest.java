@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Proves runtime-role least privilege against real PostgreSQL: DML only, no DDL, no Flyway history access. */
 class MigrationRoleIsolationTest {
-    static final PostgreSQLContainer<?> PG = IntegrationBase.EXTERNAL_URL == null ? new PostgreSQLContainer<>("postgres:16") : null;
+    static final PostgreSQLContainer<?> PG = IntegrationBase.EXTERNAL_URL == null ? new PostgreSQLContainer<>("postgres:17") : null;
     static String url;
     static String adminUser;
     static String adminPassword;
@@ -43,7 +43,8 @@ class MigrationRoleIsolationTest {
             s.execute("REVOKE ALL ON DATABASE " + dbName + " FROM PUBLIC");
             s.execute("GRANT CONNECT ON DATABASE " + dbName + " TO svc_migrator, svc_app");
         }
-        Flyway.configure().dataSource(url, "svc_migrator", "mig").load().migrate();
+        Flyway.configure().dataSource(url, "svc_migrator", "mig")
+                .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).load().migrate();
         try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement()) {
             // Explicit grants; never default privileges. History table is intentionally not granted.
             s.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON service_metadata TO svc_app");
@@ -129,13 +130,49 @@ class MigrationRoleIsolationTest {
     @Test void everyServiceTableIsReadableByTheRuntimeRole() throws Exception {
         try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement();
              // by oid, so the planner cannot evaluate the privilege check on catalog rows outside the filter
-             var rs = s.executeQuery("SELECT t.relname FROM pg_class t WHERE t.relnamespace = 'public'::regnamespace AND t.relkind = 'r' "
+             var rs = s.executeQuery("SELECT t.relname FROM pg_class t WHERE t.relnamespace = 'public'::regnamespace AND t.relkind IN ('r', 'p') AND NOT t.relispartition "
                      + "AND t.relname NOT IN ('flyway_schema_history', 'service_metadata', 'later_table') "
                      + "AND NOT has_table_privilege('svc_app', t.oid, 'SELECT') ORDER BY 1")) {
             var missing = new java.util.ArrayList<String>();
             while (rs.next()) missing.add(rs.getString(1));
             assertThat(missing).as("tables without a grant in ops/runtime-grants.sql").isEmpty();
         }
+    }
+
+    /** A write the code performs without the grant passes every superuser test and answers 500 when deployed. */
+    @Test void everyTableTheCodeWritesIsWritableByTheRuntimeRole() throws Exception {
+        var writes = java.util.Map.of(
+                "INSERT", java.util.regex.Pattern.compile("\\bINSERT INTO\\s+([a-z_0-9]+)"),
+                "UPDATE", java.util.regex.Pattern.compile("\\bUPDATE\\s+([a-z_0-9]+)\\s+(?:[a-z]{1,3}\\s+)?SET\\b"),
+                "DELETE", java.util.regex.Pattern.compile("\\bDELETE FROM\\s+([a-z_0-9]+)"));
+        var needed = new java.util.TreeSet<String>();
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (var file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String source = java.nio.file.Files.readString(file);
+                writes.forEach((privilege, pattern) -> pattern.matcher(source).results()
+                        .forEach(m -> needed.add(m.group(1) + " " + privilege)));
+            }
+        }
+        assertThat(needed).contains("city UPDATE", "home_banner UPDATE");
+        var missing = new java.util.ArrayList<String>();
+        try (Connection c = as("svc_migrator", "mig"); var q = c.prepareStatement("SELECT to_regclass(?) IS NOT NULL "
+                + "AND NOT (has_table_privilege('svc_app', to_regclass(?), ?) OR (? <> 'DELETE' "
+                + "AND has_any_column_privilege('svc_app', to_regclass(?), ?)))")) {
+            for (String write : needed) {
+                String table = write.split(" ")[0], privilege = write.split(" ")[1];
+                q.setString(1, table);
+                q.setString(2, table);
+                q.setString(3, privilege);
+                q.setString(4, privilege);
+                q.setString(5, table);
+                q.setString(6, privilege);
+                try (var rs = q.executeQuery()) {
+                    rs.next();
+                    if (rs.getBoolean(1)) missing.add(write);
+                }
+            }
+        }
+        assertThat(missing).as("writes without a grant in ops/runtime-grants.sql").isEmpty();
     }
 
     @Test void everySerialColumnOfAnInsertableTableHasSequenceUsage() throws Exception {

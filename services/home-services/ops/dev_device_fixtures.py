@@ -117,6 +117,16 @@ OFFERS = [
 ]
 
 
+def agree_price(call, job, pro, client, title, amount):
+    """An order without a fixed price is completed only after the customer approved an estimate."""
+    estimates = call("GET", f"/booking-requests/{job}/estimates", client)[1]
+    if any(e.get("kind") == "estimate" and e.get("status") == "approved" for e in estimates):
+        return
+    proposed = next((e for e in estimates if e.get("status") == "proposed"), None)
+    est = proposed or call("POST", f"/pro/jobs/{job}/estimates", pro, {"kind": "estimate", "title": title, "amountTenge": amount}, statuses=(200, 201))[1]
+    call("POST", f"/booking-requests/{job}/estimates/{est['id']}/approve", client)
+
+
 def ensure_specialist(call, control, business, business_id, pro_id):
     """Creates the partner and specialist once. When they are already linked the existing specialist is found again."""
     status, partner = call("POST", "/control/partners", control, {"name": "Мастерская «Дом в порядке» · DEV", "memberSubject": business_id}, statuses=(201, 409))
@@ -141,11 +151,19 @@ def ensure_dataset(call, tokens, specialist, new_slot):
         offer = offers.get(title + " · DEV")
         if offer is None:
             offer = call("POST", "/partner/services", business, {
-                "city": "almaty", "title": title + " · DEV", "summary": description,
+                "city": "almaty", "title": title + " · DEV", "summary": description, "categoryId": "3f1c0001-0000-4000-8000-000000000004",
                 "priceFrom": price, "masterName": SPECIALIST_NAME,
                 "included": ["Выезд мастера", "Проверка после работы"],
                 "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60,
             }, statuses=(201,))[1]
+        elif "categoryId" in offer and offer["categoryId"] is None and not offer.get("archived"):
+            # Created before a category was required: without one the category catalogue hides it.
+            call("PUT", f"/partner/services/{offer['id']}", business, {
+                "title": offer["title"], "summary": offer["summary"], "priceFrom": offer["priceFrom"], "masterName": offer["master"]["name"],
+                "included": offer.get("included") or [], "workStart": offer["hours"]["start"], "workEnd": offer["hours"]["end"],
+                "slotMinutes": offer["slotMinutes"], "categoryId": "3f1c0001-0000-4000-8000-000000000004",
+                "serviceType": offer.get("serviceType"), "visitFee": offer.get("visitFee"),
+            })
         order = orders.get(offer["id"])
         # The assigned order is the one the Pro lifecycle E2E drives to completion: once finished, a new one is needed.
         if order is None or (index == 1 and order["status"] in FINISHED):
@@ -163,6 +181,8 @@ def ensure_dataset(call, tokens, specialist, new_slot):
                 status = call("POST", f"/partner/booking-requests/{order['id']}/assign", business, {"specialistId": specialist})[1]["status"]
         if index == 2:
             while status in NEXT_JOB_ACTION:
+                if status == "in_progress":
+                    agree_price(call, order["id"], pro, client, "Прочистка сифона", 7500)
                 status = call("POST", f"/pro/jobs/{order['id']}/{NEXT_JOB_ACTION[status]}", pro)[1]["status"]
             if not call("GET", f"/booking-requests/{order['id']}/disputes", client)[1]:
                 call("POST", f"/booking-requests/{order['id']}/disputes", client, {

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_control/ui/specialists_screen.dart';
+import 'package:zangar_control/ui/business_specialists.dart';
+import 'package:zangar_control/ui/people_v31.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'onboarding_test.dart' show FakePartners;
@@ -24,18 +25,27 @@ Future<void> _pump(
       theme: zangarLightTheme(),
       darkTheme: zangarDarkTheme(),
       themeMode: mode,
-      home: SpecialistsScreen(api: api ?? FakePartners(), orders: FakeOrders()),
+      home: Scaffold(body: PeopleTheme(builder: (_) => BusinessSpecialists(partners: api ?? FakePartners(), orders: FakeOrders(), rowKey: 'specialist'))),
     ),
   );
   await t.pumpAndSettle();
 }
 
+/// A narrow window opens the profile from the row; a wide one selects it into the side panel first (frame 127:246568).
+Future<void> _openProfile(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('specialist-sp1')));
+  await t.pumpAndSettle();
+  if (find.byKey(const Key('specialist-open')).evaluate().isEmpty) return;
+  await t.tap(find.byKey(const Key('specialist-open')));
+  await t.pumpAndSettle();
+}
+
 void main() {
   testWidgets(
-    'phone: all three counters share one row inside the screen width',
+    'phone: all four counters stay inside the screen width',
     (t) async {
       await _pump(t, const Size(360, 780));
-      for (final k in ['kpi-sp-total', 'kpi-sp-linked', 'kpi-sp-unverified']) {
+      for (final k in ['kpi-sp-total', 'kpi-sp-linked', 'kpi-sp-verified', 'kpi-sp-unverified']) {
         final r = t.getRect(find.byKey(Key(k)));
         expect(r.left, greaterThanOrEqualTo(0), reason: k);
         expect(r.right, lessThanOrEqualTo(360), reason: k);
@@ -53,11 +63,12 @@ void main() {
       'profile hero, company and controls render ($lang, $mode, $width)',
       (t) async {
         await _pump(t, Size(width, 900), mode: mode, lang: lang);
-        await t.tap(find.byKey(const Key('specialist-sp1')));
-        await t.pumpAndSettle();
+        await _openProfile(t);
         expect(find.byKey(const Key('sp-hero')), findsOneWidget);
-        expect(find.text('Жумабеков Айдос'), findsOneWidget);
-        expect(find.byKey(const Key('sp-verify-sp1')), findsOneWidget);
+        expect(find.text('Жумабеков Айдос'), findsWidgets);
+        // sp1 is checked already: the profile offers no verification.
+        expect(find.byKey(const Key('sp-verify-sp1')), findsNothing);
+        expect(find.byKey(const Key('sp-restrict-sp1')), findsOneWidget);
         // sp1 is already linked: no link form is offered.
         expect(find.byKey(const Key('sp-link-subject')), findsNothing);
         expect(t.takeException(), isNull);
@@ -73,8 +84,7 @@ void main() {
     (t) async {
       final api = FakePartners();
       await _pump(t, const Size(1200, 900), api: api);
-      await t.tap(find.byKey(const Key('specialist-sp1')));
-      await t.pumpAndSettle();
+      await _openProfile(t);
       expect(
         find.descendant(
           of: find.byKey(const Key('sp-hero')),
@@ -83,6 +93,10 @@ void main() {
         findsNothing,
       );
       await t.tap(find.byKey(const Key('sp-restrict-sp1')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('trust-reason')), 'check');
+      await t.pump();
+      await t.tap(find.byKey(const Key('trust-confirm')));
       await t.pumpAndSettle();
       expect(
         find.descendant(

@@ -17,6 +17,23 @@ final class ControlAccess {
         this.decoder = decoder;
     }
 
+    // Scrapes never inherit permissions from a browser session.
+    static boolean scrapeAllowed(JwtDecoder decoder, String header) {
+        if (header == null || !header.startsWith("Bearer ") || header.length() > 8192) return false;
+        try {
+            Jwt token = decoder.decode(header.substring(7));
+            if (token == null) return false;
+            List<String> roles = token.getClaimAsStringList("roles");
+            return "Bearer".equals(token.getClaimAsString("typ"))
+                    && "zangar-monitoring".equals(token.getClaimAsString("azp"))
+                    && token.getExpiresAt() != null && token.getExpiresAt().isAfter(java.time.Instant.now())
+                    && token.getAudience() != null && token.getAudience().contains("zangar-metrics")
+                    && roles != null && roles.contains("metrics-reader");
+        } catch (JwtException | IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
     boolean allowed(OAuth2AuthorizedClient client) {
         if (client == null) return false;
         try {

@@ -54,7 +54,7 @@ public class ClientDirectoryRepository {
     }
 
     public DisputeStats disputeStats(String subject) {
-        return db.sql("SELECT count(*), count(*) FILTER (WHERE status = 'open') FROM dispute WHERE consumer_subject = :s")
+        return db.sql("SELECT count(*), count(*) FILTER (WHERE status = 'open') FROM dispute WHERE consumer_subject = :s AND opened_by = 'consumer'")
                 .param("s", subject).query((rs, i) -> new DisputeStats(rs.getLong(1), rs.getLong(2))).single();
     }
 
@@ -89,7 +89,7 @@ public class ClientDirectoryRepository {
     }
 
     public long countDisputes(String subject) {
-        return db.sql("SELECT count(*) FROM dispute WHERE consumer_subject = :s").param("s", subject).query(Long.class).single();
+        return db.sql("SELECT count(*) FROM dispute WHERE consumer_subject = :s AND opened_by = 'consumer'").param("s", subject).query(Long.class).single();
     }
 
     public List<ClientDispute> disputes(String subject, int limit, int offset) {

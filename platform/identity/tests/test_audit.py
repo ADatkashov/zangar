@@ -36,6 +36,22 @@ class AuditEvents(unittest.TestCase):
             self.assertNotIn(secret, dump, "audit events must not contain the number or any OTP code")
         self.assertNotIn("access_token", dump); self.assertNotIn("refresh_token", dump); self.assertNotIn("password", dump.lower().replace("update_password", ""))
 
+    def test_events_record_the_edge_address_not_the_client_written_one(self):
+        """X-Forwarded-For is writable by the client, so sign-in events take the address from the edge's header."""
+        phone, edge, forged = new_phone(), "203.0.113.41", "198.51.100.66"
+        headers = {"X-Zangar-Test-Client-IP": edge, "X-Forwarded-For": forged}
+        op = kc.new_session()
+        verifier, challenge = kc.pkce()
+        _s, page, _h = kc.http("GET", kc.auth_url("zangar-client", challenge), opener=op)
+        _s, body, _h = kc.http("POST", kc.form_action(page, 'name="phone"'), {"phone": phone}, headers=headers, opener=op, form=True)
+        status, _b, _h = kc.http("POST", kc.form_action(body, 'name="code"'), {"code": sms_code(phone)}, headers=headers, opener=op, form=True)
+        self.assertEqual(302, status)
+        time.sleep(1)
+        _s, logins = adm("GET", "/events?type=LOGIN&max=1")
+        self.assertEqual(edge, logins[0]["ipAddress"])
+        self.assertEqual(edge, audit_events("otp_requested")[0][0]["ipAddress"])
+        self.assertEqual(edge, audit_events("otp_verify_ok")[0][0]["ipAddress"])
+
     def test_security_relevant_event_types_are_enabled(self):
         s, realm = adm("GET", "")
         self.assertEqual(200, s)

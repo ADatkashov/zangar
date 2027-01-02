@@ -5,6 +5,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'models.dart';
 import 'disputes_api.dart';
+import '../order_actions/order_actions_api.dart';
+import '../order_actions/order_chat_api.dart';
+import '../orders/orders_api.dart';
 import '../net/control_timeouts.dart';
 
 /// Control disputes 067-073 over `/api/v1/control/dispute-cases`: paged queue and history, the card with evidence and the
@@ -86,6 +89,9 @@ typedef DisputeCaseDetail = ({
   List<DisputeEvidence> evidence,
   int clientDisputes,
   int partnerDisputes,
+
+  /// Who opened the dispute: consumer or business.
+  String openedBy,
 });
 
 typedef DisputeDecisionResult = ({
@@ -115,14 +121,25 @@ abstract class DisputeCasesApi {
 
   Future<DisputeCaseDetail> detail(String id);
 
-  /// [outcome] is resolved or rejected; [refundTenge] only with resolved.
+  /// [outcome] is resolved or rejected; [refundTenge] only with resolved. A dispute upheld on an order in progress
+  /// ends the order instead: [orderAction] complete (with [amountTenge], the whole order amount) or cancel.
   Future<DisputeDecisionResult> decide(
     String id, {
     required String idempotencyKey,
     required String outcome,
     required String resolution,
     int? refundTenge,
+    String? orderAction,
+    int? amountTenge,
   });
+}
+
+/// What the order behind a dispute adds to its card: the proposed amounts and the chat of its parties.
+abstract interface class DisputeOrderSources {
+  Future<List<ControlEstimate>> estimates(String bookingId);
+
+  /// Every read is audited by the server: call it only on the operator's request.
+  OrderChatReviewApi get orderChat;
 }
 
 DateTime? _optTime(Object? v) => v == null ? null : DateTime.parse(v as String);
@@ -195,10 +212,11 @@ DisputeCaseDetail parseDisputeCaseDetail(Map<String, dynamic> j) {
     ],
     clientDisputes: j['clientDisputes'] as int,
     partnerDisputes: j['partnerDisputes'] as int,
+    openedBy: j['openedBy'] as String? ?? 'consumer',
   );
 }
 
-class HttpDisputeCasesApi implements DisputeCasesApi {
+class HttpDisputeCasesApi implements DisputeCasesApi, DisputeOrderSources {
   HttpDisputeCasesApi({
     required this.baseUrl,
     required this.send,
@@ -208,6 +226,13 @@ class HttpDisputeCasesApi implements DisputeCasesApi {
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;
+
+  @override
+  Future<List<ControlEstimate>> estimates(String bookingId) =>
+      HttpControlOrdersApi(baseUrl: baseUrl, send: send).estimates(bookingId);
+
+  @override
+  OrderChatReviewApi get orderChat => HttpOrderActionsApi(baseUrl: baseUrl, send: send);
 
   static String _day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -309,6 +334,8 @@ class HttpDisputeCasesApi implements DisputeCasesApi {
     required String outcome,
     required String resolution,
     int? refundTenge,
+    String? orderAction,
+    int? amountTenge,
   }) async {
     final j = await _call(
       'POST',
@@ -318,6 +345,8 @@ class HttpDisputeCasesApi implements DisputeCasesApi {
         'outcome': outcome,
         'resolution': resolution.trim(),
         'refundTenge': ?refundTenge,
+        'orderAction': ?orderAction,
+        'amountTenge': ?amountTenge,
       },
     );
     return (

@@ -13,9 +13,10 @@ import org.springframework.http.HttpStatus;
 final class BookingReplay {
     private BookingReplay() {}
 
-    static void requireMatch(BookingView v, CreateBooking req, CheckoutRepository checkout) {
+    /** {@code moved}: the order was rescheduled since, so its time no longer has to equal the original request's. */
+    static void requireMatch(BookingView v, CreateBooking req, CheckoutRepository checkout, boolean moved) {
         boolean same = v.serviceId().equals(req.serviceId())
-                && OffsetDateTime.parse(v.slot()).toInstant().equals(req.slot().toInstant())
+                && (moved || OffsetDateTime.parse(v.slot()).toInstant().equals(req.slot().toInstant()))
                 && v.street().equals(req.street().strip()) && v.apartment().equals(req.apartment().strip())
                 && v.urgent() == Boolean.TRUE.equals(req.urgent()) && v.materialsNeeded() == Boolean.TRUE.equals(req.materialsNeeded())
                 && java.util.Objects.equals(v.note(), Texts.blankToNull(req.note()))

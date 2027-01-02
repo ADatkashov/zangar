@@ -1,0 +1,27 @@
+name: Beauty DEV Smoke
+# Manual, read-only: readiness, public catalogue, authentication enforced and management surface closed on the deployed DEV service.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: beauty-dev-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Smoke the free Beauty service
+        run: |
+          set -euo pipefail
+          url=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-beauty&limit=5" \
+            | jq -r '[.[]|select(.service.name=="zangar-dev-beauty")][0].service | select(.serviceDetails.plan=="free") | .serviceDetails.url // empty')
+          [ -n "$url" ] || { echo "::error::free Beauty service not found"; exit 1; }
+          infrastructure/scripts/beauty-smoke.sh "$url" | tee smoke.log
+          { echo '### Beauty DEV smoke'; sed 's/^/    /' smoke.log; } >> "$GITHUB_STEP_SUMMARY"

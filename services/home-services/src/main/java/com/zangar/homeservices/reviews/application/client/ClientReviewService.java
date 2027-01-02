@@ -5,6 +5,7 @@ import com.zangar.homeservices.booking.application.BookingAccess;
 import com.zangar.homeservices.booking.application.BookingRecords;
 import com.zangar.homeservices.booking.application.Dtos.BookingView;
 import com.zangar.homeservices.booking.application.Dtos.PhotoViewUrl;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.reviews.application.ReviewDtos.*;
 import com.zangar.homeservices.reviews.application.ReviewReader;
@@ -34,10 +35,12 @@ public class ClientReviewService {
     private final ReviewPhotoRepository photos;
     private final ReviewReader reader;
     private final PhotoStorage storage;
+    private final SealedUploads uploads;
     private final Clock clock;
 
     ClientReviewService(BookingRecords bookings, ReviewRepository reviews, ReviewPhotoRepository photos, ReviewReader reader,
-                        PhotoStorage storage, Clock clock) {
+                        PhotoStorage storage, Clock clock, SealedUploads uploads) {
+        this.uploads = uploads;
         this.bookings = bookings;
         this.reviews = reviews;
         this.photos = photos;
@@ -110,15 +113,19 @@ public class ClientReviewService {
         return new ReviewPhotoUpload(ReviewPhotoRepository.view(photos.photo(id).orElseThrow()), target.url(), target.expiresAt().toString());
     }
 
-    /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
+    /**
+     * Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent.
+     * Not transactional: copying the image must not hold a pooled connection; the one write is conditional on `requested`.
+     */
     public ReviewPhotoView confirmPhoto(String owner, UUID id) {
         var p = photos.ownPhoto(owner, id).orElseThrow(ClientReviewService::photoNotFound);
         if (!"uploaded".equals(p.status())) {
-            if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
+            String key = uploads.seal(p.storageKey(), p.contentType(), p.sizeBytes());
+            if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            photos.markPhotoUploaded(id);
+            photos.markPhotoUploaded(id, key);
+            if (photos.photo(id).isEmpty()) uploads.forget(key); // removed meanwhile
         }
         return ReviewPhotoRepository.view(photos.photo(id).orElseThrow(ClientReviewService::photoNotFound));
     }
@@ -141,9 +148,9 @@ public class ClientReviewService {
     private void removeObject(String key, UUID id) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(key);
+                storage.deletePhoto(key);
             } catch (RuntimeException e) {
-                log.warn("could not remove abandoned review photo object {}", id); // the row is gone; a leftover object is never served
+                log.warn("could not remove abandoned review photo object"); // the row is gone; a leftover object is never served
             }
         });
     }

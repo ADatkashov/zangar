@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {"control.issuer=https://identity.test/realms/dev", "control.origin=https://control.test",
         "control.backend=https://home.test", "control.secret=test-only"})
 @AutoConfigureMockMvc
+@org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics(export = true)
 class ControlWebTest {
     @Autowired MockMvc mvc;
     @MockitoBean JwtDecoder decoder;
@@ -31,6 +32,53 @@ class ControlWebTest {
         mvc.perform(put("/api/v1/control/reviews/1/publication").with(oidcLogin())).andExpect(status().isForbidden());
         mvc.perform(post("/logout").with(oidcLogin())).andExpect(status().isForbidden());
         mvc.perform(post("/logout").with(oidcLogin()).with(csrf())).andExpect(status().isNoContent());
+    }
+
+    @Test void scrapeRequiresDedicatedAccessTokenEvenForOperator() throws Exception {
+        String endpoint = "/actuator/prometheus";
+        mvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
+        mvc.perform(get(endpoint).with(oidcLogin())).andExpect(status().isForbidden());
+        when(decoder.decode("operator")).thenReturn(access("control", List.of("zangar-api")));
+        mvc.perform(get(endpoint).header("Authorization", "Bearer operator")).andExpect(status().isUnauthorized());
+        when(decoder.decode("scrape")).thenReturn(Jwt.withTokenValue("scrape")
+                .header("alg", "RS256").subject("monitor").claim("typ", "Bearer")
+                .claim("roles", List.of("metrics-reader")).claim("azp", "zangar-monitoring")
+                .audience(List.of("zangar-metrics")).expiresAt(Instant.now().plusSeconds(60)).build());
+        mvc.perform(get(endpoint).header("Authorization", "Bearer scrape")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("jvm_memory_used_bytes")));
+    }
+
+    @Test void responsesCarryTransportAndReferrerHeaders() throws Exception {
+        mvc.perform(get("/control/session"))
+                .andExpect(header().string("Strict-Transport-Security", containsString("max-age=")))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("X-Frame-Options", "DENY"));
+    }
+
+    @Test void responsesCarryAContentSecurityPolicy() throws Exception {
+        for (String path : List.of("/", "/control/session")) {
+            mvc.perform(get(path))
+                    .andExpect(header().string("Content-Security-Policy", containsString("default-src 'self'; ")))
+                    .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
+                    .andExpect(header().string("Content-Security-Policy", containsString("object-src 'none'")))
+                    .andExpect(header().string("Content-Security-Policy", containsString(
+                            "script-src 'self' 'wasm-unsafe-eval' https://unpkg.com/maplibre-gl@6.16.0/;")))
+                    .andExpect(header().string("Content-Security-Policy", containsString(
+                            "img-src 'self' data: blob: https://*.r2.cloudflarestorage.com;")))
+                    .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
+                    .andExpect(header().string("Permissions-Policy", containsString("camera=()")))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        }
+    }
+
+    @Test void policyOriginsCannotRewriteThePolicy() {
+        assertThat(SecurityHeaders.contentSecurityPolicy("https://a.example.test, https://b.example.test:8443", ""))
+                .contains("img-src 'self' data: blob: https://a.example.test https://b.example.test:8443;");
+        for (String value : List.of("http://a.example.test", "https://*", "*", "https://a.test; script-src *",
+                "https://a.test 'unsafe-inline'", "https://a.test/path")) {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> SecurityHeaders.contentSecurityPolicy(value, ""));
+        }
     }
 
     @Test void loginUsesPkceAndFixedRedirect() throws Exception {

@@ -1,0 +1,1614 @@
+[
+ {
+  "id": "PR-BE-001",
+  "title": "Today",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); dashboard",
+   "screenshot": "beauty-dashboard"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/home_tab.dart",
+   "apps/zangar_pro/lib/beauty/availability_hero.dart",
+   "apps/zangar_pro/lib/beauty/visit_card.dart",
+   "apps/zangar_pro/lib/beauty/week_chart.dart"
+  ],
+  "figma": "42:16417",
+  "references": 10,
+  "verdict": "rework",
+  "note": "Frame has 3 metrics, 'Нужно ответить', 'Расписание дня'. V2: gradient availability hero, 4 metrics, current work cards, quick actions, week chart, upcoming time."
+ },
+ {
+  "id": "PR-BE-002",
+  "title": "Calendar day",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); schedule",
+   "screenshot": "beauty-schedule"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/calendar_tab.dart"
+  ],
+  "figma": "42:13436",
+  "references": 10,
+  "verdict": "minor",
+  "note": "V2: month label with view pill, day strip, timeline cards with left pink border, dashed free slot, block-time button. Keep day/week/month switch and 7 days."
+ },
+ {
+  "id": "PR-BE-003",
+  "title": "Calendar week",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); schedule",
+   "screenshot": "beauty-schedule"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/calendar_tab.dart"
+  ],
+  "figma": "52:6935",
+  "references": 10,
+  "verdict": "minor",
+  "note": "Week view is not drawn in V2; apply V2 appointment card (left pink border)."
+ },
+ {
+  "id": "PR-BE-004",
+  "title": "Calendar month",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); schedule",
+   "screenshot": "beauty-schedule"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/calendar_tab.dart"
+  ],
+  "figma": "52:7126",
+  "references": 10,
+  "verdict": "minor",
+  "note": "Month grid is not drawn in V2; keep it, apply V2 card style."
+ },
+ {
+  "id": "PR-BE-005",
+  "title": "Detail assigned",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); detail",
+   "screenshot": "beauty-detail-stage0"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/appointment_screen.dart"
+  ],
+  "figma": "42:8782",
+  "references": 10,
+  "verdict": "rework",
+  "note": "V2 detail: status/date card with price and client row, vertical 'Ход работы' timeline, salon block, 'Управление' buttons. Frame uses horizontal stepper and service list (keep the service lines). Keep Accept/Decline."
+ },
+ {
+  "id": "PR-BE-006",
+  "title": "Detail accepted",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); detail",
+   "screenshot": "beauty-detail-stage1"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/appointment_screen.dart"
+  ],
+  "figma": "52:7265",
+  "references": 2,
+  "verdict": "rework",
+  "note": "V2 detail: status/date card with price and client row, vertical 'Ход работы' timeline, salon block, 'Управление' buttons. Frame uses horizontal stepper and service list (keep the service lines). Arrived, late and reschedule actions have no backend."
+ },
+ {
+  "id": "PR-BE-007",
+  "title": "Detail arrived",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); detail",
+   "screenshot": "beauty-detail-stage3"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/appointment_screen.dart"
+  ],
+  "figma": "52:7391",
+  "references": 2,
+  "verdict": "rework",
+  "note": "V2 detail: status/date card with price and client row, vertical 'Ход работы' timeline, salon block, 'Управление' buttons. Frame uses horizontal stepper and service list (keep the service lines). CHECKED_IN is missing in backend."
+ },
+ {
+  "id": "PR-BE-008",
+  "title": "Detail in progress",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); detail",
+   "screenshot": "beauty-detail-stage4"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/appointment_screen.dart"
+  ],
+  "figma": "52:7524",
+  "references": 2,
+  "verdict": "rework",
+  "note": "V2 detail: status/date card with price and client row, vertical 'Ход работы' timeline, salon block, 'Управление' buttons. Frame uses horizontal stepper and service list (keep the service lines). Add-on proposal and chat: no backend."
+ },
+ {
+  "id": "PR-BE-009",
+  "title": "Addon approval",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:7588",
+  "references": 10,
+  "verdict": "no-v2",
+  "note": "Add-on approval is not in V2; no backend."
+ },
+ {
+  "id": "PR-BE-010",
+  "title": "Detail completed",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); detail",
+   "screenshot": "beauty-detail-stage5"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/appointment_screen.dart"
+  ],
+  "figma": "52:7707",
+  "references": 2,
+  "verdict": "rework",
+  "note": "V2 detail: status/date card with price and client row, vertical 'Ход работы' timeline, salon block, 'Управление' buttons. Frame uses horizontal stepper and service list (keep the service lines). 'Оплата салону' block conflicts with V2 'Подтвердить прямую оплату' (owner decision)."
+ },
+ {
+  "id": "PR-BE-011",
+  "title": "Late",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:11785",
+  "references": 2,
+  "verdict": "no-v2",
+  "note": "Late sheet is not in V2; no backend."
+ },
+ {
+  "id": "PR-BE-012",
+  "title": "No show",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:11859",
+  "references": 2,
+  "verdict": "no-v2",
+  "note": "No-show dialog is not in V2; no backend."
+ },
+ {
+  "id": "PR-BE-013",
+  "title": "Cancel reschedule",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); reschedule() / cancel()",
+   "screenshot": "beauty-modal-reschedule, beauty-modal-cancel"
+  },
+  "flutter": [],
+  "figma": "52:12024",
+  "references": 8,
+  "verdict": "rework",
+  "note": "V2 has two bottom sheets (reschedule: day+time; cancel: reason) acting directly; frame is a full-screen request to the salon. Owner decision; no backend for pro cancel/reschedule."
+ },
+ {
+  "id": "PR-BE-014",
+  "title": "Complete confirm",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/appointment_screen.dart"
+  ],
+  "figma": "52:11930",
+  "references": 2,
+  "verdict": "no-v2",
+  "note": "Completion confirm dialog is not in V2 (V2 advances directly); keep the confirm."
+ },
+ {
+  "id": "PR-BE-015",
+  "title": "Chats",
+  "v2": null,
+  "flutter": [],
+  "figma": "42:9079",
+  "references": 10,
+  "verdict": "no-v2",
+  "note": "V2 has per-order chat only, no chat list; no chat backend."
+ },
+ {
+  "id": "PR-BE-016",
+  "title": "Chat",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); chat",
+   "screenshot": "beauty-chat"
+  },
+  "flutter": [],
+  "figma": "42:9156",
+  "references": 10,
+  "verdict": "minor",
+  "note": "Matches V2 chat (client row, bubbles, send). Camera button has no backend; V2 composer has none."
+ },
+ {
+  "id": "PR-BE-017",
+  "title": "Income",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); finance",
+   "screenshot": "beauty-finance"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/income_tab.dart"
+  ],
+  "figma": "42:9010",
+  "references": 10,
+  "verdict": "minor",
+  "note": "V2: 'Подтверждённый доход' gradient hero, 2 metrics (Операции, Комиссия), week chart, operations list, direct-payment note. Frame shows salon reward, period segmented control and visits. Income rule conflict (owner)."
+ },
+ {
+  "id": "PR-BE-018",
+  "title": "Income period",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:12072",
+  "references": 2,
+  "verdict": "no-v2",
+  "note": "Period picker is not in V2; no income endpoint."
+ },
+ {
+  "id": "PR-BE-019",
+  "title": "Profile",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); profile",
+   "screenshot": "beauty-profile"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/profile_tab.dart"
+  ],
+  "figma": "42:9350",
+  "references": 10,
+  "verdict": "minor",
+  "note": "V2: identity card, 'Управление' rows Финансы, Отзывы, Безопасность, Настройки, Поддержка. Frame has portfolio/services/schedule and availability switch (keep what has data)."
+ },
+ {
+  "id": "PR-BE-020",
+  "title": "Profile edit",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:17208",
+  "references": 8,
+  "verdict": "no-v2",
+  "note": "Profile edit not in V2; no PUT /pro/me."
+ },
+ {
+  "id": "PR-BE-021",
+  "title": "Portfolio",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:17285",
+  "references": 10,
+  "verdict": "no-v2",
+  "note": "Portfolio not in V2 (V2 'Фото и материалы' is per order); no backend."
+ },
+ {
+  "id": "PR-BE-022",
+  "title": "Services",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:17366",
+  "references": 10,
+  "verdict": "no-v2",
+  "note": "Specialist services are not in the V2 Pro navigation; no GET /pro/services."
+ },
+ {
+  "id": "PR-BE-023",
+  "title": "Schedule",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/schedule_screen.dart"
+  ],
+  "figma": "42:9238",
+  "references": 10,
+  "verdict": "no-v2",
+  "note": "Weekly working hours not in V2 (V2 quick 'График' opens the calendar)."
+ },
+ {
+  "id": "PR-BE-024",
+  "title": "Reviews",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); reviews",
+   "screenshot": "beauty-reviews"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/reviews_screen.dart"
+  ],
+  "figma": "52:17431",
+  "references": 10,
+  "verdict": "minor",
+  "note": "V2: gradient rating hero, review cards with avatar, name, stars, 'Ответить'. No reply API; client name is not shown to Pro."
+ },
+ {
+  "id": "PR-BE-025",
+  "title": "Notifications",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); notifications",
+   "screenshot": "beauty-notifications"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/notifications_screen.dart"
+  ],
+  "figma": "52:17485",
+  "references": 10,
+  "verdict": "minor",
+  "note": "V2: 'Отметить прочитанными' button, separate bordered items with bell tile and unread dot; frame uses one grouped card."
+ },
+ {
+  "id": "PR-BE-026",
+  "title": "Invite",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/invite.dart"
+  ],
+  "figma": "52:17540",
+  "references": 10,
+  "verdict": "no-v2",
+  "note": "Salon invite not in V2."
+ },
+ {
+  "id": "PR-HS-001",
+  "title": "Splash Screen",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/splash.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:26621",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Splash not in V2. Replace the 'Лого' placeholder with the real ZANGAR logo."
+ },
+ {
+  "id": "PR-HS-002",
+  "title": "Вход по номеру телефона",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); login",
+   "screenshot": "home-login"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/sign_in_screen.dart"
+  ],
+  "figma": "52:26656",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2: brand, title, phone field, 'Получить код'. Replace 'Лого' placeholder; keep language chips."
+ },
+ {
+  "id": "PR-HS-003",
+  "title": "Подтверждение шестизначного SMS-кода",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); otp",
+   "screenshot": "home-otp"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/sign_in_screen.dart"
+  ],
+  "figma": "52:26703",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2: pushed header, shield tile, single 6-digit field, 'Войти', 'Изменить номер'. Frame has 6 cells and resend (keep)."
+ },
+ {
+  "id": "PR-HS-004",
+  "title": "Регистрация профиля мастера",
+  "v2": null,
+  "flutter": [],
+  "figma": null,
+  "references": 0,
+  "verdict": "no-reference",
+  "note": "No reference, Figma node or app screen (NOT_APPLICABLE: Keycloak creates the account at first sign-in; screens 005/007 are the first-run state). Recommend no frame."
+ },
+ {
+  "id": "PR-HS-005",
+  "title": "Ожидание подключения к компании",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/dashboard_screen.dart",
+   "apps/zangar_pro/lib/ui/restricted_state.dart"
+  ],
+  "figma": "52:26736",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Account state not in V2. Replace the 'Иллюстрация: ...' caption with a real visual."
+ },
+ {
+  "id": "PR-HS-006",
+  "title": "Мастер успешно подключён к компании",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/dashboard_screen.dart"
+  ],
+  "figma": "52:26767",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Account state not in V2. Replace the 'Иллюстрация: ...' caption with a real visual."
+ },
+ {
+  "id": "PR-HS-007",
+  "title": "Аккаунт не привязан к компании",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:26802",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Account state not in V2. Replace the 'Иллюстрация: ...' caption with a real visual. Merged into PR-HS-005. Text says the company connects masters in ZANGAR Control: check against current flow."
+ },
+ {
+  "id": "PR-HS-008",
+  "title": "Доступ к аккаунту ограничен",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/dashboard_screen.dart",
+   "apps/zangar_pro/lib/ui/restricted_state.dart"
+  ],
+  "figma": "52:26833",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Account state not in V2. Replace the 'Иллюстрация: ...' caption with a real visual."
+ },
+ {
+  "id": "PR-HS-009",
+  "title": "Мастер деактивирован компанией",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/dashboard_screen.dart",
+   "apps/zangar_pro/lib/ui/restricted_state.dart"
+  ],
+  "figma": "52:26861",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Account state not in V2. Replace the 'Иллюстрация: ...' caption with a real visual."
+ },
+ {
+  "id": "PR-HS-010",
+  "title": "Dashboard мастера",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); dashboard",
+   "screenshot": "home-dashboard"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/dashboard_screen.dart",
+   "apps/zangar_pro/lib/ui/availability_card.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart",
+   "apps/zangar_pro/lib/shell/pro_shell.dart"
+  ],
+  "figma": "42:16301",
+  "references": 1,
+  "verdict": "minor",
+  "note": "Matches V2 top part. Missing 'Быстрые действия', 'Моя неделя', 'Ближайшее время'; hero is flat (V2 gradient with ring). Sample price/income have no API."
+ },
+ {
+  "id": "PR-HS-011",
+  "title": "Сводка заказов за сегодня",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); dashboard",
+   "screenshot": "home-dashboard"
+  },
+  "flutter": [],
+  "figma": "52:29571",
+  "references": 1,
+  "verdict": "rework",
+  "note": "Old summary layout; merged into PR-HS-010. Replace by V2 dashboard or archive."
+ },
+ {
+  "id": "PR-HS-012",
+  "title": "Переключение статуса доступности",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/availability_screen.dart",
+   "apps/zangar_pro/lib/ui/availability_card.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "42:6464",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Separate availability screen not in V2 (toggle lives in the dashboard hero)."
+ },
+ {
+  "id": "PR-HS-013",
+  "title": "Мастер недоступен для новых заказов",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); dashboard (S.online=false)",
+   "screenshot": "home-dashboard-offduty"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/dashboard_screen.dart"
+  ],
+  "figma": "52:29627",
+  "references": 1,
+  "verdict": "rework",
+  "note": "V2 is the dashboard with violet hero 'Вы не на линии / Приём заказов приостановлен'; frame is a full-screen illustration."
+ },
+ {
+  "id": "PR-HS-014",
+  "title": "Новый назначенный заказ — уведомление",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); dashboard",
+   "screenshot": "home-dashboard"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/dashboard_screen.dart"
+  ],
+  "figma": "52:29718",
+  "references": 1,
+  "verdict": "rework",
+  "note": "V2 shows new orders as dashboard cards with 'Новый' pill; frame uses old greeting and banner. Keep Accept action."
+ },
+ {
+  "id": "PR-HS-015",
+  "title": "Центр уведомлений",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); notifications",
+   "screenshot": "home-notifications"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/notifications_screen.dart"
+  ],
+  "figma": "42:8234",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2: 'Отметить прочитанными', bell-tile items with dot. Frame adds filters and date groups (keep); app drops mark-read (auto)."
+ },
+ {
+  "id": "PR-HS-016",
+  "title": "Все заказы",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); orders",
+   "screenshot": "home-orders"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/job_card.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:29830",
+  "references": 1,
+  "verdict": "rework",
+  "note": "V2 orders: title 'Заказы', direction switch, search, chips Все/Новые/Активные/Завершённые/Отменённые, cards with tile, id, status, client, time, price, master."
+ },
+ {
+  "id": "PR-HS-017",
+  "title": "Новые назначенные заказы",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); orders (filter Новые)",
+   "screenshot": "home-orders"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_card.dart",
+   "apps/zangar_pro/lib/ui/jobs_screen.dart"
+  ],
+  "figma": "42:6586",
+  "references": 1,
+  "verdict": "minor",
+  "note": "Add search and V2 chip labels; keep inline Открыть/Подтвердить."
+ },
+ {
+  "id": "PR-HS-018",
+  "title": "Активные заказы",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); orders (filter Активные)",
+   "screenshot": "home-orders"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_card.dart",
+   "apps/zangar_pro/lib/ui/jobs_screen.dart"
+  ],
+  "figma": "52:29935",
+  "references": 1,
+  "verdict": "rework",
+  "note": "No direction switch or search; old card layout with large buttons."
+ },
+ {
+  "id": "PR-HS-019",
+  "title": "История заказов",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); orders (filter Завершённые)",
+   "screenshot": "home-orders"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_card.dart",
+   "apps/zangar_pro/lib/ui/jobs_screen.dart"
+  ],
+  "figma": "42:8126",
+  "references": 1,
+  "verdict": "minor",
+  "note": "Close to V2; add search and V2 chips, keep date grouping and filter."
+ },
+ {
+  "id": "PR-HS-020",
+  "title": "Фильтрация заказов",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:30022",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Filter screen not in V2 (chips only)."
+ },
+ {
+  "id": "PR-HS-021",
+  "title": "Детали нового заказа",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); detail",
+   "screenshot": "home-detail-stage0"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:6689",
+  "references": 1,
+  "verdict": "rework",
+  "note": "V2 detail: summary card (status, date, title, price, client with chat), vertical 'Ход работы', address map, 'Управление', payment note."
+ },
+ {
+  "id": "PR-HS-022",
+  "title": "Подтверждение назначения",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:30104",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Assignment confirmation not in V2 (V2 accepts directly)."
+ },
+ {
+  "id": "PR-HS-023",
+  "title": "Отказ от назначения",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:6770",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Decline of assignment not in V2 (V2 cancel sheet cancels the order, a different action). Keep full screen."
+ },
+ {
+  "id": "PR-HS-024",
+  "title": "Детали активного заказа",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); detail",
+   "screenshot": "home-detail-stage1"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:6919",
+  "references": 1,
+  "verdict": "rework",
+  "note": "Horizontal stepper and old cards; V2 vertical timeline detail (app already implements it)."
+ },
+ {
+  "id": "PR-HS-025",
+  "title": "Отменённый заказ",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); detail",
+   "screenshot": "home-detail-stage-1"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:30190",
+  "references": 1,
+  "verdict": "rework",
+  "note": "Use V2 detail with red «Отменён» pill."
+ },
+ {
+  "id": "PR-HS-026",
+  "title": "Адрес клиента на карте",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_map_screen.dart"
+  ],
+  "figma": "52:33484",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Map/route screen not in V2 (only an address map block in detail). Map placeholder; no basemap or ETA."
+ },
+ {
+  "id": "PR-HS-027",
+  "title": "Маршрут до клиента",
+  "v2": null,
+  "flutter": [],
+  "figma": "42:7302",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Map/route screen not in V2 (only an address map block in detail). Map placeholder; no basemap or ETA. Merged into PR-HS-026."
+ },
+ {
+  "id": "PR-HS-028",
+  "title": "Подтверждение выезда",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:33569",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Departure confirmation not in V2."
+ },
+ {
+  "id": "PR-HS-029",
+  "title": "Статус «В пути»",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); detail",
+   "screenshot": "home-detail-stage2"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:7058",
+  "references": 1,
+  "verdict": "rework",
+  "note": "Use V2 detail at stage «Мастер в пути»; keep navigation/call actions."
+ },
+ {
+  "id": "PR-HS-030",
+  "title": "Подтверждение прибытия",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:33660",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Arrival confirmation not in V2."
+ },
+ {
+  "id": "PR-HS-031",
+  "title": "Статус «На месте»",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); detail",
+   "screenshot": "home-detail-stage3"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:33760",
+  "references": 1,
+  "verdict": "rework",
+  "note": "Use V2 detail at stage «На месте»."
+ },
+ {
+  "id": "PR-HS-032",
+  "title": "Начало выполнения работ",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); detail",
+   "screenshot": "home-detail-stage3"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:33900",
+  "references": 1,
+  "verdict": "rework",
+  "note": "Use V2 detail at stage «На месте» with start button."
+ },
+ {
+  "id": "PR-HS-033",
+  "title": "Статус «В работе»",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); detail",
+   "screenshot": "home-detail-stage4"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:7218",
+  "references": 1,
+  "verdict": "rework",
+  "note": "Use V2 detail at stage «В работе»; keep estimate and photo rows and timer only if data exists."
+ },
+ {
+  "id": "PR-HS-034",
+  "title": "Информация о клиенте и связь с ним",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:33993",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Client info screen not in V2."
+ },
+ {
+  "id": "PR-HS-035",
+  "title": "Возникла проблема при выполнении заказа",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_problem_screen.dart",
+   "apps/zangar_pro/lib/ui/job_reschedule_screen.dart"
+  ],
+  "figma": "52:34077",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Problem report not in V2."
+ },
+ {
+  "id": "PR-HS-036",
+  "title": "Запрос переноса даты и времени",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); reschedule()",
+   "screenshot": "home-modal-reschedule"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_problem_screen.dart",
+   "apps/zangar_pro/lib/ui/job_reschedule_screen.dart"
+  ],
+  "figma": "52:34167",
+  "references": 1,
+  "verdict": "rework",
+  "note": "V2 reschedule is a bottom sheet (day+time) acting directly; frame/app is a full-screen request to the company. Owner decision."
+ },
+ {
+  "id": "PR-HS-037",
+  "title": "Результат рассмотрения запроса на перенос",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/support_screen.dart"
+  ],
+  "figma": "52:6249",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Reschedule result not in V2; no decision field in API."
+ },
+ {
+  "id": "PR-HS-038",
+  "title": "Создание сметы",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/estimate_editor_screen.dart"
+  ],
+  "figma": "42:7633",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Estimates are absent from V2; keep the working flow and restyle with V2 tokens."
+ },
+ {
+  "id": "PR-HS-039",
+  "title": "Добавление позиции в смету",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/estimate_line_screen.dart"
+  ],
+  "figma": "52:6313",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Estimates are absent from V2; keep the working flow and restyle with V2 tokens."
+ },
+ {
+  "id": "PR-HS-040",
+  "title": "Редактирование позиции сметы",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/estimate_line_screen.dart"
+  ],
+  "figma": "52:6388",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Estimates are absent from V2; keep the working flow and restyle with V2 tokens."
+ },
+ {
+  "id": "PR-HS-041",
+  "title": "Предварительный просмотр сметы",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/estimate_editor_screen.dart"
+  ],
+  "figma": "42:7735",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Estimates are absent from V2; keep the working flow and restyle with V2 tokens."
+ },
+ {
+  "id": "PR-HS-042",
+  "title": "Отправка сметы клиенту",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/estimate_editor_screen.dart"
+  ],
+  "figma": "52:6467",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Estimates are absent from V2; keep the working flow and restyle with V2 tokens. Send channels SMS/e-mail/PDF have no API."
+ },
+ {
+  "id": "PR-HS-043",
+  "title": "Ожидание согласования сметы",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:6559",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Estimates are absent from V2; keep the working flow and restyle with V2 tokens."
+ },
+ {
+  "id": "PR-HS-044",
+  "title": "Смета согласована",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:6660",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Estimates are absent from V2; keep the working flow and restyle with V2 tokens."
+ },
+ {
+  "id": "PR-HS-045",
+  "title": "Смета отклонена — редактирование",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:6752",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Estimates are absent from V2; keep the working flow and restyle with V2 tokens."
+ },
+ {
+  "id": "PR-HS-046",
+  "title": "Фото до начала работ",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); photos",
+   "screenshot": "home-photos"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/photos_section.dart",
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:7368",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 'Фото и материалы' is one simple picker; keep before/after flow, apply V2 style."
+ },
+ {
+  "id": "PR-HS-047",
+  "title": "Камера — фотографирование результата",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:6788",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Native camera/gallery; no app screen (NOT_APPLICABLE)."
+ },
+ {
+  "id": "PR-HS-048",
+  "title": "Выбор фотографий из галереи",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:10560",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Native camera/gallery; no app screen (NOT_APPLICABLE)."
+ },
+ {
+  "id": "PR-HS-049",
+  "title": "Предварительный просмотр фотографии",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/photos_section.dart"
+  ],
+  "figma": "52:10626",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Photo preview/upload/error not in V2."
+ },
+ {
+  "id": "PR-HS-050",
+  "title": "Загрузка фотографий",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/photos_section.dart"
+  ],
+  "figma": "52:10748",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Photo preview/upload/error not in V2."
+ },
+ {
+  "id": "PR-HS-051",
+  "title": "Ошибка загрузки фотографии",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/photos_section.dart"
+  ],
+  "figma": "52:10788",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Photo preview/upload/error not in V2."
+ },
+ {
+  "id": "PR-HS-052",
+  "title": "Фото после выполнения работ",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); photos",
+   "screenshot": "home-photos"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/photos_section.dart",
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:7429",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 'Фото и материалы' is one simple picker; keep before/after flow, apply V2 style."
+ },
+ {
+  "id": "PR-HS-053",
+  "title": "Итоговый отчёт о выполненной работе",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/photos_section.dart",
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "52:10907",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Report/completion flow not in V2."
+ },
+ {
+  "id": "PR-HS-054",
+  "title": "Подтверждение завершения заказа",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/photos_section.dart",
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:7493",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Report/completion flow not in V2."
+ },
+ {
+  "id": "PR-HS-055",
+  "title": "Заказ успешно завершён",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/photos_section.dart",
+   "apps/zangar_pro/lib/ui/job_screen.dart"
+  ],
+  "figma": "42:7536",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Report/completion flow not in V2."
+ },
+ {
+  "id": "PR-HS-056",
+  "title": "Календарь заказов",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); schedule",
+   "screenshot": "home-schedule"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/schedule_screen.dart"
+  ],
+  "figma": "42:13211",
+  "references": 1,
+  "verdict": "minor",
+  "note": "Keep month grid; restyle day entries as V2 appointment cards with left bar."
+ },
+ {
+  "id": "PR-HS-057",
+  "title": "Расписание на день",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); schedule",
+   "screenshot": "home-schedule"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/schedule_screen.dart"
+  ],
+  "figma": "52:11036",
+  "references": 1,
+  "verdict": "rework",
+  "note": "V2 calendar: 'Календарь', direction switch, day strip, timeline cards, free slot, block button."
+ },
+ {
+  "id": "PR-HS-058",
+  "title": "Расписание на неделю",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); schedule",
+   "screenshot": "home-schedule"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/schedule_screen.dart"
+  ],
+  "figma": "52:11174",
+  "references": 1,
+  "verdict": "rework",
+  "note": "Same V2 calendar header/switch/cards needed for the week view."
+ },
+ {
+  "id": "PR-HS-059",
+  "title": "Мой рабочий график",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/schedule_screen.dart"
+  ],
+  "figma": "42:13324",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "My work schedule not in V2."
+ },
+ {
+  "id": "PR-HS-060",
+  "title": "Управление доступностью",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/availability_screen.dart"
+  ],
+  "figma": "52:11303",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Availability intervals not in V2 (V2 only 'Заблокировать время' sheet); no API."
+ },
+ {
+  "id": "PR-HS-061",
+  "title": "Отзывы клиентов",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); reviews",
+   "screenshot": "home-reviews"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/reviews_screen.dart"
+  ],
+  "figma": "42:8329",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 gradient rating hero, cards with avatar, name, 'Ответить' (no reply API); add direction switch."
+ },
+ {
+  "id": "PR-HS-062",
+  "title": "Детали отзыва",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/disputes_screen.dart",
+   "apps/zangar_pro/lib/ui/thread_view.dart"
+  ],
+  "figma": "52:16512",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Review detail not in V2."
+ },
+ {
+  "id": "PR-HS-063",
+  "title": "Рейтинг мастера",
+  "v2": null,
+  "flutter": [],
+  "figma": "52:16634",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Rating statistics screen not in V2 (hero is on reviews)."
+ },
+ {
+  "id": "PR-HS-064",
+  "title": "Список споров по моим заказам",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/disputes_screen.dart"
+  ],
+  "figma": "52:16712",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Disputes list not in V2 (V2 'Поддержка и споры' shows one list)."
+ },
+ {
+  "id": "PR-HS-065",
+  "title": "Детали спора",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/disputes_screen.dart",
+   "apps/zangar_pro/lib/ui/thread_view.dart"
+  ],
+  "figma": "52:16856",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Dispute detail not in V2."
+ },
+ {
+  "id": "PR-HS-066",
+  "title": "Профиль мастера",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); profile",
+   "screenshot": "home-profile"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "42:8452",
+  "references": 1,
+  "verdict": "minor",
+  "note": "Add 'Управление' title and rows Финансы, Безопасность; keep existing rows."
+ },
+ {
+  "id": "PR-HS-067",
+  "title": "Редактирование личных данных",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:16926",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Not in V2; no edit/company/skills API."
+ },
+ {
+  "id": "PR-HS-068",
+  "title": "Информация о компании",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:16995",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Not in V2; no edit/company/skills API."
+ },
+ {
+  "id": "PR-HS-069",
+  "title": "Моя специализация",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:17098",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Not in V2; no edit/company/skills API."
+ },
+ {
+  "id": "PR-HS-070",
+  "title": "Настройки приложения",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); settings",
+   "screenshot": "home-settings"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "42:8541",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2: theme row, notifications toggle, inline RU/KK/EN. Prototype-only device/state controls must not be copied."
+ },
+ {
+  "id": "PR-HS-071",
+  "title": "Выбор языка",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:17141",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Language screen not in V2 (inline buttons); app uses a sheet. Frame has an image placeholder."
+ },
+ {
+  "id": "PR-HS-072",
+  "title": "Выбор темы",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25323",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Theme picker not in V2 (row toggle). Frame has an image placeholder."
+ },
+ {
+  "id": "PR-HS-073",
+  "title": "Безопасность аккаунта",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); security",
+   "screenshot": "home-security"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25433",
+  "references": 1,
+  "verdict": "rework",
+  "note": "V2: Passkey, Активные сессии, Политика безопасности. Frame shows password change, 2FA, biometrics, session logout: not supported (Identity owns sign-in)."
+ },
+ {
+  "id": "PR-HS-074",
+  "title": "Управление Passkey",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25491",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "V2 only an info sheet. Frame lists passkeys; no registry API in this record."
+ },
+ {
+  "id": "PR-HS-075",
+  "title": "Активные устройства",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25551",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Device list not in V2; no sessions API."
+ },
+ {
+  "id": "PR-HS-076",
+  "title": "Помощь и поддержка",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25651",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Help/FAQ not in V2."
+ },
+ {
+  "id": "PR-HS-077",
+  "title": "Создание обращения",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); ticket()",
+   "screenshot": "home-modal-ticket"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/support_screen.dart",
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25704",
+  "references": 1,
+  "verdict": "rework",
+  "note": "V2 ticket is a bottom sheet with description only; frame is full screen with category, subject, attachments (no subject/attachment API). Owner decision on sheet vs screen."
+ },
+ {
+  "id": "PR-HS-078",
+  "title": "Мои обращения",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); support",
+   "screenshot": "home-support"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/support_screen.dart",
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25785",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 'Поддержка и споры': item rows and 'Новое обращение'; keep statuses."
+ },
+ {
+  "id": "PR-HS-079",
+  "title": "Детали обращения",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/support_screen.dart",
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25844",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Ticket thread not in V2; reuse V2 chat bubbles."
+ },
+ {
+  "id": "PR-HS-080",
+  "title": "Подтверждение выхода из аккаунта",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_pro/lib/ui/support_screen.dart",
+   "apps/zangar_pro/lib/shell/profile_screen.dart"
+  ],
+  "figma": "52:25905",
+  "references": 1,
+  "verdict": "no-v2",
+  "note": "Logout sheet not in V2."
+ },
+ {
+  "id": "PR-HS-081",
+  "title": "Нет назначенных заказов",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); mode('empty')",
+   "screenshot": "home-state-empty"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:27562",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 state: soft rounded-square tile (65, radius 22), title, text, button; frame uses a circle."
+ },
+ {
+  "id": "PR-HS-082",
+  "title": "Нет активных заказов",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); mode('empty')",
+   "screenshot": "home-state-empty"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:27618",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 state: soft rounded-square tile (65, radius 22), title, text, button; frame uses a circle."
+ },
+ {
+  "id": "PR-HS-083",
+  "title": "История заказов пуста",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); mode('empty')",
+   "screenshot": "home-state-empty"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:27661",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 state: soft rounded-square tile (65, radius 22), title, text, button; frame uses a circle."
+ },
+ {
+  "id": "PR-HS-084",
+  "title": "Нет уведомлений",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); mode('empty')",
+   "screenshot": "home-state-empty"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/notifications_screen.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:27704",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 state: soft rounded-square tile (65, radius 22), title, text, button; frame uses a circle."
+ },
+ {
+  "id": "PR-HS-085",
+  "title": "Нет отзывов",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); mode('empty')",
+   "screenshot": "home-state-empty"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:27725",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 state: soft rounded-square tile (65, radius 22), title, text, button; frame uses a circle."
+ },
+ {
+  "id": "PR-HS-086",
+  "title": "Нет подключения к интернету",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); mode('offline')",
+   "screenshot": "home-state-offline"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:27774",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 state: soft rounded-square tile (65, radius 22), title, text, button; frame uses a circle."
+ },
+ {
+  "id": "PR-HS-087",
+  "title": "Ошибка сервера",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); mode('error')",
+   "screenshot": "home-state-error"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:27823",
+  "references": 1,
+  "verdict": "minor",
+  "note": "V2 state: soft rounded-square tile (65, radius 22), title, text, button; frame uses a circle."
+ },
+ {
+  "id": "PR-HS-088",
+  "title": "Skeleton UI",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('home'); mode('loading')",
+   "screenshot": "home-state-loading"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/ui/jobs_screen.dart",
+   "apps/zangar_pro/lib/ui/reviews_screen.dart",
+   "apps/zangar_pro/lib/ui/pro_chrome.dart"
+  ],
+  "figma": "52:27896",
+  "references": 1,
+  "verdict": "minor",
+  "note": "Skeleton blocks radius/layout differ slightly (V2: 116 and 18 high)."
+ },
+ {
+  "id": "PR-BE-027",
+  "title": "Workspace",
+  "v2": {
+   "file": "design/home-services/pro/v2/ZANGAR_Pro_Design_V2.html",
+   "screen": "domain('beauty'); workspace()",
+   "screenshot": "beauty-dashboard"
+  },
+  "flutter": [
+   "apps/zangar_pro/lib/beauty/workspaces.dart",
+   "apps/zangar_pro/lib/beauty/domain_switch.dart"
+  ],
+  "figma": "52:27945",
+  "references": 8,
+  "verdict": "rework",
+  "note": "V2 switches workspace with the segmented control in the header, not a sheet. Keep the sheet only if more than two workspaces are possible (owner)."
+ }
+]

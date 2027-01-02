@@ -1,174 +1,68 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import 'biz_colors.dart';
-import 'specialist_presentation.dart';
-import 'specialist_status_pill.dart';
 import 'strings.dart';
+import 'team_v31.dart';
 
-/// One row of the team list (ref 47): initials, name with specialty and rating, then the status and Pro link on the right.
-/// When the longest word of the name would not fit beside them, they move under the name so it is never cut.
+/// One row of the team list (BZ-V3-070): initials, name, specialty with what the specialist does now, then the
+/// rating, the Pro link and an outstanding invitation.
 class TeamSpecialistCard extends StatelessWidget {
   const TeamSpecialistCard({super.key, required this.person, required this.stats, required this.onTap});
   final Specialist person;
   final SpecialistStats? stats;
   final VoidCallback onTap;
 
-  static const _avatar = 68.0, _chevron = 24.0, _sideMax = 128.0;
-
-  double _width(BuildContext context, String text, TextStyle? style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
+  /// On shift and with known statistics: free or on an order; otherwise the employment and shift status.
+  String _state(Strings s) {
+    if (!person.active) return s['teamStInactive'];
+    if (!person.available) return s['offShift'];
+    final known = stats;
+    if (known == null) return s['teamStActive'];
+    return known.activeOrders > 0 ? s['v2OnOrder'] : s['v2Available'];
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final theme = Theme.of(context);
+    final z = ZV31.of(context);
     final p = person;
-    final nameStyle = theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800);
-    final initials = specialistInitials(p.name);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: Key('specialist-${p.id}'),
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: z.card,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 16, offset: Offset(0, 4))],
-          ),
-          padding: const EdgeInsets.all(ZSpace.md),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final longest = p.name.split(RegExp(r'\s+')).map((w) => _width(context, w, nameStyle)).fold(0.0, math.max);
-              // The side column is as wide as its Pro line (icon + gap + label), capped.
-              final link = _width(context, p.linked ? s['teamInPro'] : s['teamNotConnected'], theme.textTheme.bodySmall);
-              final side = math.min(_sideMax, math.max(96.0, link + 22));
-              final stacked = longest > box.maxWidth - _avatar - ZSpace.md - ZSpace.sm - side - _chevron;
-              return Row(
-                children: [
-                  Container(
-                    width: _avatar,
-                    height: _avatar,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: BizColors.brandAvatar, borderRadius: BorderRadius.circular(14)),
-                    child: Text(
-                      initials,
-                      style: TextStyle(color: z.primary, fontSize: 22, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ..._identity(context, s, nameStyle),
-                        if (stacked) ...[const SizedBox(height: 6), ..._status(context, s)],
-                      ],
-                    ),
-                  ),
-                  if (!stacked) ...[
-                    const SizedBox(width: ZSpace.sm),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: _sideMax),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: _status(context, s)),
-                    ),
+    final specialty = p.specialtyFor(s.lang);
+    final invite = switch (p.inviteStatus) {
+      'pending' => s['invitePending'],
+      'expired' => s['inviteExpired'],
+      _ => null,
+    };
+    return InkWell(
+      key: Key('specialist-${p.id}'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            TeamAvatar(name: p.name),
+            const SizedBox(width: 12),
+            Expanded(
+              child: DefaultTextStyle.merge(
+                style: ZV31Text.caption.copyWith(color: z.inkMuted),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(p.name, key: Key('specialist-name-${p.id}'), style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                    // BZ-V3-070: one line under the name, an invitation replaces it.
+                    if (invite != null)
+                      Text(invite, key: Key('specialist-invite-${p.id}'))
+                    else
+                      TeamFacts([if (specialty != null && specialty.isNotEmpty) Text(specialty), Text(_state(s))]),
                   ],
-                  Icon(Icons.chevron_right_rounded, color: z.primary),
-                ],
-              );
-            },
-          ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
+          ],
         ),
       ),
     );
-  }
-
-  List<Widget> _identity(BuildContext context, Strings s, TextStyle? nameStyle) {
-    final theme = Theme.of(context);
-    final p = person;
-    final specialty = p.specialtyFor(s.lang);
-    return [
-      Text(p.name, key: Key('specialist-name-${p.id}'), maxLines: 3, overflow: TextOverflow.ellipsis, style: nameStyle),
-      if (specialty != null && specialty.isNotEmpty)
-        Text(specialty, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
-      if (stats?.ratingAvg != null)
-        Row(
-          children: [
-            const Icon(Icons.star_rounded, size: 18, color: BizColors.star),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                '${ratingText(s.lang, stats!.ratingAvg!)} (${stats!.publishedReviews})',
-                key: Key('specialist-rating-${p.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-    ];
-  }
-
-  List<Widget> _status(BuildContext context, Strings s) {
-    final z = ZangarColors.of(context);
-    final theme = Theme.of(context);
-    final p = person;
-    final invite = switch (p.inviteStatus) {
-      'pending' => (s['invitePending'], BizColors.warningText),
-      'expired' => (s['inviteExpired'], z.danger),
-      _ => null,
-    };
-    return [
-      MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.2,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: SpecialistStatusPill(person: p),
-        ),
-      ),
-      const SizedBox(height: 6),
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(p.linked ? Icons.smartphone : Icons.phonelink_erase, size: 18, color: p.linked ? z.ink : z.muted),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              p.linked ? s['teamInPro'] : s['teamNotConnected'],
-              key: Key('specialist-link-${p.id}'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: p.linked ? z.ink : z.muted),
-            ),
-          ),
-        ],
-      ),
-      if (invite != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            invite.$1,
-            key: Key('specialist-invite-${p.id}'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: invite.$2),
-          ),
-        ),
-    ];
   }
 }

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../disputes/models.dart';
 import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
 
@@ -13,6 +12,9 @@ const operatorRoles = [
   'finance',
   'catalog',
   'analyst',
+  'marketing_admin',
+  'marketing_manager',
+  'marketing_analyst',
 ];
 
 typedef OperatorMe = ({
@@ -54,7 +56,28 @@ typedef AuditEntry = ({
 
 typedef AuditPage = ({int total, List<AuditEntry> items});
 
+/// One change of a setting, catalogue item or moderation decision.
+typedef ConfigurationEntry = ({int id, String actorSubject, String action, String resourceId, DateTime createdAt});
+
+typedef ConfigurationPage = ({int total, List<ConfigurationEntry> items});
+
+ConfigurationPage parseConfigurationPage(Map<String, dynamic> json) => (
+  total: (json['total'] as num).toInt(),
+  items: [
+    for (final e in (json['items'] as List).cast<Map<String, dynamic>>())
+      (
+        id: (e['id'] as num).toInt(),
+        actorSubject: e['actorSubject'] as String,
+        action: e['action'] as String,
+        resourceId: e['resourceId'] as String,
+        createdAt: DateTime.parse(e['createdAt'] as String),
+      ),
+  ],
+);
+
 abstract interface class AdminApi {
+  Future<ConfigurationPage> configurationLog({String? actor, String? resourceId, int limit = 50, int offset = 0});
+
   /// The caller's own role; `role` is null when no operator assignment exists.
   Future<OperatorMe> me();
 
@@ -65,9 +88,6 @@ abstract interface class AdminApi {
     int limit = 20,
     int offset = 0,
   });
-
-  /// The list under the same filters as server CSV (audited).
-  Future<String> exportCsv({String? role, bool? active, String q = ''});
 
   Future<Operator> invite({
     required String subject,
@@ -208,19 +228,6 @@ class HttpAdminApi implements AdminApi {
   );
 
   @override
-  Future<String> exportCsv({String? role, bool? active, String q = ''}) async {
-    final res = await send(
-      () => _req('GET', '/admins/export', {
-        'role': ?role,
-        if (active != null) 'active': '$active',
-        if (q.isNotEmpty) 'q': q,
-      }),
-    ).timeout(timeout);
-    if (res.statusCode != 200) throw ControlApiException(res.statusCode, 'http_${res.statusCode}');
-    return utf8.decode(res.bodyBytes);
-  }
-
-  @override
   Future<Operator> invite({
     required String subject,
     required String displayName,
@@ -264,6 +271,17 @@ class HttpAdminApi implements AdminApi {
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
     }),
   );
+
+  @override
+  Future<ConfigurationPage> configurationLog({String? actor, String? resourceId, int limit = 50, int offset = 0}) async =>
+      parseConfigurationPage(
+        await _get('/configuration-log', {
+          if (actor != null && actor.isNotEmpty) 'actor': actor,
+          if (resourceId != null && resourceId.isNotEmpty) 'resourceId': resourceId,
+          'limit': '$limit',
+          'offset': '$offset',
+        }),
+      );
 
   @override
   Future<AuditPage> auditLog({

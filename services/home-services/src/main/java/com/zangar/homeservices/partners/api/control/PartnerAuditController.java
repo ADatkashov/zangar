@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class PartnerAuditController {
+    private static final String AUDIT_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'AUDIT_READ')";
+
     private final ControlPartnerService service;
 
     PartnerAuditController(ControlPartnerService service) {
@@ -18,7 +20,7 @@ class PartnerAuditController {
     }
 
     @GetMapping("/control/partners/{id}/member-audit")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(AUDIT_READ)
     List<Entry> audit(@PathVariable UUID id, @RequestParam(defaultValue = "100") int limit) {
         return service.memberAudit(id, limit);
     }

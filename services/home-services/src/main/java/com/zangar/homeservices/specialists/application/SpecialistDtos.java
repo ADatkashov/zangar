@@ -54,13 +54,21 @@ public final class SpecialistDtos {
                                    @Size(max = 80) String specialtyEn,
                                    @Min(0) @Max(60) Integer experienceYears) {}
 
+    /** Whole days off (YYYY-MM-DD, Asia/Almaty), both ends included. */
+    public record TimeOffInput(@NotNull java.time.LocalDate startsOn, @NotNull java.time.LocalDate endsOn) {}
+
+    public record TimeOff(UUID id, java.time.LocalDate startsOn, java.time.LocalDate endsOn) {}
+
     /** One working day; times are HH:mm in Asia/Almaty. */
     public record ScheduleDay(@NotNull @Min(1) @Max(7) Integer weekday,
                               @NotBlank @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String start,
                               @NotBlank @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String end) {}
 
     /** An empty list means no schedule: every day within each offer's own hours. */
-    public record Schedule(@NotNull @Size(max = 7) List<@jakarta.validation.Valid ScheduleDay> days) {}
+    public record Schedule(@NotNull @Size(max = 7) List<@NotNull @jakarta.validation.Valid ScheduleDay> days) {}
+
+    /** What the specialist sees: the company's working days and their own weekly hours. Empty own days: no personal limit. */
+    public record ProSchedule(List<ScheduleDay> days, List<ScheduleDay> ownDays) {}
 
     /**
      * The calling specialist's own profile: the company is named by the server (never chosen by the client),

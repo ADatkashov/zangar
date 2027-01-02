@@ -113,10 +113,16 @@ Future<void> pump(
 Widget screen(ui.FakeApi api) => JobScreen(job: api.jobs.single, api: api);
 
 Future<void> show(WidgetTester t, String key) async {
-  await t.scrollUntilVisible(find.byKey(Key(key)), 120, scrollable: find.byType(Scrollable).first);
-  await t.ensureVisible(find.byKey(Key(key)));
+  // Above the viewport the widget is already built; scrolling down would never find it.
+  if (find.byKey(Key(key), skipOffstage: false).evaluate().isEmpty) {
+    await t.scrollUntilVisible(find.byKey(Key(key)), 120, scrollable: find.byType(Scrollable).first);
+  }
+  await t.ensureVisible(find.byKey(Key(key), skipOffstage: false));
   await t.pumpAndSettle();
 }
+
+/// The payment sits behind the report's «estimate and payment» row.
+Future<void> openMoney(WidgetTester t) => tapKey(t, 'job-money');
 
 Future<void> tapKey(WidgetTester t, String key) async {
   await show(t, key);
@@ -214,6 +220,7 @@ void main() {
       testWidgets('state: $key, no action without the grant', (t) async {
         await pump(t, screen(fake(value.$1)));
         await t.pumpAndSettle();
+        await openMoney(t);
         await show(t, 'payment-status');
         expect(find.text(value.$2), findsOneWidget);
         expect(find.text(ProKit.money(25000)), findsOneWidget);
@@ -225,6 +232,7 @@ void main() {
     testWidgets('without the grant it says the company confirms', (t) async {
       await pump(t, screen(fake(pay(status: PaymentStatus.processing))));
       await t.pumpAndSettle();
+      await openMoney(t);
       await show(t, 'payment-who-confirms');
       expect(find.textContaining('«ТОО Мастер»'), findsOneWidget);
       expect(find.text('Наличные'), findsOneWidget);
@@ -234,12 +242,14 @@ void main() {
     testWidgets('confirmed by the business, not «verified»; rejection reason and open return', (t) async {
       await pump(t, screen(fake(pay(status: PaymentStatus.succeeded, confirmedBy: 'business', openReturns: 1))));
       await t.pumpAndSettle();
+      await openMoney(t);
       await show(t, 'payment-return-open');
       expect(find.textContaining('Подтверждено компанией · 14 дек, 16:05'), findsOneWidget);
 
       await t.pumpWidget(const SizedBox());
       await pump(t, screen(fake(pay(status: PaymentStatus.created, rejection: 'нет поступления'))));
       await t.pumpAndSettle();
+      await openMoney(t);
       await show(t, 'payment-status');
       expect(find.text('Подтверждение отклонено: нет поступления'), findsOneWidget);
     });
@@ -247,14 +257,28 @@ void main() {
     testWidgets('no amount', (t) async {
       await pump(t, screen(fake(pay(amount: null, payable: false, canConfirm: true))));
       await t.pumpAndSettle();
+      await openMoney(t);
       await show(t, 'payment-no-amount');
       expect(find.byKey(const Key('payment-confirm-open')), findsNothing);
+    });
+
+    testWidgets('a promo discount is named and the amount to collect is the discounted one', (t) async {
+      final data = OrderPayment.fromJson({...wire(canConfirm: true, amount: 22500), 'discountTenge': 2500, 'promoCode': 'SALE10'});
+      await pump(t, screen(fake(data)));
+      await t.pumpAndSettle();
+      await openMoney(t);
+      await show(t, 'payment-discount');
+      expect(find.text('Учтена скидка по промокоду SALE10: −${ProKit.money(2500)}'), findsOneWidget);
+      expect(find.text(ProKit.money(22500)), findsOneWidget);
     });
 
     testWidgets('loading, error and retry', (t) async {
       final api = _Gated(pay())..paymentError = const JobsApiException(500, 'internal_error');
       await pump(t, screen(api));
       await t.pump();
+      await t.tap(find.byKey(const Key('job-money')));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
       await t.scrollUntilVisible(find.byKey(const Key('payment-loading')), 120, scrollable: find.byType(Scrollable).first);
       api.gate0.complete();
       await t.pumpAndSettle();
@@ -268,9 +292,13 @@ void main() {
       final api = fake(pay(status: PaymentStatus.processing, canConfirm: true));
       await pump(t, screen(api));
       await t.pumpAndSettle();
+      await openMoney(t);
       await tapKey(t, 'payment-confirm-open');
       expect(find.byKey(const Key('payment-confirm-screen')), findsOneWidget);
       expect(find.text(ProKit.money(25000)), findsOneWidget);
+      await tapKey(t, 'payment-confirm-next');
+      expect(find.text(ProKit.money(25000)), findsOneWidget);
+      expect(find.text('Наличные'), findsOneWidget);
       expect(api.calls.where((c) => c.startsWith('payment-confirm')), isEmpty);
       await t.tap(find.byKey(const Key('payment-confirm-submit')));
       await t.pumpAndSettle();
@@ -285,12 +313,16 @@ void main() {
       final api = fake(pay(canConfirm: true));
       await pump(t, screen(api));
       await t.pumpAndSettle();
+      await openMoney(t);
       await tapKey(t, 'payment-confirm-open');
-      final submit = find.byKey(const Key('payment-confirm-submit'));
-      expect(t.widget<FilledButton>(submit).onPressed, isNull);
+      final next = find.byKey(const Key('payment-confirm-next'));
+      expect(t.widget<FilledButton>(next).onPressed, isNull);
       await tapKey(t, 'payment-method-kaspi_qr');
-      expect(t.widget<FilledButton>(submit).onPressed, isNotNull);
-      await t.tap(find.byKey(const Key('payment-confirm-cancel')));
+      expect(t.widget<FilledButton>(next).onPressed, isNotNull);
+      await tapKey(t, 'payment-confirm-next');
+      await tapKey(t, 'payment-confirm-cancel'); // back to the first step
+      expect(find.byKey(const Key('payment-confirm-submit')), findsNothing);
+      await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       expect(api.calls.where((c) => c.startsWith('payment-confirm')), isEmpty);
     });
@@ -300,14 +332,17 @@ void main() {
         ..paymentConfirmError = const JobsApiException(403, 'not_collector');
       await pump(t, screen(api));
       await t.pumpAndSettle();
+      await openMoney(t);
       await tapKey(t, 'payment-confirm-open');
+      await tapKey(t, 'payment-confirm-next');
+      final reads = api.paymentReads; // the report row and the payment screen have read once each
       api.paymentData = pay(status: PaymentStatus.processing); // the grant was withdrawn
       await t.tap(find.byKey(const Key('payment-confirm-submit')));
       await t.pumpAndSettle();
       await show(t, 'payment-notice');
       expect(find.text(Strings('ru')['payNotCollector']), findsOneWidget);
       expect(find.byKey(const Key('payment-confirm-open')), findsNothing);
-      expect(api.paymentReads, 2);
+      expect(api.paymentReads, reads + 1);
     });
 
     testWidgets('409 amount_mismatch: refreshes to the new amount and asks again', (t) async {
@@ -315,7 +350,9 @@ void main() {
         ..paymentConfirmError = const JobsApiException(409, 'amount_mismatch');
       await pump(t, screen(api));
       await t.pumpAndSettle();
+      await openMoney(t);
       await tapKey(t, 'payment-confirm-open');
+      await tapKey(t, 'payment-confirm-next');
       api.paymentData = pay(status: PaymentStatus.processing, canConfirm: true, amount: 27000);
       await t.tap(find.byKey(const Key('payment-confirm-submit')));
       await t.pumpAndSettle();
@@ -324,6 +361,7 @@ void main() {
       expect(find.text(ProKit.money(27000)), findsOneWidget);
       api.paymentConfirmError = null;
       await tapKey(t, 'payment-confirm-open');
+      await tapKey(t, 'payment-confirm-next');
       await t.tap(find.byKey(const Key('payment-confirm-submit')));
       await t.pumpAndSettle();
       expect(api.calls.last, 'payment-confirm:j1:27000:cash');
@@ -336,14 +374,10 @@ void main() {
         CompletedJobScreen(
           job: api.jobs.single,
           api: api,
-          estimates: const [
-            Estimate(id: 'e', kind: EstimateKind.estimate, title: 'x', amountTenge: 6100, status: EstimateStatus.approved),
-          ],
         ),
       );
       await t.pumpAndSettle();
       await show(t, 'payment-status');
-      expect(find.text(ProKit.money(6100)), findsNothing);
       expect(find.text(ProKit.money(31000), skipOffstage: false), findsWidgets);
     });
 
@@ -351,6 +385,7 @@ void main() {
       final api = ui.FakeApi([ui.job(JobStatus.inProgress)]);
       await pump(t, screen(api));
       await t.pumpAndSettle();
+      expect(find.byKey(const Key('job-money')), findsNothing);
       expect(find.byKey(const Key('job-payment'), skipOffstage: false), findsNothing);
       expect(api.paymentReads, 0);
     });
@@ -367,13 +402,18 @@ void main() {
           ));
           await pump(t, screen(api), lang: lang, dark: dark, size: const Size(320, 640), scale: 2);
           await t.pumpAndSettle();
+          await openMoney(t);
           await tapKey(t, 'payment-confirm-open');
           await show(t, 'payment-method-cash');
+          expect(t.takeException(), isNull);
+          await tapKey(t, 'payment-confirm-next');
           await show(t, 'payment-confirm-warning');
           expect(t.takeException(), isNull);
           await tapKey(t, 'payment-confirm-cancel');
+          await t.pumpWidget(const SizedBox());
           await pump(t, screen(fake(pay(status: PaymentStatus.processing))), lang: lang, dark: dark, size: const Size(320, 640), scale: 2);
           await t.pumpAndSettle();
+          await openMoney(t);
           expect(t.takeException(), isNull);
         });
       }

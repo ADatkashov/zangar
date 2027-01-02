@@ -1,0 +1,41 @@
+name: CI metrics
+# Weekly reliability and cost report (job summary + artifact). Read-only: no commits, no secrets.
+# It is API-budgeted: the workflow token allows 1000 requests an hour.
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days of history (1-31)
+        default: '7'
+permissions:
+  contents: read
+concurrency:
+  group: ci-metrics
+  cancel-in-progress: false
+jobs:
+  report:
+    name: Collect and report
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '7' }}
+        run: |
+          [[ "$DAYS" =~ ^([1-9]|[12][0-9]|3[01])$ ]] || { echo "::error::days must be 1-31"; exit 1; }
+          python3 -m scripts.ci.metrics --repo "$GITHUB_REPOSITORY" --days "$DAYS" --job-budget 450 --log-budget 150 --out ci-metrics
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-metrics-${{ github.run_id }}
+          path: ci-metrics/
+          retention-days: 90

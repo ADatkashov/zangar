@@ -47,14 +47,10 @@ public final class PromoEligibility {
         return d;
     }
 
-    /** Server-side order amount: approved estimates when present, else the fixed price snapshot (same rule as payments). */
-    public static long orderAmount(long approvedEstimates, long approvedEstimatesTenge, String priceType, Integer priceFrom) {
-        if (approvedEstimates > 0) {
-            return approvedEstimatesTenge;
-        } else if ("fixed".equals(priceType) && priceFrom != null) {
-            return priceFrom.longValue();
-        }
-        throw new PromoRejection("price_not_fixed", "A promo applies once the price is agreed");
+    /** A promo needs the server's agreed order amount (the same one payments charge). */
+    public static long orderAmount(Long agreed) {
+        if (agreed == null) throw new PromoRejection("price_not_fixed", "A promo applies once the price is agreed");
+        return agreed;
     }
 
     public static String normalizeCode(String code) {

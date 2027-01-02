@@ -145,6 +145,9 @@ class OrderPayment {
     this.payment,
     this.returns = const [],
     this.history = const [],
+    this.grossTenge,
+    this.discountTenge = 0,
+    this.promoCode,
   });
 
   factory OrderPayment.fromJson(Map<String, dynamic> j) => OrderPayment(
@@ -157,6 +160,9 @@ class OrderPayment {
     payment: j['payment'] == null ? null : Payment.fromJson(j['payment'] as Map<String, dynamic>),
     returns: [for (final r in _maps(j['returns'])) PaymentReturn.fromJson(r)],
     history: [for (final h in _maps(j['history'])) PaymentHistoryEntry.fromJson(h)],
+    grossTenge: (j['grossTenge'] as num?)?.toInt(),
+    discountTenge: _int(j['discountTenge']),
+    promoCode: j['promoCode'] as String?,
   );
 
   final String mode;
@@ -168,6 +174,11 @@ class OrderPayment {
   final Payment? payment;
   final List<PaymentReturn> returns;
   final List<PaymentHistoryEntry> history;
+
+  /// The agreed price before the company-funded promo discount; [amountTenge] is what the client pays.
+  final int? grossTenge;
+  final int discountTenge;
+  final String? promoCode;
 
   /// Still available for a new manual return.
   int get returnableTenge {

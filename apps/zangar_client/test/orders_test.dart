@@ -13,20 +13,24 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
+import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
+
 import 'orders_fakes.dart';
 import 'support_test.dart' show FakeSupport;
+import 'support/stars.dart';
 
-Future<FakeOrdersApi> openOrders(WidgetTester t, List<FakeOrder> orders, {Size size = const Size(400, 800), double textScale = 1, FakePicker? picker, FakeUploader? uploader, SupportCenter? support}) async {
+Future<FakeOrdersApi> openOrders(WidgetTester t, List<FakeOrder> orders, {Size size = const Size(400, 800), double textScale = 1, FakePicker? picker, FakeUploader? uploader, SupportCenter? support, FakeBackend? backend}) async {
   final api = FakeOrdersApi(orders);
-  await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: size, textScale: textScale, orders: api, picker: picker, uploader: uploader, support: support);
+  await signedIn(t, backend ?? FakeBackend(services: [electrician]), openServices: false, size: size, textScale: textScale, orders: api, picker: picker, uploader: uploader, support: support);
   await t.tap(find.byKey(const Key('tab-requests')));
   await pause(t);
   return api;
 }
 
 /// Scrolls the topmost vertical list until the keyed widget is built (lists build their rows lazily).
-Future<void> reveal(WidgetTester t, String k) async {
-  final f = find.byKey(Key(k));
+Future<void> reveal(WidgetTester t, String k) => revealFinder(t, find.byKey(Key(k)));
+
+Future<void> revealFinder(WidgetTester t, Finder f) async {
   if (f.evaluate().isEmpty) {
     final lists = find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical);
     final scrollable = find.descendant(of: lists.last, matching: find.byType(Scrollable)).first;
@@ -48,47 +52,39 @@ Future<void> openHistory(WidgetTester t, String id) async {
   await tapKey(t, 'order-card-$id');
 }
 
+/// From the order to its history (`127:103985`): events, photos by stage, documents.
+Future<void> openTimeline(WidgetTester t) async {
+  await tapKey(t, 'history-events');
+}
+
 void main() {
   group('screen 8: my orders', () {
     testWidgets('three tabs, the real count badge, empty states per tab', (t) async {
       await openOrders(t, []);
       expect(find.byKey(const Key('orders-title')), findsOneWidget);
       expect(find.text('Активные'), findsOneWidget);
-      expect(find.text('Завершённые'), findsOneWidget);
+      expect(find.text('Выполненные'), findsOneWidget);
       expect(find.text('Отменённые'), findsOneWidget);
-      expect(find.byKey(const Key('orders-active-count')), findsNothing); // nothing active: no badge, never an invented number
+      expect(find.bySemanticsLabel('Активные'), findsOneWidget); // nothing active: no number is read out
       expect(find.text('Активных заказов пока нет'), findsOneWidget);
       await tapKey(t, 'orders-tab-completed');
-      expect(find.text('Завершённых заказов пока нет'), findsOneWidget);
+      expect(find.text('Выполненных заказов пока нет'), findsOneWidget);
       await tapKey(t, 'orders-tab-cancelled');
       expect(find.text('Отменённых заказов нет'), findsOneWidget);
-      expect(find.byKey(const Key('orders-help')), findsOneWidget);
+      expect(find.byKey(const Key('orders-help')), findsNothing);
+      expect(find.byKey(const Key('orders-search-field')), findsNothing, reason: '127:104130 draws no search');
     });
 
-    testWidgets('the badge shows the server count; cards show number, status, address and the four progress steps', (t) async {
+    testWidgets('the tab reads out the server count; cards show status, service, master and address', (t) async {
       await openOrders(t, [
         FakeOrder('a1', number: 'ZG-1', status: BookingStatus.enRoute, master: 'Ерлан С.'),
         FakeOrder('a2', number: 'ZG-2'),
       ]);
-      expect(find.descendant(of: find.byKey(const Key('orders-active-count')), matching: find.text('2')), findsOneWidget);
-      expect(find.text('№ ZG-1'), findsOneWidget);
+      expect(find.bySemanticsLabel('Активные, 2'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('ZG-1')), findsOneWidget); // the number is read out, not drawn
       expect(find.text('Мастер в пути'), findsWidgets);
       expect(find.text('Ожидает подтверждения'), findsOneWidget);
-      expect(find.text('Электрика'), findsWidgets);
-      expect(find.textContaining('ул. Абая 1, 12'), findsWidgets);
-      expect(find.text('Заказ принят'), findsWidgets);
-      expect(find.text('Выполнение'), findsWidgets);
-      expect(find.text('Завершение'), findsWidgets);
-    });
-
-    testWidgets('a step is marked done only when the server says so', (t) async {
-      await openOrders(t, [FakeOrder('a1', status: BookingStatus.pending)]);
-      // pending: only "Заказ принят" is done; the master step is the current one
-      final track = find.byType(Semantics);
-      expect(track, findsWidgets);
-      expect(find.bySemanticsLabel(RegExp('Заказ принят, пройден')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Ищем мастера, текущий этап')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Выполнение, впереди')), findsOneWidget);
+      expect(find.textContaining('Ерлан С. · ул. Абая 1, 12'), findsOneWidget);
     });
 
     testWidgets('completed: final status, date, real final cost and the rate button; a rated order shows the rating', (t) async {
@@ -98,7 +94,7 @@ void main() {
       expect(find.byKey(const Key('order-rate-c2')), findsNothing);
       expect(find.textContaining('15'), findsWidgets);
       expect(find.byKey(const Key('order-final-price')), findsWidgets);
-      expect(find.text('Отзыв на проверке'), findsOneWidget); // moderation state of the rated one
+      expect(find.textContaining('Отзыв на проверке'), findsOneWidget); // moderation state of the rated one
       expect(find.text('Выполнен'), findsWidgets);
     });
 
@@ -112,7 +108,6 @@ void main() {
 
     testWidgets('search by number and by title goes to the server; no result and clearing', (t) async {
       final api = await openOrders(t, [FakeOrder('a1', number: 'ZG-100'), FakeOrder('a2', number: 'ZG-200', title: 'Сантехник')]);
-      await tapKey(t, 'orders-search');
       await t.enterText(find.byKey(const Key('orders-search-field')), 'zg-200');
       await t.pump(const Duration(milliseconds: 500));
       await pause(t);
@@ -138,7 +133,7 @@ void main() {
       expect(find.byKey(const Key('order-card-o0')), findsOneWidget);
       expect(find.byKey(const Key('order-card-o24')), findsNothing);
       final callsBefore = api.listCalls;
-      await t.drag(find.byType(Scrollable).first, const Offset(0, -6000));
+      await t.drag(find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first, const Offset(0, -6000));
       await pause(t);
       expect(api.listCalls, greaterThan(callsBefore));
       await reveal(t, 'order-card-o24');
@@ -177,7 +172,7 @@ void main() {
       final api = await openOrders(t, [FakeOrder('a1'), FakeOrder('a2')]);
       api.orders_.add(FakeOrder('a3'));
       final before = api.listCalls;
-      await t.fling(find.byType(Scrollable).first, const Offset(0, 500), 1000);
+      await t.fling(find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first, const Offset(0, 500), 1000);
       await pause(t);
       expect(api.listCalls, greaterThan(before));
       expect(find.byKey(const Key('order-card-a3')), findsOneWidget);
@@ -195,18 +190,12 @@ void main() {
       expect(find.byKey(const Key('order-card-a1')), findsNothing);
     });
 
-    testWidgets('"Нужна помощь?" opens the existing support screen', (t) async {
-      await openOrders(t, [FakeOrder('a1')]);
-      await tapKey(t, 'orders-help-button');
-      expect(find.text('Поддержка'), findsWidgets);
-      expect(t.takeException(), isNull);
-    });
 
     testWidgets('an order that changes tab on the server disappears from the old tab on the next refresh', (t) async {
       final api = await openOrders(t, [FakeOrder('a1')]);
       expect(find.byKey(const Key('order-card-a1')), findsOneWidget);
       api.orders_[0].status = BookingStatus.cancelled;
-      await t.fling(find.byType(Scrollable).first, const Offset(0, 500), 1000);
+      await t.fling(find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first, const Offset(0, 500), 1000);
       await pause(t);
       expect(find.byKey(const Key('order-card-a1')), findsNothing);
       expect(find.text('Активных заказов пока нет'), findsOneWidget);
@@ -227,8 +216,9 @@ void main() {
       await openOrders(t, [withWork()]);
       await openHistory(t, 'h1');
       expect(find.byKey(const Key('history-service-card')), findsOneWidget);
-      expect(find.text('№ ZG-9'), findsOneWidget);
-      expect(find.textContaining('Ерлан С.'), findsWidgets); // master appears in the timeline detail (ref 11)
+      expect(find.text('Заказ № ZG-9'), findsOneWidget);
+      await openTimeline(t);
+      expect(find.textContaining('Ерлан С.'), findsWidgets); // master appears in the timeline detail
       for (final e in ['Заказ создан', 'Заказ принят в работу', 'Мастер назначен', 'Мастер принял заказ', 'Мастер приехал', 'Работа началась']) {
         await t.scrollUntilVisible(find.text(e).first, 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
         expect(find.text(e), findsWidgets, reason: e);
@@ -242,8 +232,10 @@ void main() {
       await openOrders(t, [o]);
       await tapKey(t, 'orders-tab-cancelled');
       await openHistory(t, 'h2');
+      await openTimeline(t);
       expect(find.text('Время изменено'), findsOneWidget);
-      expect(find.text('Заказ отменён'), findsOneWidget);
+      await reveal(t, 'history-timeline');
+      expect(find.descendant(of: find.byKey(const Key('history-timeline')), matching: find.text('Заказ отменён')), findsOneWidget);
       expect(find.text('Причина: Не нужен'), findsWidgets);
       expect(find.byKey(const Key('timeline-current')), findsNothing); // finished order: no "current" step
     });
@@ -251,6 +243,7 @@ void main() {
     testWidgets('photo gallery by stage, full screen viewer with swipe and zoom; the server is asked per photo', (t) async {
       final api = await openOrders(t, [withWork()]);
       await openHistory(t, 'h1');
+      await openTimeline(t);
       await reveal(t, 'photo-kind-before');
       expect(find.byKey(const Key('photo-kind-before')), findsOneWidget);
       expect(find.byKey(const Key('photo-kind-evidence')), findsOneWidget);
@@ -272,15 +265,25 @@ void main() {
     testWidgets('no photos: an honest empty line, no placeholders', (t) async {
       await openOrders(t, [FakeOrder('h3', status: BookingStatus.accepted, master: 'Ерлан С.')]);
       await openHistory(t, 'h3');
+      await openTimeline(t);
       await reveal(t, 'work-photos-empty');
       expect(find.byKey(const Key('work-photos-empty')), findsOneWidget);
       expect(find.byKey(const Key('photo-kind-before')), findsNothing);
+    });
+
+    testWidgets('the order screen draws no block the V3.1 hub frames do not have', (t) async {
+      await openOrders(t, [withWork()]);
+      await openHistory(t, 'h1');
+      for (final key in ['history-destination', 'problem-photos', 'history-master-comment', 'history-review', 'order-promo', 'booking-calendar']) {
+        expect(find.byKey(Key(key), skipOffstage: false), findsNothing, reason: key);
+      }
     });
 
     testWidgets('a storage outage on a photo is shown with a retry, the screen stays usable', (t) async {
       final api = await openOrders(t, [withWork()]);
       api.photoError = const BookingApiException(503, 'storage_not_configured');
       await openHistory(t, 'h1');
+      await openTimeline(t);
       await reveal(t, 'photo-kind-before');
       expect(find.byIcon(Icons.refresh_rounded), findsWidgets);
       expect(t.takeException(), isNull);
@@ -291,6 +294,7 @@ void main() {
       await openOrders(t, [o]);
       await tapKey(t, 'orders-tab-completed');
       await openHistory(t, 'd1');
+      await openTimeline(t);
       await reveal(t, 'doc-estimate');
       expect(find.text('Не сформирован'), findsOneWidget); // the act
       await tapKey(t, 'doc-estimate');
@@ -299,10 +303,32 @@ void main() {
       expect(find.byKey(const Key('estimate-total')), findsOneWidget);
     });
 
+    testWidgets('a waiting estimate shows its proposed amount in the documents, never 0', (t) async {
+      final o = FakeOrder('d3')..estimateLines = const [EstimateLineData(id: 'l1', title: 'Замена розетки', amount: 7300, status: 'proposed', note: null, extra: false)];
+      await openOrders(t, [o]);
+      await openHistory(t, 'd3');
+      await openTimeline(t);
+      await reveal(t, 'doc-estimate');
+      final row = find.byKey(const Key('doc-estimate'));
+      expect(find.descendant(of: row, matching: find.text(formatPrice(7300))), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text(formatPrice(0))), findsNothing);
+    });
+
+    testWidgets('a fully rejected estimate shows no amount', (t) async {
+      final o = FakeOrder('d4')..estimateLines = const [EstimateLineData(id: 'l1', title: 'Замена розетки', amount: 7300, status: 'rejected', note: null, extra: false)];
+      await openOrders(t, [o]);
+      await openHistory(t, 'd4');
+      await openTimeline(t);
+      await reveal(t, 'doc-estimate');
+      final row = find.byKey(const Key('doc-estimate'));
+      expect(find.descendant(of: row, matching: find.textContaining('₸')), findsNothing);
+    });
+
     testWidgets('no estimate: the document row says it is not issued and is not tappable', (t) async {
       await openOrders(t, [completedOrder('d2')]);
       await tapKey(t, 'orders-tab-completed');
       await openHistory(t, 'd2');
+      await openTimeline(t);
       await reveal(t, 'doc-estimate');
       expect(find.text('Не сформирован'), findsNWidgets(2));
     });
@@ -314,6 +340,10 @@ void main() {
       expect(find.byKey(const Key('history-contact')), findsOneWidget);
       await tapKey(t, 'history-contact');
       expect(find.textContaining('Прямой звонок и чат'), findsOneWidget);
+      await t.tap(find.byKey(const Key('contact-send'))); // nothing typed: nothing may be created
+      await pause(t);
+      expect(support.created, isEmpty);
+      expect(find.byKey(const Key('contact-text')), findsOneWidget);
       await t.enterText(find.byKey(const Key('contact-text')), 'Подъезд со двора');
       await t.tap(find.byKey(const Key('contact-send')));
       await pause(t);
@@ -341,11 +371,11 @@ void main() {
       expect(find.byKey(const Key('history-manage')), findsNothing); // the server no longer allows it
     });
 
-    testWidgets('pending card shows the decision countdown; auto-declined card explains itself', (t) async {
+    testWidgets('pending card has no countdown (127:104109); auto-declined card explains itself', (t) async {
       final pending = FakeOrder('dl1', number: 'ZG-7', decisionDeadline: CityTime.now().add(const Duration(minutes: 24)));
       final expired = FakeOrder('dl2', number: 'ZG-8', status: BookingStatus.declined, autoDeclined: true);
       await openOrders(t, [pending, expired]);
-      expect(find.textContaining('Остаётся 2'), findsWidgets); // ~24 minutes left at pump time
+      expect(find.textContaining('Остаётся'), findsNothing);
       await tapKey(t, 'orders-tab-cancelled');
       expect(find.byKey(const Key('order-auto-declined')), findsOneWidget);
       expect(find.textContaining('автоматически отклонён'), findsWidgets);
@@ -391,11 +421,7 @@ void main() {
       await tapKey(t, 'history-manage');
       await tapKey(t, 'manage-reschedule');
       expect(find.byKey(const Key('resched-confirm')), findsOneWidget);
-      await t.tap(find.byKey(const Key('resched-open-days')));
-      await pause(t);
       await t.tap(find.byKey(const Key('resched-day-1')));
-      await pause(t);
-      await t.tap(find.byKey(const Key('resched-open-slots')));
       await pause(t);
       await t.tap(find.byKey(const Key('resched-slot-15:00')));
       await t.pump();
@@ -403,6 +429,7 @@ void main() {
       await pause(t);
       expect(api.reschedules, hasLength(1));
       expect(api.reschedules.single.hour, 15);
+      await openTimeline(t);
       expect(find.text('Время изменено'), findsOneWidget);
     });
 
@@ -441,6 +468,40 @@ void main() {
       expect(find.byKey(const Key('estimate-confirm')), findsOneWidget);
     });
 
+    testWidgets('the dock refuses every waiting price after a confirmation, and shows the positions behind an amount', (t) async {
+      final o = FakeOrder('e3', status: BookingStatus.arrived, master: 'Ерлан С.', estimateLines: const [EstimateLineData(id: 'l1', title: 'Замена смесителя', amount: 9000, status: 'proposed', note: null, extra: false)]);
+      final backend = FakeBackend(services: [electrician])
+        ..priceList = [const PriceProposal(id: 'l1', kind: PriceKind.estimate, title: 'Замена смесителя', amountTenge: 9000, status: PriceStatus.proposed, revision: 1, items: [PriceItem(title: 'Работа', qty: 1, unit: 'шт', totalTenge: 9000)])];
+      await openOrders(t, [o], backend: backend);
+      await openHistory(t, 'e3');
+      await tapKey(t, 'history-estimate');
+      expect(find.text('Работа — 1 шт · ${formatPrice(9000)}'), findsOneWidget);
+      expect(find.byKey(const Key('estimate-reject-l1')), findsNothing);
+      await tapKey(t, 'estimate-reject');
+      expect(backend.decisions, isEmpty);
+      await tapKey(t, 'estimate-reject-yes');
+      expect(backend.decisions, ['reject:l1@1']);
+    });
+
+    testWidgets('a decision names the price revision on screen; a revised price is not approved and is read again', (t) async {
+      final o = FakeOrder('e2', status: BookingStatus.arrived, master: 'Ерлан С.', estimateLines: const [EstimateLineData(id: 'l1', title: 'Диагностика', amount: 3000, status: 'proposed', note: null, extra: false)]);
+      final backend = FakeBackend(services: [electrician])
+        ..priceList = [const PriceProposal(id: 'l1', kind: PriceKind.estimate, title: 'Диагностика', amountTenge: 3000, status: PriceStatus.proposed, revision: 2)]
+        ..decideError = const BookingApiException(409, 'estimate_revised');
+      await openOrders(t, [o], backend: backend);
+      await openHistory(t, 'e2');
+      await tapKey(t, 'history-estimate');
+      o.estimateLines = const [EstimateLineData(id: 'l1', title: 'Диагностика', amount: 4500, status: 'proposed', note: null, extra: false)];
+      backend.priceList = [const PriceProposal(id: 'l1', kind: PriceKind.estimate, title: 'Диагностика', amountTenge: 4500, status: PriceStatus.proposed, revision: 3)];
+      await tapKey(t, 'estimate-confirm');
+      expect(backend.decisions, ['approve:l1@2']);
+      expect(find.text('Мастер изменил цену. Проверьте новую смету.'), findsOneWidget);
+      expect(find.textContaining(formatPrice(4500)), findsWidgets);
+      backend.decideError = null;
+      await tapKey(t, 'estimate-confirm');
+      expect(backend.decisions.last, 'approve:l1@3');
+    });
+
     testWidgets('a missing order and a load failure are different states', (t) async {
       final api = await openOrders(t, [FakeOrder('m1')]);
       api.detailError = const BookingApiException(404, 'booking_not_found');
@@ -473,15 +534,15 @@ void main() {
       expect(find.byKey(const Key('review-master')), findsOneWidget);
       expect(find.text('Ерлан С.'), findsOneWidget);
       expect(find.byKey(const Key('review-verified')), findsOneWidget); // verified only because the server says so
-      expect(find.byIcon(Icons.star_rounded), findsNothing); // empty until chosen
+      expect(filledStars(), findsNothing); // empty until chosen
       expect(find.text('Нажмите на звезду, чтобы поставить оценку'), findsOneWidget);
       const names = {1: 'Очень плохо', 2: 'Плохо', 3: 'Удовлетворительно', 4: 'Хорошо', 5: 'Отлично!'};
       for (final e in names.entries) {
-        await t.tap(find.byKey(Key('star-${e.key}')));
+        await t.tap(star(e.key));
         await t.pump();
         expect(find.byKey(const Key('rating-text')), findsOneWidget);
         expect(find.text(e.value), findsOneWidget);
-        expect(find.byIcon(Icons.star_rounded), findsNWidgets(e.key));
+        expect(filledStars(), findsNWidgets(e.key));
       }
       for (final k in ['crit-punctual', 'crit-quality', 'crit-tidy']) {
         await reveal(t, k);
@@ -498,7 +559,7 @@ void main() {
 
     testWidgets('the three criteria are independent and are sent with the review; the text is trimmed', (t) async {
       final (api, _, _) = await openReview(t);
-      await t.tap(find.byKey(const Key('star-4')));
+      await t.tap(star(4));
       await t.pump();
       await t.enterText(find.byKey(const Key('checkout-description')).first, '  Всё хорошо  ');
       await tapKey(t, 'crit-punctual', settle: false);
@@ -516,7 +577,7 @@ void main() {
 
     testWidgets('the comment counter stops at 500 characters', (t) async {
       await openReview(t);
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       final field = find.byType(TextField).first;
       await t.ensureVisible(field);
       await t.enterText(field, 'а' * 520);
@@ -528,7 +589,7 @@ void main() {
 
     testWidgets('photos: gallery pick uploads through the server, can be removed, limit of five is explained', (t) async {
       final (api, picker, uploader) = await openReview(t);
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       await t.pump();
       await tapKey(t, 'add-photo');
       await tapKey(t, 'review-photo-gallery');
@@ -560,7 +621,7 @@ void main() {
     testWidgets('an upload that fails can be retried; sending waits for photos', (t) async {
       final (api, _, uploader) = await openReview(t);
       uploader.error = StateError('network');
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       await t.pump();
       await tapKey(t, 'add-photo');
       await tapKey(t, 'review-photo-gallery');
@@ -577,7 +638,7 @@ void main() {
     testWidgets('double tap sends exactly one review', (t) async {
       final (api, _, _) = await openReview(t);
       api.reviewGate = Completer();
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       await t.pump();
       await reveal(t, 'checkout-next');
       await t.pumpAndSettle();
@@ -593,14 +654,14 @@ void main() {
     testWidgets('a temporary error keeps the rating, text, criteria and photos; the retry succeeds', (t) async {
       final (api, _, _) = await openReview(t);
       api.reviewError = const BookingApiException(503, 'down');
-      await t.tap(find.byKey(const Key('star-3')));
+      await t.tap(star(3));
       await t.pump();
       await t.enterText(find.byType(TextField).first, 'Нормально');
       await tapKey(t, 'crit-quality', settle: false);
       await tapKey(t, 'checkout-next');
       expect(find.byKey(const Key('review-note-rvSendFailed')), findsOneWidget);
       expect(find.text('Нормально'), findsOneWidget);
-      expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
+      expect(filledStars(), findsNWidgets(3));
       api.reviewError = null;
       await tapKey(t, 'checkout-next');
       expect(api.reviews.single['comment'], 'Нормально');
@@ -609,13 +670,13 @@ void main() {
 
     testWidgets('after sending, "К моим заказам" returns to the list and the order shows its rating', (t) async {
       await openReview(t);
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       await t.pump();
       await tapKey(t, 'checkout-next');
       await tapKey(t, 'review-done');
       expect(find.byKey(const Key('orders-title')), findsOneWidget);
       expect(find.byKey(const Key('order-rate-v1')), findsNothing);
-      expect(find.text('Отзыв на проверке'), findsOneWidget);
+      expect(find.textContaining('Отзыв на проверке'), findsOneWidget);
     });
 
     testWidgets('an order that already has a review cannot be reviewed again', (t) async {
@@ -623,8 +684,7 @@ void main() {
       await tapKey(t, 'orders-tab-completed');
       await openHistory(t, 'w1');
       expect(find.byKey(const Key('history-rate')), findsNothing);
-      await reveal(t, 'history-review');
-      expect(find.byKey(const Key('history-review')), findsOneWidget);
+      expect(find.byKey(const Key('history-review'), skipOffstage: false), findsNothing); // no review block on the frames
     });
 
     testWidgets('an unfinished or cancelled order cannot be reviewed from the review screen', (t) async {
@@ -643,7 +703,9 @@ void main() {
       await t.tap(find.byKey(const Key('checkout-back')));
       await pause(t);
       await tapKey(t, 'order-rate-c1');
-      await t.tap(find.byKey(const Key('star-5')));
+      await revealFinder(t, find.byType(ZV31RatingInput));
+      await t.tap(star(5));
+      await t.pump();
       await t.pump();
       expect(t.takeException(), isNull);
     }

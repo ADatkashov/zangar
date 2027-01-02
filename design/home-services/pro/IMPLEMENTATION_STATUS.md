@@ -286,3 +286,10 @@ Widget-тестовые рендеры скриншотами не считаю�
 
 ## Realtime deviation, 2026-12-27
 Ref 29 (en route): a location-sharing consent card sits between the route strip and the address card, and a "sharing is on / Stop" bar stays above the header while on. The reference has neither; ADR-021 requires explicit opt-in that is visible and reversible. The card pushes the address block below the fold. Compared in the local harness only; status unchanged.
+
+## Фото проблемы от клиента на заказе (2026-12-31, ZANGAR-PRO)
+
+Отклонение от refs 21 и 24: ни один референс не показывает фото клиента, а бэкенд отдаёт их назначенному мастеру
+(`GET /api/v1/pro/jobs/{id}/problem-photos`). Добавлена карточка «Фото клиента» под карточкой заказа (без фото её нет),
+по тапу — полный экран. Evidence: `design/verification/pro/ref21-client-photos.png`, `ref24-client-photos.png`
+(capture `pro21-client-photos`, `pro24-client-photos`); на устройстве не проверено, статусы экранов не повышались.

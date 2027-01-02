@@ -1,0 +1,22 @@
+{
+ "zangar_business": {
+  "color": 141,
+  "textStyle": 105,
+  "radius": 310
+ },
+ "zangar_client": {
+  "color": 123,
+  "textStyle": 12,
+  "radius": 37
+ },
+ "zangar_control": {
+  "color": 52,
+  "textStyle": 57,
+  "radius": 65
+ },
+ "zangar_pro": {
+  "color": 146,
+  "textStyle": 309,
+  "radius": 293
+ }
+}

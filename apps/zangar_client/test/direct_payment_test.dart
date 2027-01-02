@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/ui/client_theme.dart';
 import 'package:zangar_client/booking/scope.dart';
 import 'package:zangar_client/legal/delete_account_screen.dart';
 import 'package:zangar_client/orders/orders_widgets.dart' show GradientPill;
 import 'package:zangar_client/payments/order_payment_entry.dart';
 import 'package:zangar_client/payments/payment_config.dart';
+import 'package:zangar_client/payments/payment_detail_screen.dart';
 import 'package:zangar_client/payments/payment_history_screen.dart';
 import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
@@ -13,7 +15,6 @@ import 'package:zangar_client/payments/http_payments_api.dart';
 import 'package:zangar_client/shell/notification_center.dart';
 import 'package:zangar_client/ui/feedback_section.dart' show DisputeScreen;
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
-import 'package:zangar_design/zangar_design.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
@@ -33,8 +34,8 @@ Future<void> _pump(WidgetTester t, Widget home, {String lang = 'ru', Size size =
     api: FakeBackend(),
     now: () => DateTime(2026, 12, 12),
     child: MaterialApp(
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: clientTheme(Brightness.light),
+      darkTheme: clientTheme(Brightness.dark),
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,
       locale: Locale(lang),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
@@ -119,11 +120,15 @@ void main() {
       expect(find.text('Безопасная оплата'), findsNothing);
       await _see(t, find.text('Комиссия ZANGAR'));
       await _see(t, find.text(formatPrice(0)));
-      await _see(t, find.byKey(const Key('pay-instructions')));
-      // Partner text is plain selectable text, never a link.
-      expect(t.widget<SelectableText>(find.byKey(const Key('pay-instructions'))).data, contains('https://example.test/pay'));
+      // The frame draws no partner text before a method is chosen.
+      expect(find.byKey(const Key('pay-instructions')), findsNothing);
       await _tap(t, find.byKey(const Key('pay-choose')));
       expect(s.payment!['method'], 'kaspi_qr');
+      await _tap(t, find.byKey(const Key('pay-partner-instructions')));
+      // Partner text is plain selectable text, never a link.
+      expect(t.widget<SelectableText>(find.byKey(const Key('pay-instructions'))).data, contains('https://example.test/pay'));
+      Navigator.of(t.element(find.byKey(const Key('pay-instructions')))).pop();
+      await t.pumpAndSettle();
       await _tap(t, find.byKey(const Key('pay-claim')));
       await t.tap(find.text('Назад'));
       await t.pumpAndSettle();
@@ -222,23 +227,31 @@ void main() {
         final s = DirectPaymentsServer();
         s.payment = s.intent('created', extra: {'rejectionReason': 'Деньги не поступили на счёт компании'});
         await _pump(t, _screen(s), lang: lang, dark: dark, size: const Size(320, 640), textScale: 2);
-        await _see(t, find.byKey(const Key('pay-history')));
+        await _see(t, find.byKey(const Key('pay-details')));
         expect(t.takeException(), isNull);
         for (final status in ['processing', 'succeeded']) {
           s.payment = s.intent(status, extra: {'openReturns': 1});
           await t.pumpWidget(const SizedBox());
           await _pump(t, _screen(s), lang: lang, dark: dark, size: const Size(320, 640), textScale: 2);
-          await _see(t, find.byKey(const Key('pay-history')));
+          await _see(t, find.byKey(const Key('pay-details')));
           expect(t.takeException(), isNull);
         }
         s.returns = [s.returnOf('sent')];
-        await _tap(t, find.byKey(const Key('pay-history')));
-        expect(t.takeException(), isNull);
-        await _tap(t, find.byKey(const ValueKey('payment-i1')));
+        await _tap(t, find.byKey(const Key('pay-details')));
         await _see(t, find.byKey(const Key('pay-dispute')));
         expect(t.takeException(), isNull);
       });
     }
+  });
+
+  testWidgets('the payment detail states a rejection above the payment, also at 320 dp and 200% text', (t) async {
+    final s = DirectPaymentsServer();
+    s.payment = s.intent('created', extra: {'rejectionReason': 'Деньги не поступили'});
+    await _pump(t, PaymentDetailScreen(api: s.backend, intentId: 'i1'), size: const Size(320, 640), textScale: 2);
+    final banner = find.byKey(const Key('payment-rejected-reason'));
+    expect(find.descendant(of: banner, matching: find.text('Бизнес не подтвердил оплату')), findsOneWidget);
+    expect(find.descendant(of: banner, matching: find.textContaining('Деньги не поступили')), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   group('history and returns', () {
@@ -317,6 +330,7 @@ void main() {
       ], s);
       await openHistory(t, orders);
       expect(t.widget<GradientPill>(find.byKey(const Key('history-pay'))).label, 'Оплата ждёт подтверждения');
+      await tapKey(t, 'history-events');
       for (final label in [
         'Вы сообщили об оплате',
         'Бизнес не подтвердил оплату заказа',
@@ -325,7 +339,7 @@ void main() {
         'Бизнес сообщил о возврате',
         'Вы сообщили, что возврат не пришёл',
       ]) {
-        await t.scrollUntilVisible(find.text(label), 200, scrollable: find.descendant(of: find.byKey(const Key('order-history')), matching: find.byType(Scrollable)).first);
+        await t.scrollUntilVisible(find.text(label), 200, scrollable: find.descendant(of: find.byKey(const Key('order-timeline')), matching: find.byType(Scrollable)).first);
         expect(find.text(label), findsOneWidget);
       }
     });

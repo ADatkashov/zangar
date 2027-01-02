@@ -33,7 +33,7 @@ Future<void> pumpWidgetUnder(WidgetTester t, Widget home, {String lang = 'ru', B
   await t.pumpAndSettle();
 }
 
-ServiceAnalytics analyticsOf({int days = 30, int views = 246, int orders = 12}) => ServiceAnalytics(
+ServiceAnalytics analyticsOf({int days = 30, int views = 246, int orders = 12, int? revenue = 96000}) => ServiceAnalytics(
   serviceId: 'o1',
   days: days,
   views: views,
@@ -41,7 +41,7 @@ ServiceAnalytics analyticsOf({int days = 30, int views = 246, int orders = 12}) 
   completed: 9,
   cancelled: 1,
   declined: 2,
-  revenueTenge: 96000,
+  revenueTenge: revenue,
   daily: [
     for (var i = 0; i < 7; i++) ServiceDailyPoint(date: '2026-12-0${i + 1}', views: i * 8, orders: i % 2),
   ],
@@ -57,6 +57,17 @@ Future<void> tapKey(WidgetTester t, String k) async {
   await t.pumpAndSettle();
   await t.tap(find.byKey(Key(k)));
   await t.pumpAndSettle();
+}
+
+Future<void> popPage(WidgetTester t) async {
+  t.state<NavigatorState>(find.byType(Navigator)).pop();
+  await t.pumpAndSettle();
+}
+
+/// The list row opens the details; archiving lives on the status screen behind them.
+Future<void> openStatus(WidgetTester t) async {
+  await tapKey(t, 'service-o1');
+  await tapKey(t, 'svc-details-menu-status');
 }
 
 void main() {
@@ -108,7 +119,7 @@ void main() {
       return http.Response(jsonEncode(r.url.path.endsWith('/archive') ? row(archived: true) : row()), 200, headers: {'content-type': 'application/json'});
     }
 
-    final api = HttpServicesApi(baseUrl: 'https://x.test', send: send);
+    final api = HttpServicesApi(baseUrl: 'https://x.test', send: send, companyCity: () async => 'astana');
     final archived = await api.archive('o1');
     expect(archived.archived, isTrue);
     expect(archived.serviceType, ServiceType.both);
@@ -127,6 +138,8 @@ void main() {
     expect(seen[2], 'PUT /api/v1/partner/services/o1/addons {"items":[{"title":"Срочно","price":2000}]}');
     expect(seen[3], startsWith('GET /api/v1/partner/services/o1/analytics?days=7'));
     expect(seen[4], contains('"serviceType":"office"'));
+    await api.create(const OfferInput(title: 't', summary: 's', priceFrom: 1, masterName: 'm', included: [], workStart: '09:00', workEnd: '10:00', slotMinutes: 60));
+    expect(seen.last, contains('"serviceType":null'));
     expect(seen[4], contains('"visitFee":500'));
   });
 
@@ -138,7 +151,7 @@ void main() {
     expect(o.addons, isEmpty);
   });
 
-  testWidgets('list: archive filter, moderation chip with count, archive confirm, restore returns paused', (t) async {
+  testWidgets('list: archive filter, archive from the status screen, restore returns paused', (t) async {
     final api = FakeServices([
       offer(),
       offer(id: 'o2', active: false, title: 'Скрытая'),
@@ -146,40 +159,32 @@ void main() {
       offer(id: 'o4', archived: true, active: false, title: 'Старая'),
     ]);
     await pumpWidgetUnder(t, ServicesScreen(api: api));
-    expect(find.text('Все 3'), findsOneWidget);
-    expect(find.text('Активные 1'), findsOneWidget);
-    expect(find.text('Неактивные 1'), findsOneWidget);
-    expect(find.text('На модерации 1'), findsOneWidget);
-    expect(find.text('Архив 1'), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('service-pill-o3'))).data, 'На модерации');
-    expect(find.byKey(const Key('service-o4')), findsNothing); // archived never in «Все»
+    // V3.1 chips carry no counts; «Активные» also lists the offer waiting for moderation (BZ-V3-090).
+    expect(find.byKey(const Key('service-o2')), findsNothing);
+    expect(t.widget<Text>(find.byKey(const Key('service-pill-o3'))).data, 'на модерации');
+    expect(find.byKey(const Key('service-o4')), findsNothing); // archived only under «Архив»
 
-    // archive o1 with a confirmation
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('service-archive-o1')));
-    await t.pumpAndSettle();
+    // archive o1 with a confirmation, from its details and status screen
+    await openStatus(t);
+    await tapKey(t, 'svc-status-archive');
     expect(find.byKey(const Key('svc-archive-title')), findsOneWidget);
     await t.tap(find.byKey(const Key('svc-archive-cancel')));
     await t.pumpAndSettle();
     expect(api.calls.where((c) => c.startsWith('archive')), isEmpty);
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('service-archive-o1')));
-    await t.pumpAndSettle();
+    await tapKey(t, 'svc-status-archive');
     await t.tap(find.byKey(const Key('svc-archive-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('archive:o1'));
-    expect(find.text('Архив 2'), findsOneWidget);
+    await popPage(t);
+    await popPage(t);
+    expect(find.byKey(const Key('service-o1')), findsNothing);
 
     // restore it from the archive: back paused (inactive), not published
     await tapKey(t, 'svc-filter-archive');
     await t.pumpAndSettle();
     expect(find.byKey(const Key('service-o1')), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('service-pill-o1'))).data, 'В архиве');
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('service-edit-o1')), findsNothing); // an archived offer cannot be edited
+    expect(t.widget<Text>(find.byKey(const Key('service-pill-o1'))).data, 'Архив · клиенты не видят');
+    await t.ensureVisible(find.byKey(const Key('service-restore-o1')));
     await t.tap(find.byKey(const Key('service-restore-o1')));
     await t.pumpAndSettle();
     expect(api.calls, contains('restore:o1'));
@@ -189,14 +194,12 @@ void main() {
     expect(find.byKey(const Key('service-o1')), findsOneWidget);
   });
 
-  testWidgets('list: activating an offer that is archived on the server shows the archived message', (t) async {
+  testWidgets('details: switching an offer that is archived on the server shows the archived message', (t) async {
     final api = FakeServices([offer()]);
     await pumpWidgetUnder(t, ServicesScreen(api: api));
     api.items = [offer(archived: true, active: false)]; // archived elsewhere after the list loaded
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('service-visibility-o1')));
-    await t.pumpAndSettle();
+    await tapKey(t, 'service-o1');
+    await tapKey(t, 'svc-details-toggle');
     await t.tap(find.byKey(const Key('svc-deactivate-confirm')));
     await t.pumpAndSettle();
     expect(find.text('Услуга в архиве. Восстановите её, чтобы изменить или включить.'), findsOneWidget);
@@ -208,18 +211,18 @@ void main() {
     expect(api.analyticsDays, [30]);
     expect(find.descendant(of: find.byKey(const Key('svc-status-views')), matching: find.text('246')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('svc-status-orders')), matching: find.text('12')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('svc-status-transitions')), matching: find.text('—')), findsOneWidget); // no source: honest dash
+    expect(find.byKey(const Key('svc-status-transitions')), findsNothing); // BZ-V3-099: no source, not shown
     await tapKey(t, 'svc-status-archive');
     await t.tap(find.byKey(const Key('svc-archive-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('archive:o1'));
     expect(find.byKey(const Key('svc-status-restore')), findsOneWidget);
     expect(find.byKey(const Key('svc-status-archive')), findsNothing);
-    expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNull);
+    expect(find.byKey(const Key('svc-status-toggle')), findsNothing); // an archived offer cannot be switched on
     await tapKey(t, 'svc-status-restore');
     expect(api.calls, contains('restore:o1'));
     expect(find.byKey(const Key('svc-status-toggle')), findsOneWidget);
-    expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).value, isFalse); // paused after restore
+    expect(find.text('Клиенты снова увидят услугу'), findsOneWidget); // paused after restore
   });
 
   testWidgets('status: analytics failure keeps the honest dashes', (t) async {
@@ -227,6 +230,13 @@ void main() {
     await pumpWidgetUnder(t, ServiceStatusScreen(api: api, offer: offer()));
     expect(find.descendant(of: find.byKey(const Key('svc-status-views')), matching: find.text('—')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('stats screen without money shows a dash, not zero', (t) async {
+    final api = FakeServices([offer()])..analyticsData = analyticsOf(revenue: null);
+    await pumpWidgetUnder(t, ServiceStatsScreen(api: api, offer: offer(), categoryName: 'Электрика'));
+    expect(find.descendant(of: find.byKey(const Key('svc-stats-revenue')), matching: find.text('—')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('svc-stats-orders')), matching: find.text('12')), findsOneWidget);
   });
 
   testWidgets('stats screen: real numbers, 7/30/90 period filter reloads, error retries', (t) async {
@@ -288,7 +298,7 @@ void main() {
     expect(find.text('Услуга проверяется модератором и пока не видна клиентам.'), findsOneWidget);
   });
 
-  testWidgets('wizard: type, visit fee and add-ons are sent on publish; add-ons go through the add-ons endpoint', (t) async {
+  testWidgets('wizard: visit fee and add-ons are sent on publish, no service type is chosen; add-ons go through the add-ons endpoint', (t) async {
     final api = FakeServices();
     await pumpWidgetUnder(t, ServiceWizardScreen(api: api));
     await tapKey(t, 'wiz-category-c1');
@@ -296,29 +306,32 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
-    await tapKey(t, 'svc-type-office');
-    await tapKey(t, 'wiz-next');
-    await t.enterText(find.byKey(const Key('svc-price')), '3000');
-    await tapKey(t, 'svc-visit-check');
-    await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
+    expect(find.byKey(const Key('svc-type')), findsNothing); // not on BZ-V3-093
+    // V3.1 (BZ-V3-093): add-ons are part of the details step.
     await tapKey(t, 'svc-addon-add');
     await t.enterText(find.byKey(const Key('svc-addon-title')), 'Срочный вызов');
     await t.enterText(find.byKey(const Key('svc-addon-price')), '2000');
     await t.tap(find.byKey(const Key('svc-addon-confirm')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('svc-addon-0')), findsOneWidget);
+    await tapKey(t, 'wiz-next');
+    await t.enterText(find.byKey(const Key('svc-price')), '3000');
+    expect(find.byKey(const Key('svc-visit-check')), findsNothing); // not on BZ-V3-094
+    await tapKey(t, 'svc-price-fixed');
     await tapKey(t, 'wiz-next'); // photos
     await tapKey(t, 'wiz-next'); // review
-    expect(find.byKey(const Key('wiz-review-type')), findsOneWidget);
-    expect(find.textContaining('Срочный вызов +${formatPrice(2000)}'), findsOneWidget);
+    expect(find.byKey(const Key('wiz-review-type')), findsNothing);
+    // V3.1 (BZ-V3-096): the review counts the add-ons.
+    expect(find.descendant(of: find.byKey(const Key('wiz-review-extras')), matching: find.text('1')), findsOneWidget);
     await tapKey(t, 'svc-publish');
-    expect(api.lastInput!.serviceType, ServiceType.office);
-    expect(api.lastInput!.visitFee, 1000);
+    expect(api.lastInput!.serviceType, isNull); // the server applies its default
+    expect(api.lastInput!.visitFee, 0);
+    expect(api.fixedWorks, isEmpty); // «Фиксированная» is written after the create
     expect(api.addonsSaved!.single.title, 'Срочный вызов');
     expect(api.addonsSaved!.single.price, 2000);
   });
 
-  testWidgets('wizard: an invalid visit fee blocks the price step; an add-on without a price is refused', (t) async {
+  testWidgets('wizard: an add-on without a price is refused', (t) async {
     final api = FakeServices();
     await pumpWidgetUnder(t, ServiceWizardScreen(api: api));
     await tapKey(t, 'wiz-category-c1');
@@ -326,18 +339,12 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
-    await tapKey(t, 'wiz-next');
-    await t.enterText(find.byKey(const Key('svc-price')), '3000');
-    await tapKey(t, 'svc-visit-check');
-    await t.enterText(find.byKey(const Key('svc-visit-fee')), '999999999999');
-    await tapKey(t, 'wiz-next');
-    expect(find.text('Укажите сумму от 0 до 100 000 000'), findsOneWidget);
-    expect(find.byKey(const Key('svc-addon-add')), findsOneWidget); // still on the price step
     await tapKey(t, 'svc-addon-add');
     await t.enterText(find.byKey(const Key('svc-addon-title')), 'Опция');
     await t.tap(find.byKey(const Key('svc-addon-confirm')));
     await t.pumpAndSettle();
     expect(find.text('Укажите название и цену от 0'), findsOneWidget);
+    await tapKey(t, 'svc-addon-cancel');
   });
 
   testWidgets('edit: type, visit fee and add-ons prefill from the server row and save together', (t) async {
@@ -366,12 +373,11 @@ void main() {
 
   testWidgets('RU/KK/EN archive sheet renders', (t) async {
     for (final lang in ['ru', 'kk', 'en']) {
+      await t.pumpWidget(const SizedBox()); // a fresh navigator for each language
       final api = FakeServices([offer()]);
       await pumpWidgetUnder(t, ServicesScreen(api: api), lang: lang);
-      await t.tap(find.byKey(const Key('service-menu-o1')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('service-archive-o1')));
-      await t.pumpAndSettle();
+      await openStatus(t);
+      await tapKey(t, 'svc-status-archive');
       final ctx = t.element(find.byKey(const Key('svc-archive-title')));
       expect(find.text(Strings.of(ctx)['svcArchiveTitle']), findsOneWidget);
       await t.tap(find.byKey(const Key('svc-archive-cancel')));

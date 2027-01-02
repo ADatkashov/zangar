@@ -1,5 +1,9 @@
 package com.zangar.homeservices.specialists.application.control;
 
+import com.zangar.homeservices.restrictions.application.RestrictionDtos;
+import com.zangar.homeservices.restrictions.application.RestrictionLedger;
+import com.zangar.homeservices.restrictions.application.SubjectType;
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.ConnectionRequest;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.ConnectionRequestPage;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.SpecialistService;
@@ -24,19 +28,30 @@ public class ControlSpecialistService {
     private final ControlSpecialistRepository repo;
     private final ControlEventLog audit;
 
-    ControlSpecialistService(ControlSpecialistRepository repo, ControlEventLog audit) {
+    private final SecurityEvents events;
+
+    private final RestrictionLedger ledger;
+
+    ControlSpecialistService(ControlSpecialistRepository repo, ControlEventLog audit, SecurityEvents events,
+                             RestrictionLedger ledger) {
+        this.ledger = ledger;
+        this.events = events;
         this.repo = repo;
         this.audit = audit;
     }
 
     @Transactional(readOnly = true)
-    public ConnectionRequestPage requests(String status, String q, int limit, int offset) {
+    public ConnectionRequestPage requests(String status, String q, UUID partnerId, String city, int limit, int offset) {
         ControlQuery.page(limit, offset, 100);
         if (status != null && !status.isEmpty() && !Set.of("new", "in_review", "approved", "rejected").contains(status)) {
             throw ControlQuery.invalid("Unknown status");
         }
         status = status == null || status.isEmpty() ? null : status;
-        var page = repo.requests(status, ControlQuery.text(q), limit, offset);
+        city = city == null || city.isEmpty() ? null : city;
+        if (city != null && !city.matches("[a-z][a-z-]{1,39}")) {
+            throw ControlQuery.invalid("Unknown city");
+        }
+        var page = repo.requests(status, ControlQuery.text(q), partnerId, city, limit, offset);
         return new ConnectionRequestPage(page.total(), page.counts(), page.items());
     }
 
@@ -59,12 +74,23 @@ public class ControlSpecialistService {
 
     private void apply(Jwt actor, UUID id, UUID specialist, String decision, String note) {
         repo.decide(id, decision, note, !"in_review".equals(decision), actor.getSubject());
+        if ("rejected".equals(decision)) ledger.lock(SubjectType.SPECIALIST, specialist.toString());
         if ("approved".equals(decision)) {
-            repo.approve(specialist);
+            // A request is decided once, so a restriction in force here is an operator's: approval does not lift it.
+            repo.verify(specialist);
+            report(SecurityEvents.Type.SPECIALIST_VERIFIED, specialist);
         } else if ("rejected".equals(decision)) {
-            repo.restrict(specialist);
+            if (repo.restrict(specialist)) {
+                ledger.open(SubjectType.SPECIALIST, specialist.toString(), new RestrictionDtos.Terms(note, null, null),
+                        actor.getSubject(), RestrictionLedger.CONNECTION_REQUEST);
+            }
+            report(SecurityEvents.Type.SPECIALIST_RESTRICTED, specialist);
         }
         audit.record(actor, "specialist_request." + decision, id);
+    }
+
+    private void report(SecurityEvents.Type type, UUID specialist) {
+        events.record(SecurityEvents.Event.of(type, "specialist_request.decide", "specialist", specialist).inCityOf(specialist));
     }
 
     @Transactional(readOnly = true)

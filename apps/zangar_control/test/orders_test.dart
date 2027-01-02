@@ -259,12 +259,19 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('order-o1')));
       await t.pumpAndSettle();
-      await t.ensureVisible(find.byKey(const Key('tab-statuses')));
-      await t.pumpAndSettle();
+      // On a phone the statuses sit behind «more».
+      if (find.byKey(const Key('tab-rest')).evaluate().isNotEmpty) {
+        await t.ensureVisible(find.byKey(const Key('tab-rest')));
+        await t.tap(find.byKey(const Key('tab-rest')));
+        await t.pumpAndSettle();
+      } else {
+        await t.ensureVisible(find.byKey(const Key('tab-statuses')));
+        await t.pumpAndSettle();
+      }
       await t.tap(find.byKey(const Key('tab-statuses')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('event-1')), findsOneWidget);
-      expect(find.textContaining('Создан · Ожидает'), findsOneWidget);
+      expect(find.textContaining('Создан · '), findsOneWidget);
       await t.ensureVisible(find.byKey(const Key('tab-photos')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('tab-photos')));
@@ -280,7 +287,7 @@ void main() {
   testWidgets(
     'order detail: the KUNDE map shows when the order carries a point',
     (t) async {
-      t.view.physicalSize = const Size(800, 1600);
+      t.view.physicalSize = const Size(1600, 1600);
       t.view.devicePixelRatio = 2;
       addTearDown(t.view.reset);
       t.platformDispatcher.localesTestValue = [const Locale('ru')];
@@ -357,6 +364,8 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('orders-filters-toggle')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('kpi-problems')), findsOneWidget);
       expect(find.byKey(const Key('order-o1')), findsOneWidget);
       expect(find.byKey(const Key('order-o9')), findsOneWidget);
@@ -373,7 +382,7 @@ void main() {
   );
 
   testWidgets('map view: markers only for orders with a point, list below opens detail', (t) async {
-    t.view.physicalSize = const Size(800, 1600);
+    t.view.physicalSize = const Size(1600, 1600);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];

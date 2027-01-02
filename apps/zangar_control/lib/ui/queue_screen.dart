@@ -24,15 +24,8 @@ export 'dispute_presentation.dart' show disputeBadge, reasonLabel;
 /// Disputes queue (ref 181). With the dispute-case backend the queue is server-paged ([DisputeCasesView]); without it
 /// (fakes) it filters the fetched list, where counts are lower bounds at the server cap (200).
 class QueueScreen extends StatefulWidget {
-  const QueueScreen({
-    super.key,
-    required this.api,
-    this.onSignOut,
-    this.partners,
-    this.onGoHome,
-    this.onGoSettings,
-    this.cases,
-  });
+  const QueueScreen({super.key, required this.api, this.onSignOut, this.partners, this.onGoHome, this.onGoSettings, this.cases});
+
   final DisputesApi api;
 
   /// Overrides the dispute-case client derived from [api] (tests).
@@ -112,7 +105,8 @@ class _QueueScreenState extends State<QueueScreen> {
     });
   }
 
-  Future<void> _push(Dispute d) => Navigator.of(context).push<void>(
+  /// On a phone the record covers the shell: the frame (127:245781) draws no bottom tabs under its pinned decision.
+  Future<void> _push(Dispute d) => Navigator.of(context, rootNavigator: isShellCompact(context)).push<void>(
     MaterialPageRoute<void>(
       builder: (_) => DisputeScreen(dispute: d, api: widget.api, cases: _cases),
     ),
@@ -135,15 +129,12 @@ class _QueueScreenState extends State<QueueScreen> {
     if (_reason != null && d.reason != _reason) return false;
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    final hay =
-        '${d.orderNumber} ${d.bookingId} ${d.serviceTitle} ${d.partnerName} ${d.specialistName ?? ''} ${d.description}'
-            .toLowerCase();
+    final hay = '${d.orderNumber} ${d.bookingId} ${d.serviceTitle} ${d.partnerName} ${d.specialistName ?? ''} ${d.description}'.toLowerCase();
     return hay.contains(q);
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.disputes, onRefresh: _refreshLive, child: _screen(context));
+  Widget build(BuildContext context) => RealtimeRefresh(topics: LiveTopics.disputes, onRefresh: _refreshLive, child: _screen(context));
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
@@ -153,64 +144,52 @@ class _QueueScreenState extends State<QueueScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.md,
-              0,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['dspListTitle'],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
+          // Under the shell's top bar the server-backed queue needs no heading of its own (Figma 127:245697).
+          if (_cases == null || !ShellTitle.above(context))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s['dspListTitle'],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                         ),
-                      ),
-                      Text(
-                        s['dspSubtitle'],
-                        maxLines: sectionSubtitleLines(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                    ],
+                        Text(
+                          s['dspSubtitle'],
+                          maxLines: sectionSubtitleLines(context),
+                          overflow: TextOverflow.ellipsis,
+                          style: t.bodyMedium?.copyWith(color: z.muted),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (widget.partners != null)
+                  if (widget.partners != null)
+                    IconButton(
+                      key: const Key('onboarding'),
+                      tooltip: s['onboarding'],
+                      onPressed: () => Navigator.of(context).push(OnboardingScreen.route(widget.partners!)),
+                      icon: const Icon(Icons.person_add_alt_1),
+                    ),
                   IconButton(
-                    key: const Key('onboarding'),
-                    tooltip: s['onboarding'],
-                    onPressed: () => Navigator.of(context).push(OnboardingScreen.route(widget.partners!)),
-                    icon: const Icon(Icons.person_add_alt_1),
+                    key: const Key('refresh'),
+                    tooltip: s['refresh'],
+                    onPressed: _cases != null ? () => setState(() => _reload++) : (_loading ? null : _load),
+                    icon: const Icon(Icons.refresh),
                   ),
-                IconButton(
-                  key: const Key('refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _cases != null ? () => setState(() => _reload++) : (_loading ? null : _load),
-                  icon: const Icon(Icons.refresh),
-                ),
-                if (widget.onSignOut != null)
-                  IconButton(
-                    key: const Key('sign-out'),
-                    tooltip: s['signOut'],
-                    onPressed: widget.onSignOut,
-                    icon: const Icon(Icons.logout),
-                  ),
-              ],
+                  if (widget.onSignOut != null)
+                    IconButton(key: const Key('sign-out'), tooltip: s['signOut'], onPressed: widget.onSignOut, icon: const Icon(Icons.logout)),
+                ],
+              ),
             ),
-          ),
           Expanded(
-            child: _cases != null
-                ? DisputeCasesView(key: ValueKey(_reload), api: _cases, onOpen: _push)
-                : _body(s),
+            child: _cases != null ? DisputeCasesView(key: ValueKey(_reload), api: _cases, disputes: widget.api, onOpen: _push) : _body(s),
           ),
         ],
       ),
@@ -233,19 +212,9 @@ class _QueueScreenState extends State<QueueScreen> {
     final e = _error;
     if (e != null && _items == null) {
       if (e is ControlApiException && e.forbidden) {
-        return AccessDeniedScreen(
-          key: const Key('forbidden'),
-          onHome: widget.onGoHome,
-          onSettings: widget.onGoSettings,
-        );
+        return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
       }
-      return ZErrorState(
-        key: const Key('queue-error'),
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
+      return ZErrorState(key: const Key('queue-error'), title: s['loadFailedTitle'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
     }
     final all = _items ?? const <Dispute>[];
     final visible = [
@@ -257,21 +226,10 @@ class _QueueScreenState extends State<QueueScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            ZSpace.md,
-            ZSpace.md,
-            0,
-          ),
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
           child: KpiGrid(
             tiles: [
-              KpiTile(
-                key: const Key('kpi-dsp-total'),
-                label: s['dspTotal'],
-                value: '${all.length}',
-                icon: Icons.inventory_2_outlined,
-                tint: controlViolet,
-              ),
+              KpiTile(key: const Key('kpi-dsp-total'), label: s['dspTotal'], value: '${all.length}', icon: Icons.inventory_2_outlined, tint: controlViolet),
               KpiTile(
                 key: const Key('kpi-dsp-open'),
                 label: s['dspOpen'],
@@ -300,10 +258,7 @@ class _QueueScreenState extends State<QueueScreen> {
           height: 50,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-              horizontal: ZSpace.md,
-              vertical: ZSpace.xs,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -312,11 +267,7 @@ class _QueueScreenState extends State<QueueScreen> {
                   ('open', 'dspOpen', countOf(DisputeStatus.open)),
                   ('resolved', 'dspResolved', countOf(DisputeStatus.resolved)),
                   ('rejected', 'dspRejected', countOf(DisputeStatus.rejected)),
-                  (
-                    'cancelled',
-                    'dspCancelled',
-                    countOf(DisputeStatus.cancelled),
-                  ),
+                  ('cancelled', 'dspCancelled', countOf(DisputeStatus.cancelled)),
                 ])
                   Padding(
                     padding: const EdgeInsets.only(right: ZSpace.xs),
@@ -332,12 +283,7 @@ class _QueueScreenState extends State<QueueScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            0,
-            ZSpace.md,
-            ZSpace.sm,
-          ),
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -349,10 +295,7 @@ class _QueueScreenState extends State<QueueScreen> {
                   hintText: s['dspSearchHint'],
                   prefixIcon: const Icon(Icons.search),
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 ),
               ),
               const SizedBox(height: ZSpace.xs),
@@ -388,23 +331,13 @@ class _QueueScreenState extends State<QueueScreen> {
         ),
         Expanded(
           child: visible.isEmpty
-              ? ZEmptyState(
-                  key: const Key('queue-empty'),
-                  title: s['emptyTitle'],
-                  message: s['emptyBody'],
-                  actionLabel: s['refresh'],
-                  onAction: _load,
-                )
+              ? ZEmptyState(key: const Key('queue-empty'), title: s['emptyTitle'], message: s['emptyBody'], actionLabel: s['refresh'], onAction: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: LayoutBuilder(
                     builder: (context, bounds) {
-                      final wide =
-                          bounds.maxWidth >= 700 &&
-                          MediaQuery.textScalerOf(context).scale(16) <= 20;
-                      return wide
-                          ? DisputeTable(items: visible, onOpen: _open)
-                          : _cards(s, visible);
+                      final wide = bounds.maxWidth >= 700 && MediaQuery.textScalerOf(context).scale(16) <= 20;
+                      return wide ? DisputeTable(items: visible, onOpen: _open) : _cards(s, visible);
                     },
                   ),
                 ),
@@ -423,11 +356,7 @@ class _QueueScreenState extends State<QueueScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
       itemBuilder: (context, i) {
         if (i == items.length) {
-          return Text(
-            '${s['ordersShown']}: ${items.length}',
-            key: const Key('disputes-shown'),
-            style: t.bodySmall,
-          );
+          return Text('${s['ordersShown']}: ${items.length}', key: const Key('disputes-shown'), style: t.bodySmall);
         }
         final d = items[i];
         final (kind, label) = disputeBadge(s, d);
@@ -450,11 +379,7 @@ class _QueueScreenState extends State<QueueScreen> {
               Text(d.description, maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: ZSpace.xs),
               Text(
-                [
-                  if (d.orderNumber.isNotEmpty) d.orderNumber,
-                  d.partnerName,
-                  formatWhen(s.lang, d.createdAt),
-                ].where((x) => x.isNotEmpty).join(' · '),
+                [if (d.orderNumber.isNotEmpty) d.orderNumber, d.partnerName, formatWhen(s.lang, d.createdAt)].where((x) => x.isNotEmpty).join(' · '),
                 style: TextStyle(color: z.muted),
               ),
             ],

@@ -1,5 +1,6 @@
 package com.zangar.beauty.media.infrastructure;
 
+import com.zangar.beauty.media.domain.ImageSniffer;
 import com.zangar.beauty.media.domain.PhotoStorage;
 import com.zangar.beauty.web.ApiException;
 import java.io.IOException;
@@ -86,11 +87,28 @@ final class S3PhotoStorage implements PhotoStorage {
         if (status != 404 && status / 100 != 2) throw unavailable(status);
     }
 
+    @Override public boolean contentAccess() { return true; }
+
+    @Override public boolean holds(String key) { return head(key) >= 0; }
+
+    @Override public byte[] readImage(String key, long sizeBytes) {
+        // The range bounds what is held in memory even if the object was replaced meanwhile.
+        var request = request("GET", key, Map.of("range", "bytes=0-" + (sizeBytes - 1))).timeout(Duration.ofSeconds(20));
+        var response = exchange(request.build(), 20, HttpResponse.BodyHandlers.ofByteArray());
+        if (response.statusCode() == 404) return null;
+        if (response.statusCode() / 100 != 2) throw unavailable(response.statusCode());
+        return response.body().length == sizeBytes ? response.body() : null;
+    }
+
     private int exchangeStatus(HttpRequest request, int timeoutSeconds) {
+        return exchange(request, timeoutSeconds, HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    private <T> HttpResponse<T> exchange(HttpRequest request, int timeoutSeconds, HttpResponse.BodyHandler<T> body) {
         // Java 21's request timeout may end at the response headers.
-        var exchange = http.sendAsync(request, HttpResponse.BodyHandlers.discarding());
+        var exchange = http.sendAsync(request, body);
         try {
-            return exchange.get(timeoutSeconds, TimeUnit.SECONDS).statusCode();
+            return exchange.get(timeoutSeconds, TimeUnit.SECONDS);
         } catch (ExecutionException | TimeoutException e) {
             exchange.cancel(true);
             throw unavailable(-1);

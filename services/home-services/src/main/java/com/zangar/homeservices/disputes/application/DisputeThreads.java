@@ -9,6 +9,7 @@ import com.zangar.homeservices.booking.application.Dtos.ThreadPhotoUpload;
 import com.zangar.homeservices.booking.application.Dtos.ThreadPhotoView;
 import com.zangar.homeservices.disputes.application.DisputeViews.DisputeView;
 import com.zangar.homeservices.disputes.infrastructure.DisputeRepository;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
@@ -33,8 +34,10 @@ public class DisputeThreads {
     private final DisputeRepository repo;
     private final Clock clock;
     private final PhotoStorage storage;
+    private final SealedUploads uploads;
 
-    DisputeThreads(DisputeRepository repo, Clock clock, PhotoStorage storage) {
+    DisputeThreads(DisputeRepository repo, Clock clock, PhotoStorage storage, SealedUploads uploads) {
+        this.uploads = uploads;
         this.repo = repo;
         this.clock = clock;
         this.storage = storage;
@@ -89,9 +92,9 @@ public class DisputeThreads {
     private void removeThreadObject(String key, UUID id) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(key);
+                storage.deletePhoto(key);
             } catch (RuntimeException e) {
-                log.warn("could not remove abandoned thread photo object {}", id);
+                log.warn("could not remove abandoned thread photo object");
             }
         });
     }
@@ -117,12 +120,14 @@ public class DisputeThreads {
         var p = repo.disputePhoto(photoId).filter(x -> x.owner().equals(owner) && disputeId.equals(photoDispute(x)))
                 .orElseThrow(this::threadPhotoNotFound);
         if (!"uploaded".equals(p.status())) {
-            if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
+            String key = uploads.seal(p.storageKey(), p.contentType(), p.sizeBytes());
+            if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            repo.markDisputePhotoUploaded(photoId);
+            repo.markDisputePhotoUploaded(photoId, key);
+            if (repo.disputePhoto(photoId).isEmpty()) uploads.forget(key); // removed meanwhile
         }
-        return DisputeRepository.threadPhotoView(repo.disputePhoto(photoId).orElseThrow());
+        return DisputeRepository.threadPhotoView(repo.disputePhoto(photoId).orElseThrow(this::threadPhotoNotFound));
     }
 
     private UUID photoDispute(DisputeRepository.ThreadPhoto p) {

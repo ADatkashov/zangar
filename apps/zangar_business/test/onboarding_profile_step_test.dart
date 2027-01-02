@@ -8,7 +8,7 @@ import 'package:zangar_business/onboarding/onboarding_flow.dart';
 
 import 'onboarding_flow_test.dart' show app, applicationFor, option;
 
-/// Company-information step (ref 06): city default only when the catalogue gives one.
+/// Company-profile step (127:140527): city default only when the catalogue gives one.
 Future<List<Map<String, dynamic>>> _pump(WidgetTester t, List<Map<String, Object?>> cities, {Size size = const Size(800, 1600), String locale = 'ru'}) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
@@ -49,10 +49,10 @@ Future<void> _continue(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('the only catalogue city is preselected and sent; counter and WhatsApp label follow ref 06', (t) async {
+  testWidgets('the only catalogue city is preselected and sent; counter and WhatsApp label follow V3.1 127:140527', (t) async {
     final saved = await _pump(t, [option]);
     expect(find.text('Алматы'), findsOneWidget);
-    expect(find.text('Дополнительный контакт (WhatsApp)'), findsOneWidget);
+    expect(find.text('WhatsApp (необязательно)'), findsOneWidget);
     expect(find.text('0/300'), findsOneWidget);
     await _fill(t);
     expect(find.text('8/300'), findsOneWidget);
@@ -68,6 +68,17 @@ void main() {
     await _continue(t);
     expect(saved, isEmpty);
     expect(find.text('Выберите город'), findsOneWidget);
+  });
+
+  testWidgets('a city chosen in the sheet is sent', (t) async {
+    final saved = await _pump(t, [option, {...option, 'slug': 'astana', 'nameRu': 'Астана'}]);
+    await _fill(t);
+    await t.tap(find.byKey(const Key('pick-city')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Астана'));
+    await t.pumpAndSettle();
+    await _continue(t);
+    expect(saved.single['city'], 'astana');
   });
 
   for (final lang in ['ru', 'kk', 'en']) {

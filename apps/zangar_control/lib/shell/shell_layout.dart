@@ -11,3 +11,13 @@ bool isShellCompact(BuildContext context) =>
 /// the text so far that the fixed header would eat the list's room.
 int sectionSubtitleLines(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(16) > 20 ? 1 : 2;
+
+/// Says that the shell already shows the page title above, so a screen does not repeat it.
+class ShellTitle extends InheritedWidget {
+  const ShellTitle({super.key, required super.child});
+
+  static bool above(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ShellTitle>() != null;
+
+  @override
+  bool updateShouldNotify(ShellTitle oldWidget) => false;
+}
