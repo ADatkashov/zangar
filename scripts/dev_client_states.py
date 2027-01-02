@@ -99,19 +99,36 @@ def _open_master(h, package):
     h.tap(h.wait_for(package, lambda tree: h.containing(tree, "Ерлан"), "demo master", 60))
 
 
+def _open_favorite_masters(tour):
+    """Profile → «Избранное» → «Мастера»."""
+    h = tour.h
+    for _ in range(4):  # the search screen keeps the tab bar, so one tap on «Профиль» may not leave it
+        if h.labelled(h.nodes(tour.package), {"Главная"}) is not None and h.containing(h.nodes(tour.package), "Найдено") is None:
+            break
+        tour.back()
+    h._tap_tab(tour.package, {"Профиль"}, lambda tree: h.labelled(tree, {"Избранное"}), "Client profile")
+    tour.open("Избранное")
+    tour.open("Мастера")
+
+
 def favorite_master(ui, package, number, shot):
-    """The «Мастера» tab of favorites (022): the demo master is marked, captured there and removed again."""
+    """The «Мастера» tab of favorites (022): the demo master is marked if needed, captured there and removed again.
+
+    The heart is a toggle, so the tab is read first: a mark left by an earlier run is captured, not switched off.
+    """
     time.sleep(8)
     tour = _tour(ui, package)
     h = tour.h
 
     def action():
-        _open_master(h, package)
-        h.tap(h.wait_for(package, lambda tree: h.labelled(tree, {"Избранное"}), "master heart", 60))
+        _open_favorite_masters(tour)
         time.sleep(3)
-        tour.tab("Профиль")
-        tour.open("Избранное")
-        tour.open("Мастера")
+        if h.containing(h.nodes(package), "Ерлан") is None:
+            tour.back()
+            _open_master(h, package)
+            h.tap(h.wait_for(package, lambda tree: h.labelled(tree, {"Избранное"}), "master heart", 60))
+            time.sleep(3)
+            _open_favorite_masters(tour)
         tour.expect("Ерлан", "favorite-masters")
         tour.open("Убрать")
         time.sleep(3)
