@@ -268,3 +268,10 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 - The last V2 headers (boxed back tile: stages, photo viewer, payment confirmation, paid order, gone job, price, report money) now use `V3/AppBar`.
 - Captured: 025 (Z-100253), 043/045, photo viewer (run 53262175935); 005 after #1533 (run 53261822161).
 - 127:203272 (049) is the preview before upload (`photo_preview_screen.dart`), which needs a gallery pick: not captured yet. Also open: 010/029/031 (Today with an accepted order).
+
+## Handoff (2027-01-02, 07:45 UTC)
+
+- Merged since the last handoff: #1512, #1516, #1530, #1533, #1540, #1545, #1548, #1553.
+- DEV runs for ZANGAR-FIGMA: 53262175935 (025, 043, 045, photo viewer), 53266738555 (049 preview before upload, gallery source: second action «Выбрать другое»).
+- Next: ZANGAR-FIGMA's verdicts; 010/029/031 (Today with an accepted order: Z-100242, once Z-100243 and Z-100161 no longer cover it — needs the estimate withdrawn and the orders finished on DEV); 001 splash frame.
+- Kept deviations: Passkey sign-in (ADR-009), no Z mark, salon code on the waiting screen in Beauty builds, no «Возникла проблема» on a completed order (server accepts it on active orders only).

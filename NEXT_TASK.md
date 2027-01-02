@@ -1,5 +1,10 @@
 # Next task
 
+## ZANGAR-PRO: V3.1 screens against DEV captures (2027-01-02)
+Merged: #1512, #1533, #1545 (sign-in, estimate editor, photos, waiting for company, headers) and the Pro capture steps
+(#1516, #1530, #1540, #1548, #1553). Latest runs: 53262175935, 53266738555. Next: ZANGAR-FIGMA's verdicts, Today with an
+accepted order (010/029/031, needs DEV order states), splash (001). Details: `docs/production/pro/AGENT_STATE.md`.
+
 ## ZANGAR-BUSINESS: busy calendar follows BZ-V3-081 (2027-01-01, local commit, not yet in a PR)
 Specialist busy calendar (`employee_activity_screen.dart`, node `127:142668`): the week view is the switch, a
 scrolling day strip and the day's bookings. Removed: «⋯» menu and week grid, week navigator, day heading, free-gap
