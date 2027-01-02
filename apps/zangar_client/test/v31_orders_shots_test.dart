@@ -97,6 +97,7 @@ void main() {
     await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: shotLogical, orders: FakeOrdersApi([]), wrap: (app) => RepaintBoundary(key: key, child: app));
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);
+    await t.runAsync(() => precacheImage(const AssetImage('assets/orders/empty.png'), key.currentContext!));
     await shotOf(t, key, 'list-empty');
   });
 }

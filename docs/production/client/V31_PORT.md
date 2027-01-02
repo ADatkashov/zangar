@@ -34,7 +34,6 @@ which changed with them and are not yet compared with their own frames.
 | Settings | destructive and immediate rows | own row, no chevron | `ZV31ListRow` has neither |
 | Profile | direction entries, referral programme | a block below the two groups | real functions the frame does not show |
 | Settings | "Навигатор" row | kept after "Тема" | a real preference the frame does not show |
-| Notifications | "Прочитать все" | not drawn | opening the screen already marks everything read, so it would do nothing |
 | Notifications | unread dot | on the row's glyph | the server keeps read state, the frame does not show it |
 | Orders | help block under the list | kept | the existing way to support from this screen |
 | Orders | search field | on all three lists, the frames draw it on "active" only | the server search covers every list |
@@ -364,3 +363,8 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
 - Direct payment `127:103902`: no history link (history stays in the profile) and no partner text before a method is
   chosen; the frame's one-paragraph note. The promo code card stays although the frame does not draw it: the owner
   decided on 2026-12-30 that promo codes work in Direct Payment Mode.
+- Notifications `127:104337`: "Прочитать все" on the first day's line while something is unread; opening the list no
+  longer reads it.
+- Orders empty `127:104140`: the frame's illustration (`assets/orders/empty.png`, exported from the frame).
+- Phone sign-in `127:102767`: one plain field with a phone glyph, no country picker (another country is typed with
+  its "+"); the Passkey button has the frame's lock glyph.

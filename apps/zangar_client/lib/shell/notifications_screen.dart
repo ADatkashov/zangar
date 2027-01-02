@@ -34,12 +34,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final registry = VerticalScope.read(context);
       final lang = Strings.of(context).lang;
       await Future.wait([center.load(), registry.refresh(lang, signedIn: true)]);
-      if (!mounted) return;
-      await center.markAllRead();
-      for (final m in registry.modules) {
-        await m.markNoticesRead();
-      }
     });
+  }
+
+  Future<void> _readAll() async {
+    final registry = VerticalScope.read(context);
+    await ShellScope.of(context).notifications.markAllRead();
+    for (final m in registry.modules) {
+      await m.markNoticesRead();
+    }
   }
 
   Future<void> _open(AppNotification n) async {
@@ -85,12 +88,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         title: s['notifications'],
         backLabel: s['detailsBack'],
         listKey: const Key('notifications'),
-        children: _children(s, center, notices),
+        children: _children(s, center, notices, center.unread + registry.unread > 0),
       ),
     );
   }
 
-  List<Widget> _children(Strings s, NotificationCenter center, List<VerticalNotice> notices) {
+  List<Widget> _children(Strings s, NotificationCenter center, List<VerticalNotice> notices, bool unread) {
     if (center.loadFailed && center.items.isEmpty && notices.isEmpty) { // a failed re-read keeps the list
       return [StateMessage(key: const Key('notifications-failed'), icon: Icons.cloud_off_outlined, title: s['notificationsFailed'], actionLabel: s['retry'], onAction: center.load)];
     }
@@ -110,15 +113,32 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       groups.last.$2.add(row());
     }
     return [
-      for (final (label, rows) in groups) ...[
+      for (final (i, (label, rows)) in groups.indexed) ...[
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 14),
-          child: Semantics(header: true, child: Text(label, style: Theme.of(context).textTheme.titleMedium)),
+          child: _groupHeader(s, label, readAll: i == 0 && unread),
         ),
         AccountCard(children: rows),
         const SizedBox(height: 8),
       ],
     ];
+  }
+
+  /// V3.1 127:104337: "read all" stands on the first day's line, while there is something unread.
+  Widget _groupHeader(Strings s, String label, {required bool readAll}) {
+    final title = Semantics(header: true, child: Text(label, style: Theme.of(context).textTheme.titleMedium));
+    if (!readAll) return title;
+    return Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
+      title,
+      InkWell(
+        key: const Key('notifications-read-all'),
+        onTap: _readAll,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(s['markAllRead'], style: ZV31Text.label.copyWith(color: ZV31.of(context).primary)),
+        ),
+      ),
+    ]);
   }
 
   static const _paymentActions = {
