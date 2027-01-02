@@ -137,7 +137,13 @@ class _ZV31SearchState extends State<ZV31Search> {
 
 /// `V3/Segmented`: a 2 or 3 way switch.
 class ZV31Segmented<T> extends StatelessWidget {
-  const ZV31Segmented({super.key, required this.segments, required this.selected, required this.onSelected, this.keyOf});
+  const ZV31Segmented({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onSelected,
+    this.keyOf,
+  });
 
   final Map<T, String> segments;
   final T selected;

@@ -2569,6 +2569,41 @@
     "business"
    ],
    "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "RequestCard",
+   "category": "Domain",
+   "figmaNodeId": "127:100316",
+   "variants": 2,
+   "dart": [
+    {
+     "symbol": "ZV31RequestCard",
+     "file": "packages/zangar_design/lib/src/v31_request_card.dart"
+    }
+   ],
+   "apps": [
+    "business"
+   ],
+   "notes": "V3.1. Words and buttons come from the app."
+  },
+  {
+   "name": "Logo",
+   "category": "Brand",
+   "figmaNodeId": "127:99296",
+   "variants": 4,
+   "dart": [
+    {
+     "symbol": "ZV31Logo",
+     "file": "packages/zangar_design/lib/src/v31_logo.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "business",
+    "pro",
+    "control"
+   ],
+   "notes": "V3.1 lockups of the four apps."
   }
  ]
 }
