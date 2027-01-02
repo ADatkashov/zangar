@@ -308,7 +308,7 @@ void main() {
         dark: true,
       );
       expect(find.byKey(const Key('comm-no-chat')), findsOneWidget);
-      expect(find.text('Позвонить клиенту'), findsOneWidget);
+      expect(find.textContaining('Позвонить клиенту'), findsOneWidget);
       await t.enterText(find.byKey(const Key('comm-note')), 'Новая заметка');
       await t.tap(find.byKey(const Key('comm-note-add')));
       await t.pumpAndSettle();
@@ -334,6 +334,9 @@ void main() {
     expect(find.byKey(const Key('order-chat-review')), findsNothing);
     await pump(t, OrderCommunicationsTab(orderId: 'o1', api: api), acc: access({Perm.ordersRead, Perm.chatReview}));
     expect(api.reads, 0, reason: 'every read is audited: nothing is fetched by opening the tab');
+    await t.tap(find.byKey(const Key('comm-chat-1')));
+    await t.pumpAndSettle();
+    expect(api.reads, 0);
     api.noCase = true;
     await t.tap(find.byKey(const Key('chat-review-open')));
     await t.pumpAndSettle();
@@ -348,6 +351,15 @@ void main() {
 class FakeChat extends FakeActions implements OrderChatReviewApi {
   int reads = 0;
   bool noCase = false;
+
+  @override
+  Future<CommunicationFeed> communications(String orderId) async => (
+    items: <CommunicationItem>[
+      (kind: 'internal_note', at: DateTime(2026, 12, 21, 9), actorRole: 'control', action: 'note', text: 'Позвонить клиенту'),
+      (kind: 'support_request', at: DateTime(2026, 12, 21, 10), actorRole: 'consumer', action: 'support', text: 'Мастер не выходит на связь'),
+    ],
+    truncated: false,
+  );
 
   @override
   Future<OrderChatPage> chat(String orderId, {int? before}) async {

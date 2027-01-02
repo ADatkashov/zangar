@@ -29,7 +29,11 @@ class OrderOverviewTab extends StatelessWidget {
     this.direct,
     this.masterLocation,
     this.onChat,
+    this.phoneActions,
   });
+
+  /// Cancel and reschedule under the phone overview.
+  final Widget? phoneActions;
 
   /// The live position of the master, shown under the address while it is shared.
   final Widget? masterLocation;
@@ -62,6 +66,29 @@ class OrderOverviewTab extends StatelessWidget {
     final forbidden = extrasError is ControlApiException && (extrasError! as ControlApiException).forbidden;
     final note = (extras?.note ?? '').isEmpty ? (forbidden ? w['odNoAccess'] : '—') : extras!.note!;
     final client = extras == null ? '—' : extras!.clientName ?? w['ordClientNone'];
+    if (MediaQuery.sizeOf(context).width < 600) {
+      // Frame 127:252021: the facts as rows, the nearest steps and the actions.
+      return OrderTabBody31(
+        child: Column(
+          key: const Key('detail-facts'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
+          children: [
+            OrderLine31(s['odCompany'], o.partnerName),
+            OrderLine31(s['ordersThSpecialist'], o.specialistName ?? s['noSpecialist']),
+            OrderLine31(w['ordThClient'], client),
+            OrderLine31(s['ordersThAddress'], o.address),
+            OrderLine31(s['odWhen'], orderVisitTime(s, o)),
+            OrderLine31(s['odCost'], orderPrice(s, o)),
+            const SizedBox(height: 8),
+            Text(s['odProgress'], style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+            OrderStepper(order: o, events: events ?? const <AuditEvent>[], nearOnly: true),
+            const SizedBox(height: 8),
+            ?phoneActions,
+          ],
+        ),
+      );
+    }
     final factsCard = OrderCard31(
       key: const Key('detail-facts'),
       title: orderV31Text(context, 'order'),

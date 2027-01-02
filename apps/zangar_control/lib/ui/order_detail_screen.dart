@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart' show SynchronousFuture;
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
@@ -9,6 +8,7 @@ import '../orders/master_location_api.dart';
 import '../order_actions/order_actions_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
+import '../specialists/specialist_profile_api.dart';
 import '../realtime/live.dart';
 import 'order_actions_bar.dart';
 import 'order_communications_tab.dart';
@@ -65,8 +65,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   /// The order as last read; a live signal reads it again.
   late ControlOrder _order = widget.order;
   late final MasterLocationApi? _master = widget.masterLocation ?? deriveMasterLocation(widget.api);
+  late final SpecialistProfileApi? _profiles = deriveSpecialistProfile(widget.api);
   int _revision = 0;
-  int _manual = 0;
 
   /// A refund whose answer never arrived is retried with the same key while the card is open.
   late final OrderActionsApi? _actions = orderActionsOf(widget.api);
@@ -214,39 +214,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Widget _screen(BuildContext context, Strings s) {
     final o = _order;
+    final phone = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
       appBar: AppBar(
-        title: Text(o.orderNumber.isEmpty ? s['orderDetails'] : '${s['orderDetails']} ${o.orderNumber}'),
-        actions: [
-          if (o.orderNumber.isNotEmpty)
-            IconButton(
-              key: const Key('detail-copy-number'),
-              tooltip: MaterialLocalizations.of(context).copyButtonLabel,
-              icon: const Icon(Icons.copy_outlined),
-              onPressed: () => Clipboard.setData(ClipboardData(text: o.orderNumber)),
-            ),
-          IconButton(
-            key: const Key('detail-history'),
-            icon: const Icon(Icons.history),
-            tooltip: s['odTabStatuses'],
-            onPressed: () => setState(() => _tab = _tabs.indexWhere((t) => t.$1 == 'statuses')),
-          ),
-          IconButton(
-            key: const Key('detail-refresh'),
-            icon: const Icon(Icons.refresh),
-            tooltip: s['refresh'],
-            onPressed: () {
-              _load();
-              _loadEstimates();
-              _loadExtras();
-              _loadSettlement();
-              setState(() {
-                _manual++;
-                _loadDirect();
-              });
-            },
-          ),
-        ],
+        centerTitle: phone,
+        title: Text(o.orderNumber.isEmpty ? s['orderDetails'] : '${s['orderDetails']} №${o.orderNumber}'),
       ),
       body: LayoutBuilder(
         builder: (context, bounds) {
@@ -264,18 +236,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(horizontal: side),
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    for (final (i, (id, label)) in _tabs.indexed)
-                      OrderChip31(
-                        key: Key('tab-$id'),
-                        label: s[label],
-                        selected: i == _tab,
-                        onTap: () => setState(() => _tab = i),
-                      ),
-                  ],
-                ),
+                child: Row(spacing: phone ? 6 : 8, children: phone ? _phoneTabs(context, s) : [for (var i = 0; i < _tabs.length; i++) _chip(s, i, _tabs[i].$2)]),
               ),
               Expanded(child: _tabContent(s, o)),
             ],
@@ -285,12 +246,35 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
+  Widget _chip(Strings s, int i, String label) =>
+      OrderChip31(key: Key('tab-${_tabs[i].$1}'), label: s[label], selected: i == _tab, onTap: () => setState(() => _tab = i));
+
+  /// The phone frame (127:252021) draws four short tabs; the other three of the wide card stay behind «more».
+  List<Widget> _phoneTabs(BuildContext context, Strings s) {
+    const short = {'overview': 'odTabOverview', 'estimate': 'odShortEstimate', 'messages': 'odShortMessages', 'photos': 'odShortPhotos'};
+    final rest = [for (var i = 0; i < _tabs.length; i++) if (!short.containsKey(_tabs[i].$1)) i];
+    return [
+      for (final id in short.keys) _chip(s, _tabs.indexWhere((t) => t.$1 == id), short[id]!),
+      PopupMenuButton<int>(
+        key: const Key('tab-rest'),
+        onSelected: (i) => setState(() => _tab = i),
+        itemBuilder: (_) => [
+          for (final i in rest) PopupMenuItem(key: Key('tab-${_tabs[i].$1}'), value: i, child: Text(s[_tabs[i].$2])),
+        ],
+        tooltip: s['odTabRest'],
+        icon: Icon(Icons.more_horiz, color: rest.contains(_tab) ? ZV31.of(context).primary : ZV31.of(context).ink),
+      ),
+    ];
+  }
+
   /// Service, status and the operator's actions (Figma 127:248460). The app bar already carries the order number.
   Widget _head(BuildContext context, Strings s, ControlOrder o, bool wide) {
     final z = ZV31.of(context);
-    final title = Text(o.serviceTitle, key: const Key('detail-summary-title'), style: ZV31Text.section.copyWith(color: z.ink));
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    final title = Text(phone || o.orderNumber.isEmpty ? o.serviceTitle : '${o.serviceTitle} · №${o.orderNumber}', key: const Key('detail-summary-title'), style: ZV31Text.section.copyWith(color: z.ink));
     final tag = ZV31StatusTag(orderStatusLabel(s, o.status), tone: orderTone(o.status));
-    final actions = _actions == null
+    // On a phone the actions close the overview instead.
+    final actions = _actions == null || phone
         ? null
         : OrderActionsBar(
             orderId: o.id,
@@ -303,7 +287,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       key: const Key('detail-summary'),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: wide
+        child: phone
+            ? Row(spacing: 8, children: [Expanded(child: title), tag])
+            : wide
             ? Row(
                 spacing: 12,
                 children: [
@@ -328,7 +314,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       failed: _estimatesFailed,
       onRetry: _loadEstimates,
     ),
-    'specialist' => OrderSpecialistTab(order: o, extras: _extras, masterLocation: _masterView(o)),
+    'specialist' => OrderSpecialistTab(order: o, extras: _extras, masterLocation: _masterView(o), profiles: _profiles),
     'photos' => OrderPhotosTab(order: o, api: widget.api),
     'messages' =>
       _actions == null
@@ -339,7 +325,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               message: s['odMessagesBlocked'],
             )
           : OrderCommunicationsTab(orderId: o.id, api: _actions),
-    'statuses' => OrderStatusesTab(events: _events, failed: _failed, onRetry: _load),
+    'statuses' => OrderStatusesTab(order: o, events: _events, failed: _failed, onRetry: _load),
     'payment' => OrderPaymentTab(
       order: o,
       api: widget.api,
@@ -357,9 +343,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       direct: _direct?.payment,
       onChat: _actions == null ? null : () => setState(() => _tab = _tabs.indexWhere((t) => t.$1 == 'messages')),
       masterLocation: _masterView(o),
+      phoneActions: _actions == null
+          ? null
+          : OrderActionsBar(
+              orderId: o.id,
+              status: o.status,
+              slot: o.slot,
+              api: _actions,
+              onDone: () => Navigator.of(context).maybePop(true),
+              split: true,
+            ),
     ),
   };
 
   Widget? _masterView(ControlOrder o) =>
-      _master == null ? null : OrderMasterLocation(key: ValueKey('master-$_manual'), orderId: o.id, api: _master);
+      _master == null ? null : OrderMasterLocation(key: ValueKey('master-${o.id}'), orderId: o.id, api: _master);
 }

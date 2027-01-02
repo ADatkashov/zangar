@@ -22,6 +22,7 @@ class OrderActionsBar extends StatelessWidget {
     required this.api,
     required this.onDone,
     this.stacked = false,
+    this.split = false,
   });
   final String orderId;
   final String status;
@@ -31,6 +32,9 @@ class OrderActionsBar extends StatelessWidget {
 
   /// Full-width buttons one under another (the side panel) instead of a row (the order card).
   final bool stacked;
+
+  /// Two equal buttons with short words (the phone card).
+  final bool split;
 
   Future<void> _run(BuildContext context, {required bool cancel}) async {
     final s = Strings.of(context);
@@ -61,15 +65,22 @@ class OrderActionsBar extends StatelessWidget {
       key: const Key('order-reschedule'),
       onPressed: () => _run(context, cancel: false),
       icon: const ZV31Icon(ZV31Glyph.calendar, size: 20),
-      label: Text(s['oaReschedule'], textAlign: TextAlign.center),
+      label: Text(s[split ? 'oaMoveShort' : 'oaReschedule'], textAlign: TextAlign.center),
     );
     final z = ZV31.of(context);
     final cancel = FilledButton(
       key: const Key('order-cancel'),
       onPressed: () => _run(context, cancel: true),
       style: FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg),
-      child: Text(s['oaCancel'], textAlign: TextAlign.center),
+      child: Text(s[split ? 'oaCancelShort' : 'oaCancel'], textAlign: TextAlign.center),
     );
+    if (split) {
+      return Row(
+        key: const Key('order-actions'),
+        spacing: 8,
+        children: [if (canCancel) Expanded(child: cancel), if (canMove) Expanded(child: reschedule)],
+      );
+    }
     if (stacked) {
       return Column(
         key: const Key('order-actions'),
