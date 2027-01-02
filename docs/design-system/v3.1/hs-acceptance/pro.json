@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53250074975",
   "53246833748",
   "53237618724",
   "53219845936",
@@ -31,7 +32,7 @@
   "PR-HS-002": {
    "status": "differs",
    "run": "53246833748",
-   "note": "Layout only (capture is English, emulator locale): \"Get code\" sits under the field instead of at the bottom; extra \"Sign in with Passkey\" link and language switcher; Z logomark missing."
+   "note": "Layout only (capture is English, emulator locale): \"Get code\" sits under the field instead of at the bottom; extra \"Sign in with Passkey\" link and language switcher; Z logomark missing. Deviation/update (reported by ZANGAR-FIGMA): #1512 changed this screen; not recaptured, status kept. Passkey link kept per ADR-009."
   },
   "PR-HS-003": {
    "status": "not_captured",
@@ -211,7 +212,7 @@
   "PR-HS-038": {
    "status": "differs",
    "run": "53246833748",
-   "note": "Extra \"Оценка / Доп. работа\" tabs and \"Описание\" field not in frame 127:203055. Captured with no lines, so line rows and subtotals are not seen."
+   "note": "Extra \"Оценка / Доп. работа\" tabs and \"Описание\" field not in frame 127:203055. Captured with no lines, so line rows and subtotals are not seen. Deviation/update (reported by ZANGAR-FIGMA): #1512 changed this screen; not recaptured, status kept."
   },
   "PR-HS-039": {
    "status": "match",
@@ -251,7 +252,7 @@
   "PR-HS-046": {
    "status": "differs",
    "run": "53246833748",
-   "note": "Extra \"Фото-подтверждение\" link not in frame 127:203188. Captured with 0 photos, so thumbnails are not seen."
+   "note": "Extra \"Фото-подтверждение\" link not in frame 127:203188. Captured with 0 photos, so thumbnails are not seen. Deviation/update (reported by ZANGAR-FIGMA): #1512 changed this screen; not recaptured, status kept."
   },
   "PR-HS-047": {
    "status": "unmapped",
@@ -286,7 +287,7 @@
   "PR-HS-053": {
    "status": "differs",
    "run": "53246833748",
-   "note": "Completed job: \"Чат с клиентом\" and \"Возникла проблема\" rows of frame 127:203412 are missing (\"Этапы\" row may be absent for lack of data)."
+   "note": "Completed job: \"Чат с клиентом\" and \"Возникла проблема\" rows of frame 127:203412 are missing (\"Этапы\" row may be absent for lack of data). Deviation/update (reported by ZANGAR-FIGMA): #1512 changed this screen; not recaptured, status kept. Per ZANGAR-FIGMA, the chat row appears only when there are messages and the problem row only on active orders."
   },
   "PR-HS-054": {
    "status": "match",
@@ -450,9 +451,9 @@
    "note": ""
   },
   "PR-HS-086": {
-   "status": "differs",
-   "run": "53175983345",
-   "note": "Major: illustration is an icon in circles, frame has the 3D cloud/plug art. Minor: Z logomark missing, extra direction dropdown, subtitle wording."
+   "status": "match",
+   "run": "53250074975",
+   "note": "Offline state with the 3D cloud/plug art matches. Minor: extra direction dropdown; Z logomark missing."
   },
   "PR-HS-087": {
    "status": "not_captured",
@@ -472,8 +473,8 @@
  },
  "totals": {
   "screens": 89,
-  "match": 38,
-  "differs": 6,
+  "match": 39,
+  "differs": 5,
   "pending_frame_acceptance": 6,
   "not_captured": 30,
   "unmapped": 9
