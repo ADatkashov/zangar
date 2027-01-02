@@ -27,13 +27,13 @@ class ControlTourTest(unittest.TestCase):
             CONTROL_MORE = {"More"}
 
             def __init__(self):
-                self.trees = [[], [{"text": "More"}]]
+                self.trees = [[], [{"text": "Back"}, {"text": "More"}], [{"text": "More"}]]
 
             def nodes(self, _package):
                 return self.trees.pop(0)
 
-            def labelled(self, tree, _labels):
-                return tree[0] if tree else None
+            def labelled(self, tree, labels):
+                return next((node for node in tree if node["text"] in labels), None)
 
             def adb(self, *args):
                 calls.append(args)
@@ -43,6 +43,7 @@ class ControlTourTest(unittest.TestCase):
         with patch.object(tour.time, "sleep"):
             instance.home()
         self.assertIn("monkey", calls[0])
+        self.assertIn("KEYCODE_BACK", calls[1])  # the card's own «More» chip is not the bottom bar
 
 
 if __name__ == "__main__":
