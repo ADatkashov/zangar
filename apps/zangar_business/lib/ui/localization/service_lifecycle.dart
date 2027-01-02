@@ -1,10 +1,8 @@
 const serviceLifecycleRu = <String, String>{
-  'svcFilterModeration': 'На модерации',
   'svcFilterArchive': 'Архив',
   'svcStatusArchived': 'В архиве',
   'svcStatusModeration': 'На модерации',
   'svcStatusRejected': 'Отклонена',
-  'svcArchive': 'Архивировать',
   'svcRestore': 'Восстановить',
   'svcArchiveService': 'Архивировать услугу',
   'svcArchiveTitle': 'Архивировать услугу?',
@@ -95,12 +93,10 @@ const serviceLifecycleRu = <String, String>{
 };
 
 const serviceLifecycleKk = <String, String>{
-  'svcFilterModeration': 'Модерацияда',
   'svcFilterArchive': 'Мұрағат',
   'svcStatusArchived': 'Мұрағатта',
   'svcStatusModeration': 'Модерацияда',
   'svcStatusRejected': 'Қабылданбады',
-  'svcArchive': 'Мұрағатқа салу',
   'svcRestore': 'Қалпына келтіру',
   'svcArchiveService': 'Қызметті мұрағатқа салу',
   'svcArchiveTitle': 'Қызметті мұрағатқа салу керек пе?',
@@ -191,12 +187,10 @@ const serviceLifecycleKk = <String, String>{
 };
 
 const serviceLifecycleEn = <String, String>{
-  'svcFilterModeration': 'In review',
   'svcFilterArchive': 'Archive',
   'svcStatusArchived': 'Archived',
   'svcStatusModeration': 'In review',
   'svcStatusRejected': 'Rejected',
-  'svcArchive': 'Archive',
   'svcRestore': 'Restore',
   'svcArchiveService': 'Archive service',
   'svcArchiveTitle': 'Archive this service?',

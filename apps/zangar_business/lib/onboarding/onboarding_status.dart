@@ -43,12 +43,8 @@ class PendingApplication extends StatelessWidget {
   Widget build(BuildContext context) {
     String text(String k) => onboardingText(context, k);
     final status = application['status'];
-    // The stages the server's status says are behind, and the one in progress (none while it only waits in the queue).
-    final (done, current) = switch (status) {
-      'UNDER_REVIEW' => (1, 1),
-      'APPROVED' => (3, 3),
-      _ => (1, null),
-    };
+    // The stages behind and the one in progress: while the application waits, the data check is the current one.
+    final (done, current) = status == 'APPROVED' ? (3, 3) : (1, 1);
     ZV31StepState state(int index) => index < done
         ? ZV31StepState.done
         : index == current
