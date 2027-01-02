@@ -372,3 +372,11 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
   no frame of its own. "Оплата после работы" only informs, so it has no chevron. No "Промокод" row: a promo code can
   be applied only once the price is agreed, on the payment screen. The price bar has no information button. Host
   capture, RU Light; no DEV capture.
+- Splash `127:102718`: three soft circles, tagline and dots as drawn; the native Android launch window and the Android
+  12 splash use the same ground instead of white (not verified on a device: APK builds run on main). Splash and signed
+  out `127:102825` use the app's current Z mark: the frame's new mark is a proposal the owner has not approved.
+- Address form `127:104315`: no address comment (a saved one is kept on save; the checkout address page still edits
+  it) and the label "Кв. / офис".
+- Appeal with attachments `171:305903`: attach row, thumbnails below it, then the camera and gallery tiles (the source
+  sheet is gone); the description starts at one line. The thumbnail keeps its remove button, which the frame does not
+  draw: without it a wrongly attached photo could not be taken back.

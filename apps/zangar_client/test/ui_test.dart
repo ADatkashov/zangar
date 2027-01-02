@@ -72,7 +72,7 @@ void main() {
     await t.pumpWidget(ZangarApp(controller: h.controller));
     await t.pump();
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.byType(ZangarGemMark), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ZangarMarkPainter), findsOneWidget);
   });
 
   testWidgets('code screen: masked number, resend countdown, wrong code message keeps the attempt, "Изменить номер" goes back', (t) async {

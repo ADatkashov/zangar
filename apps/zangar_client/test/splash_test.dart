@@ -37,7 +37,7 @@ void main() {
     ]) {
       await pumpSplash(t, lang: lang);
       expect(find.byKey(const Key('splash')), findsOneWidget, reason: lang);
-      expect(find.byType(ZangarGemMark), findsOneWidget, reason: lang);
+      expect(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ZangarMarkPainter), findsOneWidget, reason: lang);
       expect(find.text('ZANGAR'), findsOneWidget, reason: lang);
       expect(find.text(tagline), findsOneWidget, reason: lang);
       expect(find.bySemanticsLabel(loading), findsOneWidget, reason: lang);
