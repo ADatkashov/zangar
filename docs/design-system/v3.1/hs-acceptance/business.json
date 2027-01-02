@@ -24,7 +24,8 @@
   "53285783098",
   "53289316160",
   "53295337808",
-  "53298869223"
+  "53298869223",
+  "53306775002"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -45,7 +46,7 @@
   "BZ-HS-004": {
    "status": "differs",
    "run": "53261715745",
-   "note": "light+dark. Unmocked DEV test-consent line; \"Условия\"/\"Конфиденциальность\" links hidden for test consent, unverified. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent)."
+   "note": "light+dark. Unmocked DEV test-consent line; \"Условия\"/\"Конфиденциальность\" links hidden for test consent, unverified. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent).. #1628 drops the DEV consent line; registration not captured in run 53306775002: not re-verified"
   },
   "BZ-HS-005": {
    "status": "match",
@@ -94,8 +95,8 @@
   },
   "BZ-HS-014": {
    "status": "differs",
-   "run": "53268148670",
-   "note": "#1536 removals confirmed (no summary screen, quick actions or \"Дальше\"). major: \"Нужен мастер\" row is not in 127:140625 (unmocked); 4th counter reads \"Выручка\", frame \"Оплачено\". minor: no city under the logo. New-request card and payment-check row not visible (no such data on DEV): not verified"
+   "run": "53306775002",
+   "note": "«Нужен мастер» gone, «Оплачено» and city under the logo now follow 127:140625. major: assigned order rows read «мастер · цена», frame «мастер · улица» (address absent, price unmocked). minor: date format «сб, 2 янв.». New-request card and payment-check row not visible (no such data on DEV)"
   },
   "BZ-HS-015": {
    "status": "match",
@@ -153,9 +154,9 @@
    "note": "\"Работы\" header present. minor: note wording. \"Материалы\" block not visible (no material on DEV)"
   },
   "BZ-HS-026": {
-   "status": "not_captured",
-   "run": "53295337808",
-   "note": "captured on a day with no free time: date strip, reason and notice follow the frame, time grid and enabled button not seen"
+   "status": "match",
+   "run": "53306775002",
+   "note": "free time grid, selected slot and «Перенести на …» button follow the frame; minor: DEV dates and reason text differ"
   },
   "BZ-HS-027": {
    "status": "not_captured",
@@ -198,9 +199,9 @@
    "note": "search field is gone. minor: icon tiles instead of photos"
   },
   "BZ-HS-035": {
-   "status": "differs",
-   "run": "53295337808",
-   "note": "Unmocked: \"Имя мастера\" field"
+   "status": "match",
+   "run": "53306775002",
+   "note": "«Имя мастера» gone (#1628); minor: no add-on added on DEV so the add-on row is not shown, test input text"
   },
   "BZ-HS-036": {
    "status": "match",
@@ -340,8 +341,7 @@
   "BZ-HS-063": {
    "status": "differs",
    "run": "53262671882",
-   "note": "major: \"Логотип\" row missing. \"Вид деятельности\" is now present. Fields empty on DEV",
-   "deviation": "no \"Логотип\" row: the server has no company logo upload yet (ZANGAR-BUSINESS, 2027-01-02); no dead control"
+   "note": "major: \"Логотип\" row missing. \"Вид деятельности\" is now present. Fields empty on DEV. #1628 adds the «Логотип» row and upload endpoint; no company edit capture in run 53306775002: not re-verified"
   },
   "BZ-HS-064": {
    "status": "match",
@@ -376,9 +376,9 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 49,
-  "differs": 6,
-  "not_captured": 5,
+  "match": 51,
+  "differs": 5,
+  "not_captured": 4,
   "unmapped": 8,
   "pending_frame_acceptance": 1
  }
