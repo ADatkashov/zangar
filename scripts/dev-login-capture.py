@@ -2213,6 +2213,8 @@ def _capture_client_guest_inner(package, output):
         nxt = labelled(nodes(package), {"Продолжить", "Continue"})
         if nxt is None:
             break
+        time.sleep(2)
+        shot(f"welcome-{_welcome_step + 1}")  # CL-HS-025: the carousel shows once per install
         tap(nxt)
         time.sleep(2)
     wait_for(package, lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None, "guest shell navigation", 220)
