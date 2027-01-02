@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53267804007",
   "53266738555",
   "53262175935",
   "53261822161",
@@ -314,8 +315,8 @@
   },
   "PR-HS-057": {
    "status": "differs",
-   "run": "53219845936",
-   "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). Differs: the direction switch is not drawn in the frame; «Рабочее время» caption absent."
+   "run": "53267804007",
+   "note": "Schedule/day. Differs only by the direction switch, not drawn in 127:203425 (its removal, #1560, is not in this build, per ZANGAR-FIGMA). \"Рабочее время\" caption absent because the DEV company set no days (data, per ZANGAR-FIGMA). Frame accepted by the owner on 2027-01-02 (frame-edits.md)."
   },
   "PR-HS-058": {
    "status": "match",
@@ -481,9 +482,9 @@
  },
  "totals": {
   "screens": 89,
-  "match": 49,
-  "differs": 3,
-  "pending_frame_acceptance": 9,
+  "match": 57,
+  "differs": 4,
+  "pending_frame_acceptance": 0,
   "not_captured": 19,
   "unmapped": 9
  }
