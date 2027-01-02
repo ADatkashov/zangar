@@ -184,9 +184,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     setState(() => _justLinked = false);
   }
 
-  /// B13: accepts the pending company invitation with this account's verified phone, then reloads.
+  /// «Check again»: accepts a pending company invitation with this account's verified phone (B13), then reloads.
   /// When no invitation matches, the reload simply lands back on the waiting state.
-  Future<void> _acceptInvite() async {
+  Future<void> _checkLink() async {
     try {
       await widget.api.acceptInvite();
     } catch (_) {
@@ -317,8 +317,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       if (e is JobsApiException && e.notLinked) {
         return DashboardWaitingState(
           api: widget.api,
-          onAcceptInvite: _acceptInvite,
-          onCheckAgain: _load,
+          onCheckAgain: _checkLink,
           onSignOut: widget.onSignOut,
         );
       }

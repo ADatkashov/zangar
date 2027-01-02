@@ -55,9 +55,9 @@ void main() {
       ..meError = const JobsApiException(403, 'not_a_specialist')
       ..acceptClearsError = true;
     await _boot(t, api, size: const Size(320, 640), scale: 2, b: Brightness.dark);
-    await t.ensureVisible(find.byKey(const Key('account-waiting-accept')));
+    await t.ensureVisible(find.byKey(const Key('account-waiting-check')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('account-waiting-accept')));
+    await t.tap(find.byKey(const Key('account-waiting-check')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('linked-success')), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -69,9 +69,9 @@ void main() {
       ..acceptClearsError = true;
     await _boot(t, api);
     expect(find.byKey(const Key('tab-orders')), findsNothing);
-    await t.ensureVisible(find.byKey(const Key('account-waiting-accept')));
+    await t.ensureVisible(find.byKey(const Key('account-waiting-check')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('account-waiting-accept')));
+    await t.tap(find.byKey(const Key('account-waiting-check')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-waiting')), findsNothing);
     // ref 6: the success page is full screen as well, the bars return after "continue"

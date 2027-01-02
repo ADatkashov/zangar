@@ -7,6 +7,7 @@ class ProStateImage extends StatelessWidget {
   const ProStateImage(this.asset, {super.key, this.warm = false});
 
   const ProStateImage.jobs({super.key}) : asset = 'assets/today_empty.png', warm = false;
+  const ProStateImage.lock({super.key}) : asset = 'assets/state_lock.png', warm = false;
   const ProStateImage.bell({super.key}) : asset = 'assets/state_bell.png', warm = false;
   const ProStateImage.reviews({super.key}) : asset = 'assets/state_reviews.png', warm = false;
   const ProStateImage.offline({super.key}) : asset = 'assets/state_offline.png', warm = true;

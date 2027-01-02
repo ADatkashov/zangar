@@ -257,3 +257,8 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 - 53253662340 (`chain_step=pro-empty`): empty notifications, orders (new, active, history), reviews, Today.
 - 53254135882 (`chain_step=pro-unlinked`): «Ожидание подключения».
 - Not yet captured: 010/029/031 (a «В работе» order with an unanswered estimate covers the accepted one on Today), 025/043/045/049 (`chain_step=pro-order-states`).
+
+## Waiting for company to V3.1 127:203775 (2027-01-02)
+
+- Lock artwork (frame layer 127:203790), «Проверить снова» and «Выйти». The «Принять приглашение компании» and support buttons are removed; «Проверить снова» now also accepts a pending invitation (B13, verified phone, idempotent).
+- Kept in Beauty builds: «У меня есть код салона», the only way for an unlinked account to the code screen (127:204295).
