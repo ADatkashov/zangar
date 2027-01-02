@@ -23,7 +23,8 @@
   "53280816307",
   "53285783098",
   "53289316160",
-  "53295337808"
+  "53295337808",
+  "53298869223"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -122,9 +123,9 @@
    "note": "minor: sheet opens over the order, frame shows Today behind it; more masters (DEV data)"
   },
   "BZ-HS-020": {
-   "status": "not_captured",
-   "run": null,
-   "note": "\"Принято без мастера\" toast state not captured"
+   "status": "match",
+   "run": "harness 63e9c73a0",
+   "note": "harness shot, not DEV (origin/main 63e9c73a0, v31_044): toast only, Today behind it not rendered; minor: action reads «Назначить мастера» (frame «Назначить») and wraps to a second line"
   },
   "BZ-HS-021": {
    "status": "match",
@@ -217,9 +218,9 @@
    "note": "only the drawn rows; values are DEV data"
   },
   "BZ-HS-039": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "harness 63e9c73a0",
+   "note": "harness shot, not DEV (origin/main 63e9c73a0, bz097); minor: extra service name and price under the text"
   },
   "BZ-HS-040": {
    "status": "match",
@@ -232,9 +233,9 @@
    "note": "\"Последние заказы\" card is gone. minor: 30-day chart has date labels only, frame shows values over bars"
   },
   "BZ-HS-042": {
-   "status": "differs",
-   "run": "53289316160",
-   "note": "\"Дополнительно\" heading is gone. Unmocked: \"Что входит\" field still below the active switch; duration is a dropdown"
+   "status": "match",
+   "run": "53298869223",
+   "note": "minor: no «Что входит» on this screen now; DEV data differs"
   },
   "BZ-HS-043": {
    "status": "match",
@@ -262,9 +263,9 @@
    "note": "matches the current frame, including \"Участники компании\". Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "BZ-HS-048": {
-   "status": "differs",
-   "run": "53289316160",
-   "note": "toggles \"В штате\"/\"На смене\" are now there. Unmocked: \"Подключение к ZANGAR Pro\" toggle. Specialty is a dropdown"
+   "status": "match",
+   "run": "53298869223",
+   "note": "ZANGAR Pro switch gone (#1616); minor: specialty is a picker with placeholder, phone prefilled +7"
   },
   "BZ-HS-049": {
    "status": "match",
@@ -375,9 +376,9 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 45,
-  "differs": 8,
-  "not_captured": 7,
+  "match": 49,
+  "differs": 6,
+  "not_captured": 5,
   "unmapped": 8,
   "pending_frame_acceptance": 1
  }
