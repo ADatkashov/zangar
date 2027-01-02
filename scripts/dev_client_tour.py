@@ -217,6 +217,8 @@ def sessions(t):
     def screens():
         _open_settings(t)
 
+        t.h.enable_screen_lock()
+
         def security():  # since #1460 the devices are on the security hub, not a settings row of their own
             t.open("Безопасность")
             t.expect("Безопасность", "security-hub")

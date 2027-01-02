@@ -708,6 +708,15 @@ def _pro_scroll_profile_top(package):
         time.sleep(1)
 
 
+def enable_screen_lock():
+    """The apps offer «Добавить Passkey» only on a device with a screen lock. The PIN protects a throwaway emulator.
+
+    Called after sign-in, so the passkey offer that follows sign-in does not cover the tours.
+    """
+    adb("shell", "svc", "power", "stayon", "true")
+    adb("shell", "locksettings", "set-pin", "1111")
+
+
 def capture_pro_screens(package, output):
     """Pro sweep: the four landing tabs plus order details and reviews, in light and dark themes."""
     orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
@@ -2442,6 +2451,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             return
 
         if verify_pro:
+            enable_screen_lock()
             capture_pro_screens(package, output)
             return
 
