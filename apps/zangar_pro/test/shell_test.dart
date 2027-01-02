@@ -107,14 +107,13 @@ Future<void> tab(WidgetTester t, String key) async {
 }
 
 void main() {
-  testWidgets('restricted account replaces the whole shell (ref 8), retry restores it', (t) async {
+  testWidgets('restricted account replaces the whole shell (ref 8), pulling down restores it', (t) async {
     final api = FakeApi([])..meError = const JobsApiException(403, 'account_restricted');
     await shell(t, api);
     expect(find.byKey(const Key('account-restricted')), findsOneWidget);
     expect(find.byKey(const Key('tab-body-home')), findsNothing);
     api.meError = null;
-    await t.scrollUntilVisible(find.byKey(const Key('account-restricted-retry')), 120);
-    await t.tap(find.byKey(const Key('account-restricted-retry')));
+    await t.fling(find.byKey(const Key('account-restricted')), const Offset(0, 400), 1200);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-restricted')), findsNothing);
     expect(find.byKey(const Key('tab-body-home-1')), findsOneWidget);

@@ -155,7 +155,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       _incomeToday = income;
       _photos = photos;
       _reportRestricted(false);
-      _reportFullScreen(wasWaiting); // the just-linked success page is full screen too
+      // The just-linked success page is full screen too, and a second reload must not bring the navigation back under it.
+      _reportFullScreen(wasWaiting || _justLinked);
       setState(() {
         _me = me;
         _jobs = jobs;
