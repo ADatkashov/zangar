@@ -279,4 +279,4 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 ## Deviations kept (2027-01-02)
 
 - 083 history empty: the frame draws a pushed «Заказы» screen; frames 127:214648 and 9645:248505 show history inside the Orders tab, as the app does.
-- 040 edit line sheet: the unit picker stays. 127:203071 (add line) draws it, and without it a unit could not be changed.
+- 040 edit line sheet: no unit picker, as 127:203097; a unit is changed by deleting the line and adding it again.
