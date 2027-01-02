@@ -406,11 +406,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       expect(find.byType(KundeMapView), findsOneWidget);
       expect(find.byKey(const Key('route-start')), findsOneWidget);
-      // External map next to the in-app one; the route button stays the pinned one.
-      expect(find.byKey(const Key('map-show')), findsOneWidget);
-      expect(find.byKey(const Key('map-route')), findsNothing);
-      // No device position / routing: the chip and the route row are hidden, never faked.
-      expect(find.byKey(const Key('route-distance-chip')), findsNothing);
+      // Frame 127:202836 draws no second map link; the route button is the pinned one.
+      expect(find.byKey(const Key('map-show')), findsNothing);
+      // No device position / routing: no route row, never faked.
       expect(find.byKey(const Key('route-row')), findsNothing);
 
       final withoutPoint = Job(
@@ -464,7 +462,7 @@ void main() {
   });
 
   testWidgets(
-    'job map: real route shows the distance chip and copy-address; layout holds at 320dp / 200% in RU, KK and EN',
+    'job map: only what frame 127:202836 draws; layout holds at 320dp / 200% in RU, KK and EN',
     (t) async {
       final leg = RouteLeg(
         origin: const GeoPoint(43.23, 76.88),
@@ -520,10 +518,10 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: lang);
-        expect(find.byKey(const Key('route-distance-chip')), findsOneWidget);
-        expect(find.byKey(const Key('route-copy-address')), findsOneWidget);
-        expect(find.byKey(const Key('route-comment')), findsOneWidget);
         expect(find.byKey(const Key('route-order-title')), findsOneWidget);
+        expect(find.byKey(const Key('route-address')), findsOneWidget);
+        expect(find.byType(IconButton), findsOneWidget); // back only
+        expect(find.text(j.note!), findsNothing);
       }
       await t.ensureVisible(find.byKey(const Key('route-start')));
       await t.tap(find.byKey(const Key('route-start')));

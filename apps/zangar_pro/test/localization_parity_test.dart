@@ -176,7 +176,7 @@ const _sharedCyrillic = <String>{
   // Loanwords/abbreviations spelled identically in Russian and Kazakh.
   'estimateNo', 'estimateTitle', 'unitMb', 'photoCamera', 'photoGallery',
   'lineMaterial', 'unit_m', 'ratingLabel', 'tabProfile', 'minutesUnit',
-  'routeLabel', 'routeKm', 'routeMin', 'customer',
+  'routeLabel', 'customer',
   'photoCountOne', 'photoCountFew', 'photoCountMany', // «{n} фото»
   'todayRoute', 'todayPhotos',
   'jobSlotLength', 'minutesShort', // «Слот», «мин»

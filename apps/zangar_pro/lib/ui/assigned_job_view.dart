@@ -58,7 +58,7 @@ class AssignedJobView extends StatelessWidget {
                 ),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => JobMapScreen(job: job, onDirections: onDirections, onCall: onCall),
+              builder: (_) => JobMapScreen(job: job, onDirections: onDirections),
             ),
           ),
         ),

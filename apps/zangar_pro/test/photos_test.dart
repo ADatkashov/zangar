@@ -519,6 +519,28 @@ void main() {
     await expectLater(offline.put('https://storage.test/x', jpeg, 'image/jpeg', (_) {}), throwsA(isA<PhotoUploadException>().having((e) => e.status, 'status', 0)));
   });
 
+  // On Android a node that merged with its row took the whole width, so a tap on it missed the tile.
+  testWidgets('the add tile is its own accessibility node, as large as the tile', (t) async {
+    final semantics = t.ensureSemantics();
+    await t.binding.setSurfaceSize(const Size(400, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      MaterialApp(
+        home: PhotoKindScreen(
+          job: job(JobStatus.inProgress, id: 'j'),
+          kind: PhotoKind.after,
+          api: FakeApi([]),
+          picker: FakePicker(PickedPhoto(png, 'image/png')),
+          uploader: FakeUploader(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final tile = find.byKey(const Key('photo-add-tile')).first;
+    expect(t.getSemantics(tile).rect.size, t.getSize(tile));
+    semantics.dispose();
+  });
+
   testWidgets('an upload is shown among the photos, and leaving with it on the way asks first', (t) async {
     PhotoThumb.provider = (_) => MemoryImage(png);
     addTearDown(() => PhotoThumb.provider = NetworkImage.new);
