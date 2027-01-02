@@ -27,12 +27,14 @@
   "53228087708",
   "53228851787",
   "53243257058",
-  "53242581176"
+  "53242581176",
+  "53248331862",
+  "53248929425"
  ],
  "screens": {
   "CL-HS-001": {
    "status": "match",
-   "run": "53243257058",
+   "run": "53248929425",
    "note": "Compared with 127:102912 / 127:102836. Minor: category set, popular card without photo (data). First viewport only."
   },
   "CL-HS-002": {
@@ -48,23 +50,27 @@
    "evidence": "docs/production/client/V31_PORT.md, Service details 127:103270: no chevron, the contract gives the card no action (also a comment in service_details_screen.dart)."
   },
   "CL-HS-004": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Captures exist only in failed run 53166420159 (checkout details); not counted."
+   "status": "differs",
+   "run": "53248331862",
+   "note": "Three steps instead of one screen (no address block, button «Далее», not «Отправить заказ»); extra «Выберите дату» link and «Занято» label; service photo blank (data).",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md: checkout stays three steps, no payment or promo row."
   },
   "CL-HS-005": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Captures exist only in failed run 53166420159 (checkout address); not counted."
+   "status": "differs",
+   "run": "53248331862",
+   "note": "Title «Адрес выполнения» (frame «Укажите адрес»), button «Далее» (frame «Сохранить адрес»), street field has a chevron.",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md: checkout stays three steps, no payment or promo row."
   },
   "CL-HS-006": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Capture exists only in failed run 53166420159 (checkout placed); not counted."
+   "status": "differs",
+   "run": "53248331862",
+   "note": "Wording differs: «принят» (frame «отправлен») although the order still awaits the partner; four steps renamed with sublabels (frame: Заказ отправлен / Партнёр подтвердит заказ / Выполнение услуги / Оплата после выполнения)."
   },
   "CL-HS-007": {
    "status": "match",
-   "run": "53217280539",
+   "run": "53248929425",
    "note": "Direction chips gone (#1460). Matches 127:104109."
   },
   "CL-HS-008": {
@@ -94,7 +100,7 @@
   },
   "CL-HS-013": {
    "status": "match",
-   "run": "53217280539",
+   "run": "53248929425",
    "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen."
   },
   "CL-HS-014": {
@@ -109,12 +115,12 @@
   },
   "CL-HS-016": {
    "status": "match",
-   "run": "53217280539",
-   "note": "Minor: 0/1000 counter, longer helper text, taller field."
+   "run": "53248929425",
+   "note": "Minor: 0/1000 counter, longer helper text, taller field. Minor: reason chips in another order."
   },
   "CL-HS-017": {
    "status": "match",
-   "run": "53217280539",
+   "run": "53248929425",
    "note": "Only own message present; incoming bubbles not seen."
   },
   "CL-HS-018": {
@@ -305,8 +311,8 @@
  },
  "totals": {
   "match": 24,
-  "differs": 7,
-  "not_captured": 16,
+  "differs": 10,
+  "not_captured": 13,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
   "total": 52
