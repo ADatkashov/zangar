@@ -29,7 +29,12 @@ NAMES = {"invited": "Приглашённый Мастер DEV", "deactivated": 
 NEW_MARK = "[pro-demo:new:{}]"
 SOLO_MARK = "[pro-demo:solo:{}]"
 DISPUTE_PHOTO = Path(__file__).resolve().parent / "seed" / "category-plumbing.jpg"
+APPLICATION_NAME = "DEV Заявка на проверке"
+ZONES = (("Центр · DEV", True, 43.23, 76.90), ("Запад · DEV", False, 43.23, 76.83))
+SUPPORT = (("order", "Тестовое обращение: мастер задерживается, подскажите время."),
+           ("app", "Тестовое обращение: не открывается фото в чате."))
 ATTRIBUTES = [{"code": "warranty_days", "value": "30"}, {"code": "materials_included", "value": "нет"}]
+NEW_CLIENT_PHONE = "+77019990008"
 OPEN = ("assigned", "accepted", "en_route", "arrived", "in_progress")
 
 
@@ -152,8 +157,53 @@ def control_data(call, client, control):
     assert service, "fixture service not found"
     if not call("GET", f"/control/services/{service[0]['id']}/attributes", control):  # a replace would hide other codes
         call("PUT", f"/control/services/{service[0]['id']}/attributes", control, {"items": ATTRIBUTES})
+    zones(call, control)
+    support(call, client, control, list(mine.values()), sm.kc.verify(control)["sub"])
+    application(call, control)
     print("DEV_STATE " + json.dumps({"disputeOrder": mine[dispute["bookingId"]].get("orderNumber"), "dispute": dispute["id"],
                                      "service": title}, ensure_ascii=False))
+
+
+def zones(call, control):
+    """Service areas for the zones screens; one stays switched off. They do not limit orders."""
+    have = {z["name"] for z in call("GET", "/control/geo/zones?city=almaty&limit=100", control)["items"]}
+    for name, active, lat, lon in ZONES:
+        if name not in have:
+            corners = ((lat, lon), (lat, lon + 0.05), (lat + 0.03, lon + 0.05), (lat + 0.03, lon))
+            call("POST", "/control/geo/zones", control, {"city": "almaty", "name": name, "active": active,
+                                                       "polygon": [{"lat": a, "lon": o} for a, o in corners]}, statuses=(201,))
+
+
+def support(call, client, control, orders, operator):
+    """Two customer requests, one of them about an order and assigned to the DEV operator."""
+    have = {r["message"]: r for r in call("GET", "/me/support-requests", client)}
+    for category, message in SUPPORT:
+        if message not in have:
+            body = {"category": category, "message": message}
+            if category == "order":
+                body["bookingId"] = next(r["id"] for r in orders if r["status"] != "cancelled")
+            have[message] = call("PUT", f"/me/support-requests/{uuid.uuid4()}", client, body, statuses=(200, 201))
+    call("PUT", f"/control/support-requests/{have[SUPPORT[0][1]]['id']}/assignment", control, {"assigneeSubject": operator})
+
+
+def application(call, control):
+    """One company application waiting for Control, sent by the client that never ordered."""
+    rows = call("GET", "/control/business-applications?size=100", control)
+    if any(r.get("tradeName") == APPLICATION_NAME and r.get("status") in ("SUBMITTED", "UNDER_REVIEW") for r in rows):
+        return
+    import dev_business_onboarding as onboarding  # pulls in the native sign-in helpers only when needed
+
+    token = onboarding.native_sign_in(NEW_CLIENT_PHONE)["access_token"]
+    base = "/business-onboarding"
+    version = call("GET", base + "/setup", token)["policy"]["version"]
+    call("PUT", base + "/representative", token, {"firstName": "DEV", "lastName": "Applicant", "policyVersion": version})
+    call("PUT", base + "/company", token, {"legalForm": "LLP", "registrationNumber": onboarding.fixture_identifier(),
+                                           "officialName": APPLICATION_NAME, "sector": "home-services"})
+    call("PUT", base + "/profile", token, {"tradeName": APPLICATION_NAME, "description": "Тестовая заявка компании DEV",
+                                           "city": "almaty", "address": "Учебный проезд, 3 (тестовый адрес)",
+                                           "phone": NEW_CLIENT_PHONE})
+    onboarding.upload_logo(token)
+    call("POST", base + "/submit", token, key=str(uuid.uuid4()))
 
 
 def agree(call, job, pro, client):
