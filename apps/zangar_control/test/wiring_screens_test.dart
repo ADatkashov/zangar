@@ -307,7 +307,6 @@ void main() {
       await pump(t, ReviewsScreen(api: FakeReviews()), wrap: (c) => ControlBackends(reviewInsights: insights, child: c));
       await t.tap(find.text('Жалобы'));
       await t.pumpAndSettle();
-      expect(find.text('Все (11)'), findsOneWidget);
       expect(find.text('C-000001'), findsOneWidget);
       await t.tap(find.byKey(const Key('rc-decide-c1')));
       await t.pumpAndSettle();
@@ -321,7 +320,7 @@ void main() {
       await t.pumpAndSettle();
       expect(insights.decisions.single, 'c1:resolved:Оскорбления подтверждены:true');
 
-      await t.tap(find.text('Аналитика рейтингов'));
+      await t.tap(find.text('Аналитика'));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('ra-average')), findsOneWidget);
       expect(find.text('4.50'), findsOneWidget);

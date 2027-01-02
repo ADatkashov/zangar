@@ -11,14 +11,13 @@ import 'localization/moderation_v31_loc.dart';
 import 'localization/wire_strings.dart';
 import 'paged_view.dart';
 import 'review_complaint_rows.dart';
-import 'review_range_button.dart';
 import 'review_v31_parts.dart';
 import 'wire_errors.dart';
 import '../realtime/live.dart';
 
 const complaintReasons = ['inaccurate', 'abusive', 'not_real', 'not_order', 'extortion', 'other'];
 
-/// Complaints that businesses filed about reviews (frame 127:249390): status tabs with the server counters, reason / priority / period
+/// Complaints that businesses filed about reviews (frame 127:249390): reason and priority
 /// filters, search and the decision (take into work, resolve with optional hiding of the review, reject). The author column of the
 /// reference is the complaining company: consumer identity is never exposed.
 class ReviewComplaintsView extends StatefulWidget {
@@ -33,13 +32,10 @@ class ReviewComplaintsView extends StatefulWidget {
 }
 
 class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
-  String? _status;
   String? _reason;
   String? _priority;
-  DateTimeRange? _range;
   String _query = '';
   int _version = 0;
-  ComplaintCounts? _counts;
   bool _busy = false;
   Timer? _debounce;
 
@@ -56,16 +52,12 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
 
   Future<({int total, List<ReviewComplaint> items})> _fetch(int offset, int limit) async {
     final page = await widget.api.complaints(
-      status: _status,
       reason: _reason,
       priority: _priority,
       query: _query,
-      from: reviewRangeFrom(_range),
-      to: reviewRangeTo(_range),
       limit: limit,
       offset: offset,
     );
-    if (mounted) setState(() => _counts = page.counts);
     return (total: page.total, items: page.items);
   }
 
@@ -88,24 +80,6 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
     final open = c.status == 'new' || c.status == 'in_work';
     if (!open || !AccessScope.can(context, Perm.disputesResolve)) return null;
     return () => _decide(c);
-  }
-
-  Widget _statusChips(WireStrings w) {
-    final c = _counts;
-    final all = c == null ? null : c.created + c.inWork + c.resolved + c.rejected;
-    String label(String key, int? n) => n == null ? w[key] : '${w[key]} ($n)';
-    return V31ChipRow(
-      children: [
-        for (final (id, key, n) in [
-          (null, 'rcAll', all),
-          ('new', 'rcNew', c?.created),
-          ('in_work', 'rcInWork', c?.inWork),
-          ('resolved', 'rcResolved', c?.resolved),
-          ('rejected', 'rcRejected', c?.rejected),
-        ])
-          V31Chip(label: label(key, n), active: _status == id, onTap: () => _refresh(() => _status = id)),
-      ],
-    );
   }
 
   Widget _filterRow(WireStrings w) {
@@ -153,7 +127,6 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
           value: _reason,
           onChanged: (v) => _refresh(() => _reason = v),
         ),
-        ReviewRangeButton(range: _range, chipLabel: l['period'], onChanged: (r) => _refresh(() => _range = r)),
       ],
     );
     final side = MediaQuery.sizeOf(context).width < 600 ? ZSpace.md : ZSpace.lg;
@@ -178,7 +151,7 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
     return LayoutBuilder(
       builder: (context, box) {
         final wide = box.maxWidth >= 900 && MediaQuery.textScalerOf(context).scale(14) <= 18;
-        final head = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_filterRow(w), _statusChips(w)]);
+        final head = _filterRow(w);
         return Column(
           key: const Key('rc-body'),
           crossAxisAlignment: CrossAxisAlignment.stretch,

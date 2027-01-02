@@ -23,6 +23,9 @@ import 'access_denied_screen.dart';
 import 'section_layout.dart';
 import 'dispute_v31.dart' show v31Scope;
 import 'v31_tabs.dart';
+import 'catalog/catalog_v31.dart';
+import 'people_v31.dart';
+import 'localization/wire_strings.dart';
 import 'marketing/marketing_tabs.dart';
 import '../shell/phone_sub_page.dart';
 import 'strings.dart';
@@ -51,10 +54,13 @@ class MarketingScreen extends StatefulWidget {
   final VoidCallback? onGoSettings;
 
   @override
-  State<MarketingScreen> createState() => _MarketingScreenState();
+  State<MarketingScreen> createState() => MarketingScreenState();
 }
 
-class _MarketingScreenState extends State<MarketingScreen> {
+class MarketingScreenState extends State<MarketingScreen> {
+  /// Opens the banner form; the «create» button of the embedding screen calls it.
+  void create() => _edit(null);
+
   List<ControlBanner>? _items;
   Object? _error;
   bool _loading = true;
@@ -209,7 +215,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_center != null) _tabs(subPage),
-          if (!_ported) _header(s, actions: _actions(s)),
+          // Embedded, the home screen draws the create button beside its chips (127:250624).
+          if (!_ported && !widget.bannersOnly) _header(s, actions: _actions(s)),
           if (_ops != null && AccessScope.can(context, Perm.marketingRead))
             Padding(
               padding: EdgeInsets.symmetric(horizontal: _ported && MediaQuery.sizeOf(context).width >= v31PhoneWidth ? 8 : 0),
@@ -251,7 +258,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
     final canWrite = _canWrite;
     return [
       // The overview (127:249481) and campaigns (127:249545) frames draw no refresh button.
-      if (!widget.bannersOnly && _tab != 0 && _tab != 3)
+      if (_tab != 0 && _tab != 3)
         IconButton(
           key: const Key('mkt-refresh'),
           tooltip: s['refresh'],
@@ -279,16 +286,11 @@ class _MarketingScreenState extends State<MarketingScreen> {
           child: FilledButton.icon(key: Key(key), onPressed: onPressed, icon: const Icon(Icons.add), label: Text(label)),
         );
 
-  Widget _header(Strings s, {required List<Widget> actions}) => widget.bannersOnly
-      ? Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
-        )
-      : SectionHeader(
-          title: s['tabMarketing'],
-          subtitle: _bannersTab ? s['mktSubtitle'] : Loc.of(context)['mcSub.$_tab'],
-          actions: actions,
-        );
+  Widget _header(Strings s, {required List<Widget> actions}) => SectionHeader(
+        title: s['tabMarketing'],
+        subtitle: _bannersTab ? s['mktSubtitle'] : Loc.of(context)['mcSub.$_tab'],
+        actions: actions,
+      );
 
   Widget _errorBody(Strings s) {
     final e = _error;
@@ -311,7 +313,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
         key: const Key('mkt-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          KpiStrip(
+          // The frame of the embedded banners is the table alone.
+          if (!widget.bannersOnly) KpiStrip(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
             children: [
               zKpiTile(context, 'kpi-mkt-total', s['mktTotal'], '${all.length}', Icons.campaign_outlined, controlViolet),
@@ -319,7 +322,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
               zKpiTile(context, 'kpi-mkt-image', s['mktWithImage'], '${all.where((b) => b.hasImage).length}', Icons.image_outlined, controlAmber),
             ],
           ),
-          Padding(
+          if (!widget.bannersOnly) Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
             child: TextField(
               key: const Key('mkt-search'),
@@ -340,7 +343,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
                 return wide ? _table(s, visible) : _cards(s, visible);
               },
             ),
-          Padding(
+          if (!widget.bannersOnly) Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
             child: Text('${s['ordersShown']}: ${visible.length}', key: const Key('mkt-shown'), style: Theme.of(context).textTheme.bodySmall),
           ),
@@ -414,78 +417,40 @@ class _MarketingScreenState extends State<MarketingScreen> {
   }
 
   Widget _table(Strings s, List<ControlBanner> items) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-          flex: flex,
-          child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted, fontWeight: FontWeight.w600)),
-        );
-    Widget cell(String text, int flex, {FontWeight? weight}) => Expanded(
-          flex: flex,
-          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: weight)),
-        );
-    return ListView(
+    final w = WireStrings.of(context);
+    final canWrite = _canWrite;
+    String sub(ControlBanner b) => [
+      if (b.subtitle(s.lang).isNotEmpty) b.subtitle(s.lang),
+      b.hasImage ? s['mktHasImage'].toLowerCase() : w['mktNoImage'],
+    ].join(' · ');
+    return Padding(
       key: const Key('mkt-table'),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.sm),
-          child: Row(
-            children: [
-              head(s['mktThBanner'], 34),
-              head(s['mktThAction'], 14),
-              head(s['mktThCities'], 18),
-              head(s['mktThOrder'], 10),
-              head(s['catThStatus'], 16),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final b in items)
-          InkWell(
-            key: Key('banner-${b.id}'),
-            onTap: AccessScope.can(context, Perm.marketingWrite) ? () => _edit(b) : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 34,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(b.title(s.lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
-                        if (b.subtitle(s.lang).isNotEmpty || b.hasImage)
-                          Text(
-                            [if (b.subtitle(s.lang).isNotEmpty) b.subtitle(s.lang), if (b.hasImage) s['mktHasImage']].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                          ),
-                      ],
-                    ),
-                  ),
-                  cell(_actionLabel(s, b.actionType), 14),
-                  cell(b.cities.isEmpty ? s['mktAllCities'] : b.cities, 18),
-                  cell('${b.sortOrder}', 10),
-                  Expanded(
-                    flex: 16,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ZStatusBadge(
-                        kind: b.active ? ZStatusKind.success : ZStatusKind.neutral,
-                        label: b.active ? s['mktActiveSt'] : s['mktInactiveSt'],
-                      ),
-                    ),
-                  ),
+      child: PeopleTheme(
+        builder: (context) => V31Table(
+          columns: [
+            V31Column(s['mktThBanner'], flex: 34),
+            V31Column(s['mktThAction'], flex: 14),
+            V31Column(s['mktThCities'], flex: 18),
+            V31Column(s['mktThOrder'], flex: 10),
+            V31Column(s['catThStatus'], flex: 16),
+          ],
+          rows: [
+            for (final b in items)
+              V31Row(
+                key: Key('banner-${b.id}'),
+                onTap: canWrite ? () => _edit(b) : null,
+                cells: [
+                  V31Cell(b.title(s.lang), strong: true, sub: sub(b)),
+                  V31Cell(_actionLabel(s, b.actionType)),
+                  V31Cell(b.cities.isEmpty ? s['mktAllCities'] : b.cities),
+                  V31Cell('${b.sortOrder}'),
+                  PTag(tone: b.active ? PTone.success : PTone.neutral, label: b.active ? s['mktActiveSt'] : s['mktInactiveSt']),
                 ],
               ),
-            ),
-          ),
-        const Divider(height: 1),
-      ],
+          ],
+        ),
+      ),
     );
   }
 }

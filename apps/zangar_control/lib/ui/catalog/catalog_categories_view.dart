@@ -76,7 +76,6 @@ class CatalogCategoryPanel extends StatelessWidget {
     super.key,
     required this.api,
     required this.category,
-    required this.services,
     required this.draft,
     required this.onDraft,
     required this.onSaved,
@@ -84,7 +83,6 @@ class CatalogCategoryPanel extends StatelessWidget {
 
   final CatalogApi api;
   final Category? category;
-  final int? services;
   final Map<String, Object>? draft;
   final ValueChanged<Map<String, Object>?> onDraft;
   final ValueChanged<Category> onSaved;
@@ -98,7 +96,6 @@ class CatalogCategoryPanel extends StatelessWidget {
         api: api,
         category: category,
         panel: true,
-        services: services,
         draft: draft,
         onDraft: onDraft,
         onSaved: onSaved,
