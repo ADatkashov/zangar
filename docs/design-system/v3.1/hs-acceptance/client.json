@@ -50,7 +50,8 @@
   "53285181649",
   "53284206403",
   "53286546194",
-  "53287726201"
+  "53287726201",
+  "53291922269"
  ],
  "screens": {
   "CL-HS-001": {
@@ -247,19 +248,17 @@
   },
   "CL-HS-038": {
    "status": "differs",
-   "run": "53223840128",
+   "run": "53291922269",
    "note": "Against 127:104502 + accepted 9664:179063: biometric row is a separate card (frame: third row of the sign-in card) with a fingerprint icon (frame: shield). Off switch and «add a fingerprint» subtitle are the capture device's state; session rows are data."
   },
   "CL-HS-039": {
-   "status": "differs",
-   "run": "53223840128",
-   "note": "«Добавить Passkey» button (171:305731) replaced by a hint to enable screen lock: the capture device has none. Recapture on a device with a screen lock.",
-   "deviation": "data",
-   "evidence": "packages/zangar_phone_signin/lib/src/passkey/strings.dart 'unsupported' state text."
+   "status": "match",
+   "run": "53291922269",
+   "note": "«Добавить Passkey» button present as in 171:305731. Minor: device name and date are data."
   },
   "CL-HS-040": {
    "status": "differs",
-   "run": "53223840128",
+   "run": "53291922269",
    "note": "Against 127:104502 + accepted 9664:179063: biometric row is a separate card (frame: third row of the sign-in card) with a fingerprint icon (frame: shield). Off switch and «add a fingerprint» subtitle are the capture device's state; session rows are data."
   },
   "CL-HS-041": {
@@ -326,8 +325,8 @@
   }
  },
  "totals": {
-  "match": 37,
-  "differs": 9,
+  "match": 38,
+  "differs": 8,
   "not_captured": 1,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
