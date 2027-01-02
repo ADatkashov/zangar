@@ -295,13 +295,7 @@ class BannerFormState extends State<BannerForm> {
     return TextField(
       key: Key(key),
       controller: c,
-      maxLength: key.startsWith('mkt-f-cta-')
-          ? 40
-          : key.startsWith('mkt-f-title-')
-          ? 120
-          : c == _cities
-          ? null
-          : 240,
+      maxLength: key.startsWith('mkt-f-cta-') ? 40 : key.startsWith('mkt-f-title-') ? 120 : c == _cities ? null : 240,
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(isDense: true, counterText: '', errorText: error, errorMaxLines: 3),
     );
