@@ -302,9 +302,9 @@
    "note": "Schedule/month. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-057": {
-   "status": "match",
+   "status": "pending_frame_acceptance",
    "run": "53219845936",
-   "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch."
+   "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch. Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-058": {
    "status": "match",
@@ -322,9 +322,9 @@
    "note": "Availability sheet matches (same frame as 012)."
   },
   "PR-HS-061": {
-   "status": "match",
+   "status": "pending_frame_acceptance",
    "run": "53219845936",
-   "note": "Matches the current frame 127:203922. Its \"Мой рейтинг\" button was added by ZANGAR-FIGMA on 2027-01-01 as the entry to the new frame 9645:248411 (pro.md); that addition is not owner-accepted."
+   "note": "Matches the current frame 127:203922. Its \"Мой рейтинг\" button was added by ZANGAR-FIGMA on 2027-01-01 as the entry to the new frame 9645:248411 (pro.md); that addition is not owner-accepted. Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-062": {
    "status": "match",
@@ -332,9 +332,9 @@
    "note": "Review detail. Minor: no comment, status \"on review\" (data)."
   },
   "PR-HS-063": {
-   "status": "match",
+   "status": "pending_frame_acceptance",
    "run": "53219845936",
-   "note": "\"Мой рейтинг\" matches newly drawn frame 9645:248411 (1 published review)."
+   "note": "\"Мой рейтинг\" matches newly drawn frame 9645:248411 (1 published review). Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-064": {
    "status": "match",
@@ -463,16 +463,17 @@
    "note": "Skeleton (chain-splash-5) matches. Minor: Z logomark missing."
   },
   "PR-HS-089": {
-   "status": "match",
+   "status": "pending_frame_acceptance",
    "run": "53161037584",
-   "note": "Days off list with one period matches frame. Empty, confirm-delete and new-period states have no frame under this id."
+   "note": "Days off list with one period matches frame. Empty, confirm-delete and new-period states have no frame under this id. Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   }
  },
  "totals": {
-  "screens": 89,
-  "match": 38,
+  "screens": 0,
+  "match": 34,
   "differs": 3,
   "not_captured": 39,
-  "unmapped": 9
+  "unmapped": 9,
+  "pending_frame_acceptance": 4
  }
 }

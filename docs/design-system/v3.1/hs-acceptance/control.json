@@ -494,9 +494,9 @@
    "frame": null
   },
   "CT-HS-081": {
-   "status": "match",
+   "status": "pending_frame_acceptance",
    "run": "53216725255",
-   "note": "minor: a further tab is partly visible (drawn on 1440 frame 74). Phone frame is not owner-accepted.",
+   "note": "minor: a further tab is partly visible (drawn on 1440 frame 74). Phone frame is not owner-accepted. Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md).",
    "frame": "9615:422269"
   },
   "CT-HS-082": {
@@ -718,9 +718,10 @@
  },
  "totals": {
   "total": 118,
-  "match": 5,
+  "match": 4,
   "differs": 51,
   "not_captured": 53,
-  "unmapped": 9
+  "unmapped": 9,
+  "pending_frame_acceptance": 1
  }
 }

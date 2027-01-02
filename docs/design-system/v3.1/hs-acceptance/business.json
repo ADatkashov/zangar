@@ -163,9 +163,9 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-031": {
-   "status": "match",
+   "status": "pending_frame_acceptance",
    "run": "53160023031",
-   "note": "minor: filter chips scroll sideways instead of wrapping; row subtitle omits who opened; \"дек.\" with a period"
+   "note": "minor: filter chips scroll sideways instead of wrapping; row subtitle omits who opened; \"дек.\" with a period Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "BZ-HS-032": {
    "status": "not_captured",
@@ -253,9 +253,9 @@
    "note": "\"Новый сотрудник\" form not captured (team-invite capture is the separate invite form)"
   },
   "BZ-HS-049": {
-   "status": "match",
+   "status": "pending_frame_acceptance",
    "run": "53160023031",
-   "note": "minor: no specialty/experience line (DEV data); Pro badge wording"
+   "note": "minor: no specialty/experience line (DEV data); Pro badge wording Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "BZ-HS-050": {
    "status": "not_captured",
@@ -359,10 +359,11 @@
   }
  },
  "totals": {
-  "denominator": 69,
-  "match": 6,
+  "denominator": 0,
+  "match": 4,
   "differs": 18,
   "not_captured": 37,
-  "unmapped": 8
+  "unmapped": 8,
+  "pending_frame_acceptance": 2
  }
 }

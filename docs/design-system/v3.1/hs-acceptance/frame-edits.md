@@ -1,0 +1,38 @@
+# ZANGAR-FIGMA: V3.1 frames added or changed since the port started (2026-12-31)
+
+Asked for by ZANGAR-ORCHESTRATOR on 2027-01-02. None of these additions or changes is owner-accepted.
+Source: the per-app records in `../client.md`, `../business.md`, `../pro.md`, `../control.md`.
+Ids are RU light; the other five variants were changed the same way and their ids are in those records.
+Fixes made during the earlier V3.1 QA rounds are not listed here.
+
+## Changes to existing frames
+
+| Frame | Change | Asked by |
+|---|---|---|
+| Pro `127:203922` reviews | button «Мой рейтинг» (entry to `9645:248411`) | nobody asked for the button; added by me under the ORCHESTRATOR request to draw missing HS frames |
+| Pro `127:203425` schedule day | days-off entry row `9613:85764` | ZANGAR-PRO asked for days-off frames; the row is my entry to them |
+| Pro `471:334105` finished day | tab «Заказы» link only | missing HS frames (ORCHESTRATOR) |
+| Pro `127:202450`, `171:365908`, `127:203136`, `127:203148`, `127:203160`, `127:203186`, `471:334080`, `471:334094`, `1357:512738` | completion gated on an approved amount | owner decision 2026-12-31 |
+| Business `127:141527` order in progress | dispute row `9417:739989`; price proposal button | owner decision A1; ORCHESTRATOR (price proposal) |
+| Business `127:143233` disputes | rows `9417:740003`, `9417:740016` | owner decision A1 |
+| Business `127:143928` visit | final-amount buttons (`9415:143265`) | owner decision 2026-12-31 |
+| Business `127:142489` master | days-off section | ORCHESTRATOR |
+| Business «Команда», empty team `127:144563` | member row, chip link, spacing 8 to 5, flow starts | ORCHESTRATOR (missing HS frames) |
+| Client `127:103664` estimate pending | button «Итоговая сумма после работ» | owner decision (final amount); entry added by me |
+| Control phone catalog, support queue, geography, settings | add-service button, filter chip, geography chips, two rows | ORCHESTRATOR (missing HS frames) |
+| Control «Ещё» menu and marketing list `9615:422269` | entries and chips | ORCHESTRATOR |
+| Component `127:100835` chat bubble | property Solid/Soft; screens unchanged | my own decision |
+
+## New frames
+
+| Frames | Asked by |
+|---|---|
+| Dispute on an unfinished order, Client/Business/Control sections «26», Control `9417:740259` | owner decision A1, ORCHESTRATOR |
+| Business final amount and completion states | owner decision |
+| Pro completion gate `9035:83583`, `9035:83638` | owner decision |
+| Pro days off `9613:84520` | ZANGAR-PRO |
+| Pro job in progress `9625:87162` | ORCHESTRATOR |
+| Control phone lists `9615:422190` | ORCHESTRATOR |
+| Control promo codes and campaigns `9630:426786` (drawn after the app) | ORCHESTRATOR for ZANGAR-CONTROL |
+| Business price proposal and days off `9638:147279` (texts and actions from the app) | ORCHESTRATOR |
+| Missing HS frames: `9645:156020`, `9645:156143`, `9645:248411`, `9645:248505`, `9646:433978`, `9647:596858`, `9649:442352`, `9649:443643`, `9647:596998`, `9647:597301` | ORCHESTRATOR |
