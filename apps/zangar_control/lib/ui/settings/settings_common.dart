@@ -69,6 +69,8 @@ class SubpageScaffold extends StatelessWidget {
   Widget _view(BuildContext context) {
     final chrome = isShellCompact(context) ? SettingsChrome.maybeOf(context) : null;
     final bell = chrome?.bell;
+    // Pushed inside a section's navigator, the page already has the shell's tabs under it.
+    final underTabs = context.findAncestorStateOfType<ScaffoldState>()?.widget.bottomNavigationBar is ControlPhoneNav;
     return Scaffold(
       backgroundColor: ZV31.of(context).bg,
       appBar: chrome == null
@@ -80,7 +82,7 @@ class SubpageScaffold extends StatelessWidget {
               title: title,
               bell: bell == null ? null : NotificationsBell(key: bell.key, feed: bell.feed, onPressed: () => _leave(context, bell.onPressed)),
             ),
-      bottomNavigationBar: chrome == null ? null : ControlPhoneNav(tabs: chrome.nav.tabs, onSelected: (i) => _leave(context, () => chrome.nav.onSelected(i))),
+      bottomNavigationBar: chrome == null || underTabs ? null : ControlPhoneNav(tabs: chrome.nav.tabs, onSelected: (i) => _leave(context, () => chrome.nav.onSelected(i))),
       body: footer == null
           ? body
           : Column(
