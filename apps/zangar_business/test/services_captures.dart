@@ -127,7 +127,6 @@ void registerServicesCaptures() {
             find.byKey(const Key('svc-summary')),
             'Демонтаж старого смесителя, установка нового, подключение и проверка на протечки.',
           );
-          await t.enterText(find.byKey(const Key('svc-master')), 'Ерлан');
           if (step == 1) {
             await t.pumpAndSettle();
             return;
@@ -243,8 +242,6 @@ void _registerV31Captures() {
     await t.enterText(find.byKey(const Key('svc-addon-title')), 'Гибкая подводка');
     await t.enterText(find.byKey(const Key('svc-addon-price')), '750');
     await _tapKey(t, 'svc-addon-confirm');
-    await t.scrollUntilVisible(find.byKey(const Key('svc-master')), 200, scrollable: find.byType(Scrollable).first);
-    await t.enterText(find.byKey(const Key('svc-master')), 'Ерлан');
     await unfocus();
     if (step == 2) {
       await t.drag(find.byType(ListView).first, const Offset(0, 2000));

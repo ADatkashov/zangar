@@ -28,6 +28,20 @@ class OnboardingApi {
   /// Replaces the editable profile fields; legal identity fields are never sent.
   Future<OnboardingData> savePartnerProfile(Map<String, String?> fields) =>
       _request('PUT', '/api/v1/partner/profile', absolutePath: true, body: fields);
+
+  /// Reserves an upload URL for a new logo of the approved company (OWNER only).
+  Future<OnboardingData> reserveCompanyLogo(String contentType, int sizeBytes) => _request(
+    'POST',
+    '/api/v1/partner/profile/logo',
+    absolutePath: true,
+    body: {'contentType': contentType, 'sizeBytes': sizeBytes},
+  );
+  Future<void> confirmCompanyLogo(String contentType, int sizeBytes, String revision) => _request(
+    'POST',
+    '/api/v1/partner/profile/logo/confirm',
+    absolutePath: true,
+    body: {'contentType': contentType, 'sizeBytes': sizeBytes, 'revision': revision},
+  );
   Future<OnboardingData> setup() => _request('GET', '/setup');
   Future<OnboardingData> edit() => _request('POST', '/edit');
   Future<OnboardingData> save(String section, Map<String, String?> fields) =>
@@ -71,7 +85,7 @@ class OnboardingApi {
       }
       return request;
     }).timeout(AppConfig.requestTimeout);
-    final data = jsonDecode(utf8.decode(result.bodyBytes));
+    final data = result.statusCode == 204 ? <String, dynamic>{} : jsonDecode(utf8.decode(result.bodyBytes));
     if (result.statusCode < 200 || result.statusCode >= 300) {
       throw OnboardingException(
         data is Map ? data['code']?.toString() ?? '' : '',

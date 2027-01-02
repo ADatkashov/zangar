@@ -5,6 +5,7 @@ import com.zangar.homeservices.catalog.application.ImageUploads.*;
 import com.zangar.homeservices.catalog.application.PartnerContent.*;
 import com.zangar.homeservices.catalog.infrastructure.OfferContentRepository;
 import com.zangar.homeservices.partners.application.PartnerAccess;
+import com.zangar.homeservices.partners.application.PartnerProfileService;
 import com.zangar.homeservices.partners.domain.Permission;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
@@ -24,9 +25,11 @@ public class PartnerContentService {
     private final TransactionTemplate tx;
 
     private final PartnerAccess partners;
+    private final PartnerProfileService profiles;
 
     PartnerContentService(OfferContentRepository repo, CatalogImages images, PartnerAccess partners,
-                          PlatformTransactionManager transactions) {
+                          PartnerProfileService profiles, PlatformTransactionManager transactions) {
+        this.profiles = profiles;
         this.partners = partners;
         this.repo = repo;
         this.images = images;
@@ -142,5 +145,18 @@ public class PartnerContentService {
             ownSpecialist(writerOf(subject), id);
             repo.setSpecialistPhoto(id, key);
         });
+    }
+
+    /** The company logo is company profile data: only a role that may edit the profile replaces it. */
+    public ImageUpload logoUpload(String subject, ImageSpec spec) {
+        return images.prepare(logoBase(subject), spec);
+    }
+
+    public void confirmLogo(String subject, ImageSpec spec) {
+        profiles.setLogo(subject, images.confirm(logoBase(subject), spec));
+    }
+
+    private String logoBase(String subject) {
+        return "business-logos/partners/" + partners.require(subject, Permission.PROFILE_WRITE);
     }
 }

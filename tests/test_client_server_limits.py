@@ -109,7 +109,6 @@ subject = F("specialists/application/SpecialistDtos.java", "LinkSpecialist.membe
 category_title = F("catalog/application/CatalogDtos.java", "CategoryInput.titleRu")
 service_title = F(OFFER, "CreateOffer.title")
 service_summary = F(OFFER, "CreateOffer.summary")
-master_name = F(OFFER, "CreateOffer.masterName")
 TRUST = "trust/application/TrustDtos.java"
 POLICY = "trust/application/PolicyDtos.java"
 page_limit = J("booking/application/control/ControlBookingService.java", r"limit > (\d+)")
@@ -185,7 +184,7 @@ APPS = {
         F("payments/api/business/BusinessPaymentSettingsController.java", "MethodInput.instructions")],
     "apps/zangar_business/lib/ui/payment_sheets.dart": [
         payment_reason, ui(9), F("payments/api/business/BusinessPaymentController.java", "ReturnInput.reason")],
-    "apps/zangar_business/lib/ui/service_details_step.dart": [service_title, service_summary, master_name],
+    "apps/zangar_business/lib/ui/service_details_step.dart": [service_title, service_summary],
     "apps/zangar_business/lib/ui/service_edit_screen.dart": [service_title, service_summary],
     "apps/zangar_business/lib/ui/service_extras_card.dart": [F(OFFER, "AddonsInput.items"), F(OFFER, "AddonInput.title")],
     "apps/zangar_business/lib/ui/service_photos.dart": [F("catalog/application/ImageUploads.java", "ImageSpec.sizeBytes")],
