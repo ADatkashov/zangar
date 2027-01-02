@@ -188,24 +188,6 @@ void registerTeamCaptures() {
     );
   });
 
-  testWidgets('capture invite', skip: !shotsEnabled, (t) async {
-    await captureScreen(
-      t,
-      'invite',
-      HomeShell(api: captureOrdersApi(), services: captureServicesApi(), onSignOut: () {}),
-      settle: (t) async {
-        await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('tab-team')));
-        await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('add-specialist')));
-        await t.pumpAndSettle();
-        await t.ensureVisible(find.byKey(const Key('specialist-invite-toggle')));
-        await t.tap(find.byKey(const Key('specialist-invite-toggle')));
-        await t.pumpAndSettle();
-      },
-    );
-  });
-
   testWidgets('capture pro link', skip: !shotsEnabled, (t) async {
     final a = captureOrdersApi();
     final sp = (await a.specialists()).first;
