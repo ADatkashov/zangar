@@ -63,7 +63,7 @@ class _BeautyPushSectionState extends State<BeautyPushSection> {
     final status = widget.push.status;
     if (status == PushStatus.disabled || status == PushStatus.idle) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: ZSpace.lg),
+      padding: EdgeInsets.zero,
       child: BizCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (status == PushStatus.registered)

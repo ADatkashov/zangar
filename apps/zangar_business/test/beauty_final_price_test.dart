@@ -53,6 +53,8 @@ void main() {
   testWidgets('the salon sends an amount of at least the booked price and can still complete', (t) async {
     final f = _visit(FakeBeauty.amounts());
     await _open(t, f);
+    expect(find.widgetWithText(FilledButton, 'Завершить за ${money(9000)}'), findsOneWidget);
+    expect(find.byKey(_card), findsNothing, reason: 'nothing was sent yet');
     await _tap(t, _edit);
     FilledButton send() => t.widget<FilledButton>(find.byKey(const Key('final-price-send')));
     expect(send().onPressed, isNull);
@@ -79,7 +81,7 @@ void main() {
     expect(_text(t, 'final-price-agreed'), money(12000));
     expect(_text(t, 'booking-price'), money(12000));
     expect(find.textContaining('Действует ${money(12000)}'), findsOneWidget);
-    expect(find.byKey(const Key('act-complete')), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Завершить за ${money(12000)}'), findsOneWidget);
   });
 
   testWidgets('an accepted amount is the price', (t) async {
@@ -87,6 +89,15 @@ void main() {
     expect(find.text('Клиент подтвердил'), findsOneWidget);
     expect(find.byKey(const Key('final-price-sent')), findsNothing);
     expect(_text(t, 'booking-price'), money(12000));
+  });
+
+  testWidgets('before the start only a sent amount is shown, without an action', (t) async {
+    await _open(t, _visit(FakeBeauty.amounts(), status: 'assigned'));
+    expect(find.byKey(_card), findsNothing);
+    expect(find.byKey(_edit), findsNothing);
+    await _open(t, _visit(FakeBeauty.amounts(proposed: 12000, status: 'proposed'), status: 'assigned'));
+    expect(find.byKey(_card), findsOneWidget);
+    expect(find.byKey(_edit), findsNothing);
   });
 
   testWidgets('after completion the amount can no longer be changed', (t) async {

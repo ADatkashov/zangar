@@ -6,7 +6,8 @@ import '../beauty_kit.dart';
 import '../beauty_strings.dart';
 import 'beauty_media.dart';
 
-/// The salon logo with its replace button. It keeps its own picture, so an upload never resets the profile form.
+/// «Логотип · Заменить» (BZ-V3-169): the whole row picks a new picture. It keeps its own state, so an upload never
+/// resets the profile form.
 class LogoCard extends StatefulWidget {
   const LogoCard({super.key, required this.api, required this.media, required this.salon});
   final BeautyApi api;
@@ -36,22 +37,12 @@ class _LogoCardState extends State<LogoCard> {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final z = ZV31.of(context);
-    return Row(children: [
-      Container(
-        width: 56,
-        height: 56,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
-        child: BizAvatar(imageUrl: _url, icon: Icons.storefront_outlined),
-      ),
-      const SizedBox(width: 12),
-      Expanded(child: Text(s['logo'], style: ZV31Text.subtitle.copyWith(color: z.ink))),
-      TextButton(
-        key: const Key('replace-logo'),
-        onPressed: _busy ? null : _replace,
-        child: Text(s[_url == null ? 'upload' : 'replace']),
-      ),
-    ]);
+    return ZV31ListRow(
+      key: const Key('replace-logo'),
+      icon: ZV31Glyph.camera,
+      title: s['logo'],
+      subtitle: s[_url == null ? 'upload' : 'replace'],
+      onTap: _busy ? null : _replace,
+    );
   }
 }

@@ -4,76 +4,74 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import '../shell/app_settings.dart';
+import '../shell/app_settings_screen.dart';
 import 'alerts/push_section.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
-/// Theme and language of the app (shared with the other workspace), and salon push.
+/// The app's settings (BZ-V3-132) as opened from the salon: its push row leads to the salon's notifications, support
+/// answers for the salon, and a marketing consent given here carries the salon's city.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.settings, this.push, this.api});
+  const SettingsScreen({super.key, required this.settings, required this.onSignOut, this.push, this.api});
   final PushService? push;
 
   /// The salon this account manages: its city goes with a marketing consent given here.
   final BeautyApi? api;
   final AppSettings settings;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final salonPush = push;
+    final salon = api;
+    final on = salonPush != null && salonPush.status != PushStatus.disabled && salonPush.status != PushStatus.idle;
+    return AppSettingsScreen(
+      settings: settings,
+      onSignOut: onSignOut,
+      openPush: on
+          ? (context) => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => SalonPushScreen(push: salonPush)))
+          : null,
+      openSupport: (context) => showDialog<void>(
+        context: context,
+        builder: (context) {
+          final s = BeautyStrings.of(context);
+          return AlertDialog(
+            content: Text(s['noSupportChat'], key: const Key('support-body')),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(MaterialLocalizations.of(context).closeButtonLabel)),
+            ],
+          );
+        },
+      ),
+      membership: salon == null ? null : () async => MarketingMembership('beauty', (await salon.salon()).city),
+    );
+  }
+}
+
+/// The salon's push switch, and the phone's own notification settings where the build has them.
+class SalonPushScreen extends StatelessWidget {
+  const SalonPushScreen({super.key, required this.push});
+  final PushService push;
 
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final t = Theme.of(context).textTheme;
     return BeautyPage(
-      title: s['settings'],
-      body: ListenableBuilder(
-        listenable: settings,
-        builder: (context, _) => ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-          Text(s['theme'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(value: ThemeMode.system, label: Text(s['themeSystem'])),
-              ButtonSegment(value: ThemeMode.light, label: Text(s['themeLight'])),
-              ButtonSegment(value: ThemeMode.dark, label: Text(s['themeDark'])),
-            ],
-            selected: {settings.themeMode},
-            onSelectionChanged: (v) => settings.setTheme(v.first),
+      title: s['notifications'],
+      body: BeautyList(children: [
+        BeautyPushSection(push: push),
+        if (PushSettingsScreen.available())
+          ZV31ListRow(
+            key: const Key('open-device-push'),
+            icon: ZV31Glyph.bell,
+            title: pushSettingsTitle(s.lang),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
           ),
-          const SizedBox(height: ZSpace.lg),
-          Text(s['language'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: 'kk', label: Text('Қазақша')),
-              ButtonSegment(value: 'ru', label: Text('Русский')),
-              ButtonSegment(value: 'en', label: Text('English')),
-            ],
-            selected: {s.lang},
-            onSelectionChanged: (v) => settings.setLanguage(v.first),
-          ),
-          if (push != null) BeautyPushSection(push: push!),
-          // The marketing consent lives in the app's primary backend, not in the salon's push registration.
-          if (AccountMarketingScreen.available()) ...[
-            const SizedBox(height: ZSpace.lg),
-            BizCard(
-              child: ListTile(
-                key: const Key('beauty-marketing'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.campaign_outlined),
-                title: Text(marketingConsentTitle(s.lang)),
-                subtitle: Text(marketingConsentSubtitle(s.lang)),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => AccountMarketingScreen.of(
-                    PushService.active!,
-                    languageCode: s.lang,
-                    membership: api == null ? null : () async => MarketingMembership('beauty', (await api!.salon()).city),
-                  ),
-                )),
-              ),
-            ),
-          ],
-        ]),
-      ),
+      ]),
     );
   }
 }

@@ -15,6 +15,24 @@ class BeautyStrings {
     return row[lang == 'kk' ? 1 : lang == 'en' ? 2 : 0];
   }
 
+  /// "38 отзывов".
+  String count(String key, int n) => '$n ${word(key, n)}';
+
+  /// The word for [n] things: [key] holds its "one|few|many" forms.
+  String word(String key, int n) {
+    final forms = this[key].split('|');
+    final i = lang == 'en'
+        ? (n == 1 ? 0 : 2)
+        : lang == 'kk'
+            ? 0
+            : (n % 10 == 1 && n % 100 != 11)
+                ? 0
+                : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14))
+                    ? 1
+                    : 2;
+    return forms[forms.length == 1 ? 0 : i];
+  }
+
   /// A server refusal in words; unknown codes get the generic text.
   String error(String code) => table.containsKey('e_$code') ? this['e_$code'] : this['errorBody'];
 
@@ -81,7 +99,7 @@ class BeautyStrings {
     'complete': ['Завершить', 'Аяқтау', 'Complete'],
     'noShow': ['Неявка', 'Келмеді', 'No-show'],
     'noShowAsk': ['Отметить неявку?', 'Келмеді деп белгілеу керек пе?', 'Mark as no-show?'],
-    'noShowLater': ['Отметить неявку можно только после начала времени записи.', 'Келмегенін жазба уақыты басталғаннан кейін ғана белгілеуге болады.', 'No-show can be marked only after the booked time starts.'],
+    'noShowLater': ['Отметить можно только после начала времени записи.', 'Жазба уақыты басталғаннан кейін ғана белгілеуге болады.', 'It can be marked only after the booked time starts.'],
     'reschedule': ['Перенести', 'Ауыстыру', 'Reschedule'],
     'rescheduleTitle': ['Перенести запись', 'Жазбаны ауыстыру', 'Reschedule booking'],
     'now': ['Сейчас', 'Қазір', 'Now'],
@@ -110,7 +128,7 @@ class BeautyStrings {
     'p_processing': ['Клиент отметил оплату', 'Клиент төледім деп белгіледі', 'Client marked as paid'],
     'p_succeeded': ['Получено', 'Алынды', 'Received'],
     'p_disputed': ['Спор', 'Дау', 'Disputed'],
-    'claimNote': ['Отметка клиента не является оплатой: проверьте поступление.', 'Клиент белгісі төлем болып саналмайды: түскенін тексеріңіз.', 'The client’s mark is not a payment: check the funds arrived.'],
+    'claimNote': ['Это не оплата: проверьте поступление.', 'Бұл төлем емес: түскенін тексеріңіз.', 'This is not a payment: check the funds arrived.'],
     'received': ['Подтвердить получение', 'Алғанын растау', 'Confirm receipt'],
     'notReceived': ['Оплата не поступила', 'Төлем түспеді', 'Payment not received'],
     'reason': ['Причина', 'Себебі', 'Reason'],
@@ -127,11 +145,11 @@ class BeautyStrings {
     'category': ['Категория', 'Санат', 'Category'],
     'noCategory': ['Без категории', 'Санатсыз', 'No category'],
     'description': ['Описание (RU)', 'Сипаттама (RU)', 'Description (RU)'],
-    'fixedPrice': ['Фиксированная цена', 'Тұрақты баға', 'Fixed price'],
+    'fixedPrice': ['Фиксированная', 'Тұрақты', 'Fixed'],
     'fromPrice': ['Цена «от»', '«Бастап» бағасы', 'Price “from”'],
     'priceTenge': ['Цена, ₸', 'Бағасы, ₸', 'Price, ₸'],
     'duration': ['Длительность, мин', 'Ұзақтығы, мин', 'Duration, min'],
-    'bufferAfter': ['Буфер после услуги, мин', 'Қызметтен кейінгі үзіліс, мин', 'Buffer after, min'],
+    'bufferAfter': ['Буфер, мин', 'Үзіліс, мин', 'Buffer, min'],
     'translations': ['Названия на других языках', 'Басқа тілдердегі атаулар', 'Other languages'],
     'titleKk': ['Название (KK)', 'Атауы (KK)', 'Title (KK)'],
     'titleEn': ['Название (EN)', 'Атауы (EN)', 'Title (EN)'],

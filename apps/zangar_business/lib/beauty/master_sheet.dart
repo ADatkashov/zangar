@@ -9,7 +9,12 @@ import 'calendar/counts.dart';
 
 /// Picks an active, available specialist. The server has no free-at-this-time list; it refuses a busy one.
 Future<String?> showMasterSheet(BuildContext context, BeautyApi api, Appointment visit) =>
-    showSalonSheet<String>(context, builder: (context) => _MasterSheet(api: api, visit: visit));
+    showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: false,
+        builder: (context) => _MasterSheet(api: api, visit: visit));
 
 class _MasterSheet extends StatefulWidget {
   const _MasterSheet({required this.api, required this.visit});
@@ -35,26 +40,32 @@ class _MasterSheetState extends State<_MasterSheet> {
     final s = BeautyStrings.of(context);
     final v = widget.visit;
     final today = DateUtils.isSameDay(v.start, CityTime.now());
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .6,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .7),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: SalonSheetTitle(s['whoTakes'], subtitle: '${v.fullTitle} · ${clock(v.start)}'),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: ZV31SheetHeader(
+              title: s['whoTakes'],
+              subtitle: '${v.fullTitle} · ${clock(v.start)}',
+              closeLabel: MaterialLocalizations.of(context).closeButtonLabel),
         ),
-        Expanded(
+        Flexible(
           child: BeautyLoad<(List<Specialist>, List<Appointment>)>(
             load: _load,
             refreshable: false,
             builder: (context, data, _) {
               final (all, visits) = data;
               final free = all.where((m) => m.active && m.available && !m.restricted).toList();
-              if (free.isEmpty) return Center(child: Text(s['noMasters']));
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(
-                  child: BeautyList(children: [
-                    for (final m in free)
-                      _Choice(
+              if (free.isEmpty) {
+                return Padding(padding: const EdgeInsets.all(20), child: Text(s['noMasters'], textAlign: TextAlign.center));
+              }
+              return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Flexible(
+                  child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 12, 20, 4), children: [
+                    for (final m in free) Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _Choice(
                         key: Key('master-${m.id}'),
                         name: m.name,
                         note: '${bookingCount(s.lang, visits.where((x) => x.specialistId == m.id).length)}'
@@ -62,12 +73,14 @@ class _MasterSheetState extends State<_MasterSheet> {
                         chosen: _chosen == m.id,
                         onTap: () => setState(() => _chosen = m.id),
                       ),
+                    ),
                   ]),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                   child: FilledButton(
                     key: const Key('master-assign'),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                     onPressed: free.any((m) => m.id == _chosen) ? () => Navigator.pop(context, _chosen) : null,
                     child: Text(s['assignAction']),
                   ),

@@ -30,12 +30,17 @@ class _TimeOffScreenState extends State<TimeOffScreen> {
     if (added ?? false) _changed();
   }
 
-  /// "5–9 January" style: one day shows its hours, several days their dates.
-  (String, String) _text(BuildContext context, TimeOff off) {
-    final material = MaterialLocalizations.of(context);
-    final from = material.formatShortMonthDay(off.from);
+  /// «5–9 января» as on BZ-V3-165: one day shows its hours under the date, several days only their dates.
+  (String, String) _text(BeautyStrings s, TimeOff off) {
+    final months = s['monthsOf'].split(' ');
+    String date(DateTime d) => s.lang == 'en' ? '${months[d.month - 1]} ${d.day}' : '${d.day} ${months[d.month - 1]}';
+    final from = date(off.from);
     if (DateUtils.isSameDay(off.from, off.to)) return (from, '${clock(off.from)}–${clock(off.to)}');
-    return ('$from ${clock(off.from)} – ${material.formatShortMonthDay(off.to)} ${clock(off.to)}', '');
+    if (off.from.year == off.to.year && off.from.month == off.to.month) {
+      final month = months[off.from.month - 1];
+      return (s.lang == 'en' ? '$month ${off.from.day}–${off.to.day}' : '${off.from.day}–${off.to.day} $month', '');
+    }
+    return ('$from – ${date(off.to)}', '');
   }
 
   Future<void> _delete(TimeOff off) async {
@@ -48,7 +53,6 @@ class _TimeOffScreenState extends State<TimeOffScreen> {
     final s = BeautyStrings.of(context);
     return BeautyPage(
       title: s['timeOff'],
-      subtitle: widget.specialist.name,
       body: BeautyLoad<List<TimeOff>>(
         key: ValueKey(_revision),
         load: () => widget.api.timeOffs(widget.specialist.id),
@@ -70,8 +74,8 @@ class _TimeOffScreenState extends State<TimeOffScreen> {
                     Expanded(
                       child: ZV31ListRow(
                         leading: const SalonIconTile(Icons.calendar_today_outlined),
-                        title: _text(context, off).$1,
-                        subtitle: [_text(context, off).$2, ?off.reason].where((t) => t.isNotEmpty).join(' · '),
+                        title: _text(s, off).$1,
+                        subtitle: [_text(s, off).$2, ?off.reason].where((t) => t.isNotEmpty).join(' · '),
                         showChevron: false,
                       ),
                     ),
@@ -82,7 +86,11 @@ class _TimeOffScreenState extends State<TimeOffScreen> {
                     ),
                   ]),
               ]),
-            OutlinedButton(key: const Key('add-time-off'), onPressed: _add, child: Text(s['addTimeOff'])),
+            OutlinedButton.icon(
+                key: const Key('add-time-off'),
+                onPressed: _add,
+                icon: const ZV31Icon(ZV31Glyph.plus, size: 20),
+                label: Text(s['addTimeOff'])),
           ]);
         },
       ),
