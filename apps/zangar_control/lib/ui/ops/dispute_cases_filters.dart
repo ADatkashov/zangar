@@ -40,7 +40,6 @@ extension _DisputeCasesFilters on _DisputeCasesViewState {
   );
 
   List<Widget> _actions(BuildContext context, {VoidCallback? after}) {
-    final s = Strings.of(context);
     final l = Loc.of(context);
     final z = ZV31.of(context);
     final quiet = Theme.of(context).copyWith(
@@ -78,19 +77,10 @@ extension _DisputeCasesFilters on _DisputeCasesViewState {
           ),
         ),
       ),
-      IconButton(
-        key: const Key('disputes-refresh'),
-        tooltip: s['refresh'],
-        onPressed: () {
-          _load();
-          after?.call();
-        },
-        icon: const Icon(Icons.refresh, size: 20),
-      ),
     ];
   }
 
-  /// `Открытые · N` and the reason; search, period, order, export and refresh sit in the sheet.
+  /// `Открытые · N` and the reason; search, period, order and export sit in the sheet.
   Widget _phoneBar(BuildContext context) {
     final options = _statusOptions(context);
     final status = _effectiveStatus;

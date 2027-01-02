@@ -61,13 +61,11 @@ class CaseFinanceCard extends StatelessWidget {
           disputeInfoRow(context, l['pay.dsp.paid'], formatTenge(p.amountTenge)),
           disputeInfoRow(context, l['pay.dsp.returned'], formatTenge(p.refundedTenge)),
           disputeInfoRow(context, l['op.refundable'], formatTenge(p.refundableTenge)),
-          Text(l['pay.notice'], style: muted),
         ] else ...[
           disputeInfoRow(context, l['op.dsp.paid'], formatTenge(p.amountTenge)),
           disputeInfoRow(context, l['op.dsp.refunded'], formatTenge(p.refundedTenge)),
           disputeInfoRow(context, l['op.refundable'], formatTenge(p.refundableTenge)),
         ],
-        if (p != null && p.mode != 'direct') Text(l['op.dsp.noHold'], style: muted),
         const SizedBox(height: 12),
         V31Heading(dv(context, 'parties')),
         V31Line(dv(context, 'atClient'), '${detail.clientDisputes}'),
