@@ -27,7 +27,7 @@ says; `DESIGN_IN_PROGRESS` means rebuilt and compared on the local headless harn
 | 11 | `11.19.32 (2).jpeg` | Home dashboard — variant A (first) | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | `ui/overview_screen.dart` + `ui/home_shell.dart` ; `GET /partner/booking-requests`, `/partner/services`, `/par… |
 | 12 | `11.19.32 (3).jpeg` | Home dashboard — variant B | — | DESIGN_LOCAL_VERIFIED | merged into 11 (variant only; first variant wins) ; same |
 | 13 | `11.19.33.jpeg` | Home dashboard — variant C | — | DESIGN_LOCAL_VERIFIED | merged into 11 (variant only; first variant wins) ; same |
-| 14 | `11.19.33 (1).jpeg` | Today summary (KPIs, needs attention) | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | `ui/today_screen.dart` ; partner lists + `GET /partner/finance/summary` (API 1.44.0) |
+| 14 | `11.19.33 (1).jpeg` | Today summary (KPIs, needs attention) | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | removed 2027-01-02 (no V3.1 frame); Today tab `ui/overview_screen.dart` ; partner lists + `GET /partner/finance/summary` (API 1.44.0) |
 | 15 | `11.19.33 (2).jpeg` | Notifications | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | Business-local `ui/notifications_screen.dart` (2026-12-15; … ; `GET /partner/notifications`, `POST /partner/notifications/… |
 | 16 | `11.19.33 (3).jpeg` | Orders list | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `ui/queue_screen.dart` ; `GET /partner/booking-requests` |
 | 17 | `11.19.33 (4).jpeg` | New order incoming (accept/decline, timer) | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `ui/incoming_order_screen.dart` (ref-17 composition: bolt h… ; `PartnerBookingRequest.decisionDeadline` (API 1.43.0), mask… |

@@ -1053,16 +1053,11 @@ BUSINESS_EMPLOYEE_RATING = {"Rating", "Рейтинг"}
 BUSINESS_EMPLOYEE_SCHEDULE_ROW = {"Work schedule", "График работы", "Жұмыс кестесі"}
 BUSINESS_ACTIVITY_READY = {"Week", "Неделя", "Апта"}  # the week/month switch
 BUSINESS_HOME_ORDERS = {"Today's orders", "Заказы на сегодня", "Бүгінгі тапсырыстар тізімі"}
-BUSINESS_ANALYTICS_ROW = {"Analytics", "Аналитика", "Талдау"}  # the way into the Today summary
-BUSINESS_TODAY_EMPTY = {"No orders today", "Сегодня заказов нет", "Бүгін тапсырыс жоқ"}
 PRO_SCHEDULE_TAB = {"Schedule", "Расписание", "Кесте"}
 PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
 BUSINESS_MONDAY = {"Monday", "Понедельник", "Дүйсенбі"}  # the weekly editor spells weekdays out
 # An icon-only button: Android 9+ reports its tooltip where uiautomator cannot read it, so it is found by id.
 BUSINESS_CALL_CUSTOMER_ID = "order-call-customer"
-BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
-# todayOrders is rendered only by the TodayScreen itself (the overview tile shares the title string).
-BUSINESS_TODAY_ORDERS = {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"}
 # Post-sign-in locale switch for the Business tour (--business-locale): Android locale tag + the
 # orders-tab label proving the shell re-rendered in the target language.
 BUSINESS_LOCALES = {"ru": ("ru-RU", "Заказы"), "kk": ("kk-KZ", "Тапсырыстар")}
@@ -1375,34 +1370,6 @@ def _business_flow(package, output):
         back()
     except RuntimeError as error:
         print(f"Business order history step skipped: {error}", flush=True)
-    # Today summary (ref 14): the Analytics row pushes TodayScreen; best effort like the team steps.
-    # Last of all: opening it has killed the CI emulator (QA-0026), which must not cost the other screens.
-    for _ in range(3):
-        if labelled(nodes(package), BUSINESS_PROFILE) is not None:
-            break
-        back()
-    with _optional_step(package, "today-summary", screen("today-summary-failure")):
-        _tap_tab(
-            package,
-            BUSINESS_HOME_TAB,
-            lambda tree: labelled(tree, BUSINESS_HOME_ORDERS),
-            "Business home",
-        )
-        tap(_swipe_until_found(
-            package,
-            lambda tree: labelled(tree, BUSINESS_ANALYTICS_ROW),
-            "Business analytics row",
-        ))
-        time.sleep(2)
-        wait_for(
-            package,
-            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS | BUSINESS_TODAY_EMPTY) is not None,
-            "Business today summary screen",
-            60,
-        )
-        time.sleep(2)
-        capture_png(screen("today-summary"))
-        back()
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 

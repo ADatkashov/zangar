@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/services/services_api.dart';
 import 'package:zangar_business/ui/home_shell.dart';
-import 'package:zangar_business/ui/today_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart' show FakeApi;
@@ -27,7 +26,6 @@ void main() {
       o('l5', OrderStatus.completed, 'HS-45816', 'Замена автомата', 'Алматы, ул. Жандосова, 77', 22000, today.subtract(const Duration(hours: 6, minutes: 20))),
     ]);
     a.financeData = const PartnerFinance(currency: 'KZT', todayRevenueTenge: 156000, totalPayableTenge: 0, succeededPayments: 12, refundedTenge: 0);
-    await captureScreen(t, 'today', TodayScreen(api: a, services: svc, now: now));
     await captureScreen(t, 'tab_overview', HomeShell(api: a, services: svc, onSignOut: () {}), settle: (t) async => t.pumpAndSettle());
     await captureScreen(t, 'orders_list', HomeShell(api: a, services: svc, onSignOut: () {}), settle: (t) async {
       await t.pumpAndSettle();
