@@ -253,6 +253,8 @@ def support(t):
     def add_address():
         t.tab("Профиль")
         t.open("Мои адреса")
+        t.h.wait_for(t.package, lambda tree: t.h.containing(tree, "Адреса хранятся"), "the address list", 45)
+        time.sleep(3)  # the button moves when the saved addresses arrive
         t.visit("add-address", "Добавить адрес", "Этаж")
     t.step("add-address", add_address)
 

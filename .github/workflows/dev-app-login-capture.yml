@@ -95,9 +95,9 @@ on:
         default: false
 
       chain_step:
-        description: Cross-app chain step on the order_number order or Beauty visit (scripts/dev_cross_app.py, dev_estimate_chain.py, dev_beauty_chain.py, dev_dispute_chain.py); pro-time-off needs no order and adds and removes one day off; *-offline captures splash and offline state; pro-empty and pro-unlinked sign in other synthetic Pro accounts; pro-order-states opens particular DEV orders; client-order-states opens the DEV orders to pay and with an estimate; client-empty signs in the synthetic client without orders
+        description: Cross-app chain step on the order_number order or Beauty visit (scripts/dev_cross_app.py, dev_estimate_chain.py, dev_beauty_chain.py, dev_dispute_chain.py); pro-time-off needs no order and adds and removes one day off; *-offline captures splash and offline state; pro-empty and pro-unlinked sign in other synthetic Pro accounts; pro-order-states opens particular DEV orders; client-order-states opens the DEV orders to pay and with an estimate; client-empty signs in the synthetic client without orders and then signs it out; client-support-attach attaches a picture to an unsent support request
         type: choice
-        options: [none, business-dispatch, business-cancel, client-result, client-cancelled, pro-estimate, client-approve, beauty-walk-in, beauty-perform, beauty-result, pro-time-off, client-dispute, control-dispute-complete, control-dispute-cancel, client-offline, business-offline, pro-offline, pro-empty, pro-unlinked, pro-order-states, client-empty, client-order-states]
+        options: [none, business-dispatch, business-cancel, client-result, client-cancelled, pro-estimate, client-approve, beauty-walk-in, beauty-perform, beauty-result, pro-time-off, client-dispute, control-dispute-complete, control-dispute-cancel, client-offline, business-offline, pro-offline, pro-empty, pro-unlinked, pro-order-states, client-empty, client-order-states, client-support-attach]
         default: none
       order_number:
         description: Cross-app chain - order number printed by verify_checkout (Z-100123); also selects the job for verify_pro_lifecycle
