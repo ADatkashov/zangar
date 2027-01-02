@@ -298,6 +298,13 @@ class _SignInScreenState extends State<SignInScreen> {
     ];
   }
 
-  Widget _confirmButton(Strings s) =>
-      FilledButton(key: const Key('confirm'), onPressed: c.codeDead ? null : () => c.submitCode(_code.text), child: Text(s['confirm']));
+  // 127:102778: disabled until every cell of the server's challenge is filled.
+  Widget _confirmButton(Strings s) => ValueListenableBuilder(
+        valueListenable: _code,
+        builder: (context, code, _) => FilledButton(
+          key: const Key('confirm'),
+          onPressed: c.codeDead || code.text.length < (c.challenge?.codeLength ?? 6) ? null : () => c.submitCode(code.text),
+          child: Text(s['confirm']),
+        ),
+      );
 }
