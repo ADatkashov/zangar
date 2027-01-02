@@ -182,3 +182,15 @@ Recorded deviations: «Войти с Passkey» on sign-in (not on BZ-V3-002; pas
 could not be used without it); the country selector of the shared phone field; «Перенести» on an order in progress
 (BZ-V3-024; the server reschedules only before work starts); «Условия»/«Конфиденциальность» links show only where policy
 URLs are configured (none on DEV).
+
+## Beauty salon screens on V3.1 (2027-01-02)
+
+- Merged: Today, Records, Schedule (BZ-V3-140, 142-144, 146-149, 176), #1648.
+- Booking card and dialogs (150-158), team, services, salon, money and settings (159-175, 132). Compared with
+  host captures and fake data, light theme only; nothing on DEV.
+- Removed for lack of a mock: reschedule of a pending request, the payment amount input (the server accepts only
+  the payment's own amount), finance periods, counts and method totals, analytics extras.
+- Kept although not drawn: service photos row (the only way to add photos), promo codes row, changing the master of
+  an assigned visit from the master row, final-amount states, invite validity/revoke/unlink.
+- Server gaps: salon gallery (169, 170), city change, confirmed/assigned timestamps (151), partner support request
+  (171), specialist name in notifications (175).
