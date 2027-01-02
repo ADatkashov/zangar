@@ -123,17 +123,6 @@ class _AuditViewState extends State<AuditView> {
   Widget _view(BuildContext context) {
     final s = AdminStrings.of(context);
     final z = ZV31.of(context);
-    final mode = Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-      child: Wrap(
-        key: const Key('audit-mode'),
-        spacing: 8,
-        children: [
-          V31TabChip(label: s['adAuditAccess'], selected: !_changes, onTap: () => setState(() => _changes = false)),
-          V31TabChip(label: s['adAuditChanges'], selected: _changes, onTap: () => setState(() => _changes = true)),
-        ],
-      ),
-    );
     // The switch stays outside the paged list, so it survives a failed request.
     return Material(
       color: z.bg,
@@ -144,7 +133,7 @@ class _AuditViewState extends State<AuditView> {
           final column = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              mode,
+              if (_changes) Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: _actionMenu(s)),
               Expanded(child: _changes ? ConfigurationLogView(api: widget.api) : _access(context, s, split)),
             ],
           );
@@ -234,6 +223,28 @@ class _AuditViewState extends State<AuditView> {
     }
   }
 
+  static const _changesValue = 'changes';
+
+  /// The frame (127:247364) has one journal: the settings, catalogue and moderation history the server keeps
+  /// separately is one more choice of the action filter.
+  Widget _actionMenu(AdminStrings s) => KeyedSubtree(
+    key: const Key('audit-filter-action'),
+    child: V31Menu(
+      prefix: 'audit-action',
+      label: _changes ? s['adAuditChanges'] : (_draft.action == null ? s['adFilterAction'] : s.action(_draft.action!)),
+      options: [
+        (null, s['adAllActions']),
+        for (final a in auditActions) (a, s.action(a)),
+        (_changesValue, s['adAuditChanges']),
+      ],
+      selected: _changes ? _changesValue : _draft.action,
+      onSelected: (v) {
+        setState(() => _changes = v == _changesValue);
+        if (v != _changesValue) _draftWith(action: v, keepAction: false);
+      },
+    ),
+  );
+
   Widget _filters(AdminStrings s) {
     final own = SettingsV31Strings.of(context);
     String dated(String label, DateTime? d) => d == null ? label : '$label: ${_date(d)}';
@@ -251,16 +262,7 @@ class _AuditViewState extends State<AuditView> {
             chevron: true,
             onTap: () => _ask('actor', s['adFilterActor'], _actor, maxLength: 128),
           ),
-          KeyedSubtree(
-            key: const Key('audit-filter-action'),
-            child: V31Menu(
-              prefix: 'audit-action',
-              label: _draft.action == null ? s['adFilterAction'] : s.action(_draft.action!),
-              options: [(null, s['adAllActions']), for (final a in auditActions) (a, s.action(a))],
-              selected: _draft.action,
-              onSelected: (v) => _draftWith(action: v, keepAction: false),
-            ),
-          ),
+          _actionMenu(s),
           V31Pill(
             key: const Key('audit-pill-target'),
             label: _applied.target.isEmpty ? own['object'] : '${own['object']}: ${v31Id(_applied.target)}',
