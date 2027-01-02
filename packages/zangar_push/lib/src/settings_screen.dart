@@ -6,9 +6,12 @@ import 'service.dart';
 /// Notification settings shared by the four apps. Theme-aware (it uses the host app's [ThemeData], so light and dark come for free)
 /// and localized RU/KK/EN by [languageCode]. Settings live on the backend (per account and app), so they survive sign-out and a new phone.
 class PushSettingsScreen extends StatefulWidget {
-  const PushSettingsScreen({super.key, required this.service, required this.languageCode});
+  const PushSettingsScreen({super.key, required this.service, required this.languageCode, this.footer = const []});
 
   final PushService service;
+
+  /// The host app's own rows under the notification switches.
+  final List<Widget> footer;
 
   /// `ru`, `kk` or `en`; anything else renders Russian.
   final String languageCode;
@@ -161,6 +164,7 @@ class _PushSettingsScreenState extends State<PushSettingsScreen> {
             value: p.hideDetails,
             onChanged: p.push ? (v) => _set(p.copyWith(hideDetails: v), hide: v) : null,
           ),
+          ...widget.footer,
         ],
       );
     }

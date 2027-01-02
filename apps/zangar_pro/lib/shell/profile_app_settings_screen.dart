@@ -29,7 +29,27 @@ class ProfileAppSettingsScreen extends StatelessWidget {
 
   void _openNotifications(BuildContext context, Strings s) {
     final Widget screen = PushSettingsScreen.available()
-        ? PushSettingsScreen(service: PushService.active!, languageCode: s.lang)
+        // 127:203942 draws no offers row: the marketing consent, which must stay withdrawable, is kept here.
+        ? PushSettingsScreen(
+            service: PushService.active!,
+            languageCode: s.lang,
+            footer: [
+              if (AccountMarketingScreen.available())
+                Builder(
+                  builder: (context) => ListTile(
+                    key: const Key('settings-marketing'),
+                    title: Text(marketingConsentTitle(s.lang)),
+                    subtitle: Text(marketingConsentSubtitle(s.lang)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          )
         : ProNotificationsScreen(load: api.notifications, markRead: api.markNotificationsRead, api: api);
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
@@ -80,18 +100,6 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               subtitle: s['notificationsSubtitle'],
               onTap: () => _openNotifications(context, s),
             ),
-            if (AccountMarketingScreen.available())
-              ProfileMenuRow(
-                key: const Key('settings-marketing'),
-                icon: Icons.campaign_outlined,
-                label: marketingConsentTitle(s.lang),
-                subtitle: marketingConsentSubtitle(s.lang),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang),
-                  ),
-                ),
-              ),
             ProfileMenuRow(
               key: const Key('settings-about'),
               icon: Icons.info_outline,
