@@ -18,7 +18,8 @@
   "53266625276",
   "53267376921",
   "53268148670",
-  "53269832669"
+  "53269832669",
+  "53277751725"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -127,9 +128,9 @@
    "note": "minor: button \"Назначить мастера\", frame \"Назначить Ерлана\"; 2 masters (DEV data)"
   },
   "BZ-HS-022": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53277751725",
+   "note": "Unmocked: \"Аккаунт не привязан\" line on some masters. minor: button \"Заменить мастера\", frame \"Заменить на Асхата\"; more masters (DEV data)"
   },
   "BZ-HS-023": {
    "status": "not_captured",
@@ -142,24 +143,24 @@
    "note": "\"Срочный\" chip is gone. Remaining: \"Перенести\" missing, a deviation BUSINESS will not add (server cannot reschedule an order in progress). \"Открыть спор\" and \"Предложить цену\" belong to the ZANGAR-FIGMA change of 127:141527 (not owner-accepted). Estimate row differs by data"
   },
   "BZ-HS-025": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53277751725",
+   "note": "major: no \"Работы\" section header over the work line. \"Материалы\" not visible (no material on DEV). minor: note wording"
   },
   "BZ-HS-026": {
    "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "run": "53277751725",
+   "note": "reschedule screen captured on a day with no free time: date strip, reason and disabled button follow the frame, but the time grid and enabled button were not seen"
   },
   "BZ-HS-027": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53277751725",
+   "note": "empty state captured (no photos on DEV). Unmocked: \"История фотоотчёта\" row. Photo thumbnails and \"Комментарий мастера\" not visible"
   },
   "BZ-HS-028": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53277751725",
+   "note": "state without photos. Unmocked: reason helper line and 0/240 counter; field label \"Причина завершения\", frame \"Причина (без фото или сметы)\". State with photos not seen"
   },
   "BZ-HS-029": {
    "status": "match",
@@ -167,9 +168,9 @@
    "note": "actor lines gone, \"Комментарии\" label. No \"Изменения\" row: the DEV order has no reschedule, so that row is not verified"
   },
   "BZ-HS-030": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53277751725",
+   "note": "major: unmocked \"Детали заказа\" and \"Комментарии\" rows; reason box adds \"Инициатор\" and date fields; actor lines under the steps. minor: red badge, frame grey"
   },
   "BZ-HS-031": {
    "status": "match",
@@ -177,9 +178,9 @@
    "note": "recaptured, composition matches. minor: filter chips scroll instead of wrapping; who opened is omitted. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "BZ-HS-032": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53277751725",
+   "note": "major: unmocked \"Открыл\", \"Причина\", \"Дата обращения\" rows and the \"Решение примет ZANGAR\" notice; \"Сумма\" row missing; button \"Фото\", frame \"Файл\". Message bubbles not visible (no messages on DEV)"
   },
   "BZ-HS-033": {
    "status": "match",
@@ -371,8 +372,8 @@
  "totals": {
   "denominator": 69,
   "match": 23,
-  "differs": 5,
-  "not_captured": 33,
+  "differs": 11,
+  "not_captured": 27,
   "unmapped": 8,
   "pending_frame_acceptance": 0
  }
