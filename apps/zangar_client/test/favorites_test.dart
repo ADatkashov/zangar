@@ -132,7 +132,7 @@ void main() {
       await t.pumpAndSettle();
       expect(api.removed, ['a', 'b']);
       expect(find.byKey(const Key('favorites-empty')), findsOneWidget);
-      expect(find.text('Пока нет избранных услуг'), findsOneWidget);
+      expect(find.text('В избранном пусто'), findsOneWidget);
     });
 
     testWidgets('a failed load shows the error with a retry that recovers', (t) async {

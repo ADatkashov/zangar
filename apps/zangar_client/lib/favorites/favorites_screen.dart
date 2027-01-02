@@ -88,7 +88,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       return Center(key: const Key('favorites-loading'), child: Semantics(label: s['rvSending'], child: const CircularProgressIndicator()));
     }
     if (ctl.failed && (ctl.items.isEmpty || isDirectionClosed(ctl.error))) return _LoadFailed(error: ctl.error, onRetry: () => ctl.load(s.lang));
-    if (ctl.items.isEmpty) return _CenterState(icon: Icons.favorite_border_rounded, title: s['favEmpty'], titleKey: const Key('favorites-empty'), subtitle: s['favEmptySub']);
+    if (ctl.items.isEmpty) return _CenterState(title: s['favEmpty'], titleKey: const Key('favorites-empty'), subtitle: s['favEmptySub']);
     return RefreshIndicator(
       onRefresh: () => ctl.load(s.lang, silent: true),
       child: ListView(
@@ -117,8 +117,8 @@ class _LoadFailed extends StatelessWidget {
 }
 
 class _CenterState extends StatelessWidget {
-  const _CenterState({required this.icon, required this.title, required this.titleKey, this.subtitle, this.onRetry});
-  final IconData icon;
+  const _CenterState({this.icon, required this.title, required this.titleKey, this.subtitle, this.onRetry});
+  final IconData? icon;
   final String title;
   final Key titleKey;
   final String? subtitle;
@@ -132,8 +132,10 @@ class _CenterState extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(32),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, color: z.inkMuted, size: 56),
-              const SizedBox(height: 12),
+              if (icon != null) ...[
+                Icon(icon, color: z.inkMuted, size: 56),
+                const SizedBox(height: 12),
+              ],
               Text(title, key: titleKey, textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
               if (subtitle != null) ...[
                 const SizedBox(height: 8),

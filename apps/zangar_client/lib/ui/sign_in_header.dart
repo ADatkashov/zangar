@@ -1,28 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-/// Compact language chip of the pre-auth screens (the V3.1 frames have no switcher of their own; the welcome screen
-/// is shown once, so this is the only place left to change the language before signing in). Tap target stays 48 dp.
-class SignInLanguageSwitch extends StatelessWidget {
-  const SignInLanguageSwitch({super.key, required this.current, required this.onChanged});
-  final String current;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-        key: const Key('lang-menu'),
-        tooltip: '',
-        padding: EdgeInsets.zero,
-        initialValue: current,
-        onSelected: onChanged,
-        itemBuilder: (_) => [
-          for (final code in const ['ru', 'kk', 'en']) PopupMenuItem(key: Key('lang-$code'), value: code, child: Text(code.toUpperCase())),
-        ],
-        child: LanguageChip(code: current),
-      );
-}
-
-/// The chip itself: a globe, the language code and a chevron.
+/// The language chip of the welcome screen: a globe, the language code and a chevron.
 class LanguageChip extends StatelessWidget {
   const LanguageChip({super.key, required this.code});
   final String code;
