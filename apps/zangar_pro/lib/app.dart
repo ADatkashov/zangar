@@ -323,7 +323,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           builder: (context, _) => switch (auth.phase) {
             ProAuthPhase.restoring => const SplashScreen(),
             ProAuthPhase.signedIn => _signedIn(),
-            _ => SignInScreen(auth: auth, settings: _settings),
+            _ => SignInScreen(auth: auth),
           },
         ),
       ),

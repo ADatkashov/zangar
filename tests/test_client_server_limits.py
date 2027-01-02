@@ -375,7 +375,7 @@ APPS = {
         F(JOB, "EstimateLineInput.qty"), F(JOB, "EstimateLineInput.unitPriceTenge"), F(JOB, "ProposeEstimate.amountTenge")],
     "apps/zangar_pro/lib/jobs/photo_io.dart": [
         F(JOB, "RequestPhoto.sizeBytes"), J("jobs/application/WorkPhotoService.java", r"MAX_PHOTOS_PER_JOB = (\d+)")],
-    "apps/zangar_pro/lib/ui/estimate_editor_screen.dart": [F(JOB, "ProposeEstimate.title"), at_most(F(JOB, "ProposeEstimate.note"))],
+    "apps/zangar_pro/lib/ui/estimate_editor_screen.dart": [F(JOB, "ProposeEstimate.title")],
     "apps/zangar_pro/lib/ui/estimate_line_screen.dart": [F(JOB, "EstimateLineInput.title")],
     "apps/zangar_pro/lib/ui/job_decline_screen.dart": [F(BOOKING, "ProDeclineRequest.comment")],
     "apps/zangar_pro/lib/ui/job_problem_screen.dart": [

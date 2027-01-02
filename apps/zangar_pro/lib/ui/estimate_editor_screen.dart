@@ -16,19 +16,20 @@ import 'strings.dart';
 /// V3.1 «Смета»: title, priced positions (works and materials), totals; send to the customer or look at the preview
 /// first. The whole-tenge sum is computed here for display; the server recomputes and rejects a mismatch.
 class EstimateEditorScreen extends StatefulWidget {
-  const EstimateEditorScreen({super.key, required this.api, required this.jobId, this.initialTitle = ''});
+  const EstimateEditorScreen({super.key, required this.api, required this.jobId, this.initialTitle = '', this.kind = EstimateKind.estimate});
   final JobsApi api;
   final String jobId;
   final String initialTitle;
+
+  /// Extra work once the customer has approved a price; 127:203055 draws no switch.
+  final EstimateKind kind;
 
   @override
   State<EstimateEditorScreen> createState() => _EstimateEditorScreenState();
 }
 
 class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
-  EstimateKind _kind = EstimateKind.estimate;
   final _title = TextEditingController();
-  final _note = TextEditingController();
   final List<EstimateLine> _lines = [];
   String? _error;
   bool _busy = false;
@@ -42,7 +43,6 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
   @override
   void dispose() {
     _title.dispose();
-    _note.dispose();
     super.dispose();
   }
 
@@ -89,9 +89,9 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
         builder: (_) => EstimatePreviewScreen(
           api: widget.api,
           jobId: widget.jobId,
-          kind: _kind,
+          kind: widget.kind,
           title: _title.text.trim(),
-          note: _note.text.trim(),
+          note: '',
           lines: List.of(_lines),
         ),
       ),
@@ -106,10 +106,10 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
     try {
       await widget.api.propose(
         widget.jobId,
-        kind: _kind,
+        kind: widget.kind,
         title: _title.text.trim(),
         amountTenge: _total,
-        note: _note.text.trim(),
+        note: '',
         lines: List.of(_lines),
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -130,8 +130,8 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
 
   @override
   Widget build(BuildContext context) => ProUnsavedGuard(
-    listenable: Listenable.merge([_title, _note]),
-    isDirty: () => _lines.isNotEmpty || _note.text.trim().isNotEmpty || _title.text != widget.initialTitle,
+    listenable: _title,
+    isDirty: () => _lines.isNotEmpty || _title.text != widget.initialTitle,
     child: Builder(builder: _buildForm),
   );
 
@@ -160,27 +160,10 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
         TextButton(key: const Key('est-preview'), onPressed: _busy ? null : _preview, child: Text(s['estPreviewLink'])),
       ],
       children: [
-        ZV31Segmented<EstimateKind>(
-          segments: {EstimateKind.estimate: s['kindEstimate'], EstimateKind.extra: s['kindExtra']},
-          selected: _kind,
-          onSelected: (v) => setState(() => _kind = v),
-        ),
-        const SizedBox(height: 16),
         _field(
           context,
           s['estTitleLabel'],
           TextField(key: const Key('est-title'), controller: _title, inputFormatters: [LengthLimitingTextInputFormatter(120)]),
-        ),
-        _field(
-          context,
-          s['estNoteLabel'],
-          TextField(
-            key: const Key('est-note'),
-            controller: _note,
-            minLines: 1,
-            maxLines: 4,
-            maxLength: 300,
-          ),
         ),
         Semantics(header: true, child: Text(s['estPositions'], style: ZV31Text.title.copyWith(color: z.ink))),
         const SizedBox(height: 4),

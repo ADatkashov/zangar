@@ -52,6 +52,7 @@ class PhoneSignInView extends StatefulWidget {
     this.submitStyle,
     this.submitIcon,
     this.submitGap = ZSpace.md,
+    this.dockSubmit = false,
     this.codeStyle = const PhoneCodeStyle(),
   });
 
@@ -70,6 +71,9 @@ class PhoneSignInView extends StatefulWidget {
 
   /// Space between the phone box and the primary button (additive; default keeps every app as is).
   final double submitGap;
+
+  /// Puts the phone step's button at the foot of the height the parent gives (additive; the parent must bound it).
+  final bool dockSubmit;
 
   /// Look of the SMS-code step; the default is the original layout.
   final PhoneCodeStyle codeStyle;
@@ -134,7 +138,7 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
   Widget _phoneForm(BuildContext context, PhoneSignInStrings s) {
     final err = c.phoneError;
     final v = widget;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Column(mainAxisSize: v.dockSubmit ? MainAxisSize.max : MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (v.showLabel)
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 6),
@@ -149,6 +153,7 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
         onSubmitted: (_) => _submit(),
       ),
       SizedBox(height: v.submitGap),
+      if (v.dockSubmit) const Spacer(),
       ListenableBuilder(
         listenable: _phone,
         builder: (context, _) {

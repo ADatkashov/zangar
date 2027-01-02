@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
-import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/profile_passkey_screen.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/dashboard_states.dart';
@@ -30,7 +29,6 @@ Widget _signIn() => SignInScreen(
       browser: _Browser(),
     ),
   ),
-  settings: AppSettings(),
   requestPhoneCode: (phone) async => NativePhoneChallenge(
     txn: 'txn',
     codeLength: 6,

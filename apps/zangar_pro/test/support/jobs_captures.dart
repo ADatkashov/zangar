@@ -346,10 +346,6 @@ void registerJobsCaptures() {
       ),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.enterText(
-          find.byKey(const Key('est-note')),
-          'Демонтаж старого смесителя, установка нового, подключение и проверка на протечки.',
-        );
         await addEstimateLine(t, 'line-kind-material', 'Смеситель кухонный', '35000');
         await addEstimateLine(t, 'line-kind-service', 'Установка смесителя', '12000');
         FocusManager.instance.primaryFocus?.unfocus();
