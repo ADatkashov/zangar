@@ -2104,40 +2104,19 @@ def capture_client_checkout(package, output):
         raise
 
 
-def _checkout_flow(package, output):
-    adb("shell", "cmd", "uimode", "night", "no")
-    # Sign-in now arrives via the guest profile, so the shell opens on the Profile tab (runs 49114022093/
-    # 49114642310 timed out here on Profile). Go Home explicitly first.
-    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
-    time.sleep(10)  # Home loads its featured cards from the API
-    open_faucet_from_catalog(package)
-    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "service details", 120)
-    tap(labelled(nodes(package), ORDER_BUTTON))
-    on_details = lambda tree: labelled(tree, {"Оформление заказа"}) is not None and labelled(tree, {"Дата и время"}) is not None
-    wait_for(package, on_details, "checkout details", 60)
-    time.sleep(3)
-    toggle_variants(package, output, "1-details", on_details)
+def _checkout_time(package):
+    """Tomorrow's first free slot (today may have none left), unless a restored draft already has a time."""
+    if labelled(nodes(package), {"Выберите время"}) is None:
+        return
+    chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
+    tap(chips[1])
+    tap(wait_for(package, free_slot, "free time slot", 60))
+    wait_for(package, lambda tree: True if tree and labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
 
-    # time: tomorrow's first free slot (today may have none left), then the description and urgency
-    # A checkout draft from an earlier run is restored by the app (date, time, description and urgency already filled): keep it,
-    # re-entering would append to the description and toggle urgency off.
-    wait_for(package, lambda tree: labelled(tree, {"Дата и время"}), "date and time section")
-    if containing(nodes(package), "E2E_checkout_check") is None:
-        # Since V3.1 the day strip and the slots are on the form.
-        chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
-        tap(chips[1])
-        tap(wait_for(package, free_slot, "free time slot", 60))
-        wait_for(package, lambda tree: True if tree and labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
-        tap(wait_for(package, editable, "description field"))
-        enter("E2E_checkout_check")
-        hide_keyboard()
-        urgent = _swipe_until_found(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch")
-        tap(urgent)
-        time.sleep(2)
-    capture_png(output.with_name(output.stem + "-1-details-filled" + output.suffix))
-    tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
 
-    # address: typed by hand
+def _checkout_address(package, output):
+    """Opens the address page from its row, types an address if the draft has none and saves back to the checkout."""
+    tap(_find_in_list(package, lambda tree: first_found(containing(tree, "Укажите адрес"), containing(tree, "Abaya_1")), "address row"))
     on_address = lambda tree: containing(tree, "Улица и дом") is not None  # the title differs between builds
     wait_for(package, on_address, "address step", 60)
     time.sleep(6)  # tiles come from the public OSM server
@@ -2153,14 +2132,44 @@ def _checkout_flow(package, output):
         tap(wait_for(package, lambda tree: containing(tree, "как адрес"), "use typed address", 30))
         wait_for(package, lambda tree: containing(tree, "Abaya_1"), "typed address on the form", 30)
     capture_png(output.with_name(output.stem + "-2-address-filled" + output.suffix))
-    tap(wait_for(package, lambda tree: labelled(tree, {"Далее", "Сохранить адрес"}), "next button"))
+    tap(wait_for(package, lambda tree: labelled(tree, {"Сохранить адрес"}), "save address button"))
 
-    # confirmation
-    submit_labels = {"Отправить заказ", "Подтвердить заказ"}  # the CTA of the confirmation step was renamed in the reference redesign
-    on_confirm = lambda tree: labelled(tree, submit_labels) is not None
-    wait_for(package, on_confirm, "confirmation step", 60)
-    toggle_variants(package, output, "3-confirm", on_confirm)
-    tap(labelled(nodes(package), submit_labels))
+
+def _checkout_extras(package):
+    """Urgency and the description. A draft restored from an earlier run keeps both: entering again would undo them."""
+    row = _find_in_list(package, lambda tree: containing(tree, "Описание и фото"), "description row")
+    if "E2E_checkout_check" in row.get("text", "") + row.get("content-desc", ""):
+        return
+    tap(_scroll_back_until_found(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch"))
+    time.sleep(2)
+    tap(_find_in_list(package, lambda tree: containing(tree, "Описание и фото"), "description row"))
+    tap(wait_for(package, editable, "description field"))
+    enter("E2E_checkout_check")
+    hide_keyboard()
+    tap(wait_for(package, lambda tree: labelled(tree, {"Готово"}), "done button"))
+    wait_for(package, lambda tree: labelled(tree, {"Отправить заказ"}), "back on checkout")
+
+
+def _checkout_flow(package, output):
+    adb("shell", "cmd", "uimode", "night", "no")
+    # Sign-in now arrives via the guest profile, so the shell opens on the Profile tab (runs 49114022093/
+    # 49114642310 timed out here on Profile). Go Home explicitly first.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
+    time.sleep(10)  # Home loads its featured cards from the API
+    open_faucet_from_catalog(package)
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "service details", 120)
+    tap(labelled(nodes(package), ORDER_BUTTON))
+    on_details = lambda tree: labelled(tree, {"Оформление заказа"}) is not None and labelled(tree, {"Дата и время"}) is not None
+    wait_for(package, on_details, "checkout details", 60)
+    time.sleep(3)
+    toggle_variants(package, output, "1-details", on_details)
+
+    _checkout_time(package)
+    _checkout_address(package, output)
+    _checkout_extras(package)
+    capture_png(output.with_name(output.stem + "-1-details-filled" + output.suffix))
+    # Since #1572 the checkout is one screen: the pinned button sends the order, there is no confirmation step.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Отправить заказ"}), "send order button"))
 
     # order placed: the number comes from the server
     placed = lambda tree: labelled(tree, {"Заказ оформлен!"}) is not None
