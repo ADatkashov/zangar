@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/phone_queue.dart' show phoneQueue;
+import 'control_domain.dart';
 import 'control_phone_bar.dart';
 import 'control_section.dart';
 
@@ -51,3 +53,18 @@ class PhoneSubPages {
 /// The back bar of [page], else the section's [root] bar.
 PreferredSizeWidget phoneShellBar(BuildContext context, PhoneSubPage? page, PreferredSizeWidget root) =>
     page == null ? root : controlPhoneBackBar(context, title: page.title, onBack: page.onBack);
+
+/// [reported] by the open section, else the section itself where the frames draw it as a page: Finance on a phone has
+/// Back and no bell (Figma 127:286180).
+PhoneSubPage? phoneSectionPage(
+  BuildContext context,
+  PhoneSubPage? reported, {
+  required ControlDomain? domain,
+  required ControlSection section,
+  required String title,
+  required VoidCallback onBack,
+}) {
+  if (reported != null) return reported;
+  if (domain != null || section != ControlSection.finance || !phoneQueue(context)) return null;
+  return (title: title, onBack: onBack);
+}

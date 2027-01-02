@@ -350,14 +350,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
         selected: i.id == selected?.id,
         onTap: wide ? () => setState(() => _selected = i) : () => _open(i),
       ),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Text(
-        '${s['supShown']}: ${_items.length} / $_total',
-        key: const Key('support-shown'),
-        style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted),
-      ),
-    ),
+    if (!phone || _items.length < _total) _shownLine(context, s),
     if (_items.length < _total)
       Align(
         alignment: Alignment.centerLeft,

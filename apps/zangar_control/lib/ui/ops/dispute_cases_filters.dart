@@ -27,6 +27,33 @@ extension _DisputeCasesFilters on _DisputeCasesViewState {
     );
   }
 
+  Widget _companyMenu(BuildContext context) => V31Menu(
+    prefix: 'disputes-company',
+    label: _companies[_partnerId] ?? dv(context, 'company'),
+    options: [(null, dv(context, 'allCompanies')), for (final e in _companies.entries) (e.key, e.value)],
+    selected: _partnerId,
+    onSelected: (v) => _query(() => _partnerId = v),
+  );
+
+  /// Frame 127:249290: the four status chips on the left, reason, company and period on the right.
+  Widget _historyBar(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 16,
+    runSpacing: 4,
+    children: [
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final (value, label) in _statusOptions(context).skip(1))
+            V31Pill(key: Key('seg-$value'), label: label, selected: _effectiveStatus == value, onTap: () => _setStatus(value)),
+        ],
+      ),
+      Wrap(spacing: 8, runSpacing: 4, children: [_reasonMenu(context), if (_companies.isNotEmpty) _companyMenu(context), _periodPill()]),
+    ],
+  );
+
   Widget _periodPill() => DisputePeriodPill(range: _range, onChanged: (v) => _query(() => _range = v));
 
   Widget _searchField(BuildContext context) =>

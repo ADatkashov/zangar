@@ -41,7 +41,6 @@ extension _ReviewsQueuePhone on _ReviewsQueueViewState {
       ),
       ..._stateNote(),
       Expanded(child: _content(s)),
-      ?_pager(),
     ],
   );
 
