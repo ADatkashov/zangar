@@ -10,7 +10,6 @@ import 'package:zangar_business/ui/dispute_detail_screen.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
 import 'package:zangar_business/ui/estimate_detail_screen.dart';
 import 'package:zangar_business/ui/order_history_screen.dart';
-import 'package:zangar_business/ui/today_screen.dart';
 
 import 'support/shot.dart';
 import 'capture_fixtures.dart';
@@ -561,9 +560,5 @@ void registerOrdersCaptures() {
       currency: 'KZT',
     );
     await captureScreen(t, 'order_photos', OrderPhotosScreen(api: a, order: done));
-  });
-
-  testWidgets('capture today', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'today', TodayScreen(api: captureOrdersApi(), now: DateTime(2026, 12, 14, 12)));
   });
 }

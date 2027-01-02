@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
@@ -6,7 +5,6 @@ import 'package:zangar_business/services/services_api.dart';
 import 'package:zangar_business/ui/employee_reviews_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/service_categories_screen.dart';
-import 'package:zangar_business/ui/today_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'service_fixtures.dart' show FakeServices;
@@ -77,71 +75,6 @@ Future<void> pumpScreen(WidgetTester t, Widget child, {Size size = const Size(40
 }
 
 void main() {
-  final today = DateTime(2026, 12, 8, 12);
-
-  testWidgets('today: real counters, completion rate and the orders that need a decision', (t) async {
-    final api = FakeApi([
-      job(OrderStatus.pending, id: 'new', slot: DateTime(2026, 12, 8, 10), number: 'Z-100001', urgent: true),
-      job(OrderStatus.confirmed, id: 'unassigned', slot: DateTime(2026, 12, 8, 11)),
-      job(OrderStatus.confirmed, id: 'assigned', slot: DateTime(2026, 12, 8, 12), specialist: 'sp1'),
-      job(OrderStatus.completed, id: 'done', slot: DateTime(2026, 12, 8, 13), specialist: 'sp1'),
-      job(OrderStatus.cancelled, id: 'gone', slot: DateTime(2026, 12, 8, 14)),
-      job(OrderStatus.pending, id: 'tomorrow', slot: DateTime(2026, 12, 9, 10)),
-    ]);
-    await pumpScreen(t, TodayScreen(api: api, now: today));
-
-    expect(find.text('8 дек, вт'), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('today-orders-count'))).data, '5');
-    expect(t.widget<Text>(find.byKey(const Key('today-completion'))).data, '20%');
-    expect(find.descendant(of: find.byKey(const Key('today-in-work')), matching: find.text('2')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('today-waiting')), matching: find.text('1')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('today-completed')), matching: find.text('1')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('today-cancelled')), matching: find.text('1')), findsOneWidget);
-    // Only the unconfirmed request and the confirmed one without a specialist need a decision; tomorrow is not today.
-    expect(find.byKey(const Key('today-attention-new')), findsOneWidget);
-    expect(find.text('Требуют внимания (2)'), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('today-attention-unassigned')), 200);
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('today-attention-unassigned')), findsOneWidget);
-    expect(find.byKey(const Key('today-attention-assigned')), findsNothing);
-    expect(find.byKey(const Key('today-attention-tomorrow')), findsNothing);
-
-    await t.tap(find.byKey(const Key('today-attention-unassigned')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('action-assign')), findsOneWidget);
-  });
-
-  testWidgets('today: a long state label stays on one line in a narrow tile', (t) async {
-    await pumpScreen(t, TodayScreen(api: FakeApi([]), now: today), size: const Size(360, 800));
-
-    for (final tile in ['today-in-work', 'today-waiting', 'today-completed', 'today-cancelled']) {
-      final label = find.descendant(of: find.byKey(Key(tile)), matching: find.byType(Text)).last;
-      final paragraph = t.renderObject<RenderParagraph>(label);
-      expect(paragraph.size.height, lessThan(paragraph.getMaxIntrinsicHeight(double.infinity) * 1.5), reason: tile);
-    }
-  });
-
-  testWidgets('today: an attention row names the service category when the catalog has it', (t) async {
-    final api = FakeApi([
-      Order(id: 'n', orderNumber: 'Z-1', status: OrderStatus.pending, serviceId: 's1', serviceTitle: 'Замена розетки', slot: DateTime(2026, 12, 8, 10), street: '-', apartment: '-', version: 1),
-    ]);
-    final services = FakeServices(const [
-      OfferService(id: 's1', title: 'Замена розетки', summary: '', priceFrom: 1, masterName: '', included: [], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: true, categoryId: 'c1'),
-    ]);
-    await pumpScreen(t, TodayScreen(api: api, services: services, now: today));
-    await t.scrollUntilVisible(find.byKey(const Key('today-attention-n')), 200);
-    expect(find.text('Электрика · Замена розетки'), findsOneWidget);
-  });
-
-  testWidgets('today: an empty day is explicit and a failed load retries', (t) async {
-    final api = FakeApi([])..listError = const OrdersApiException(502, 'http_502');
-    await pumpScreen(t, TodayScreen(api: api, now: today));
-    expect(find.byKey(const Key('today-error')), findsOneWidget);
-    api.listError = null;
-    await t.tap(find.text('Повторить'));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('today-empty')), findsOneWidget);
-  });
 
   testWidgets('employee: profile, the specialist orders with real tab counts, and deactivate/activate through the server', (t) async {
     final api = FakeApi([
@@ -351,14 +284,11 @@ void main() {
   });
 
   for (final lang in ['ru', 'kk', 'en']) {
-    testWidgets('$lang, dark, 320dp at 200% text: no overflow on today, employee and categories', (t) async {
+    testWidgets('$lang, dark, 320dp at 200% text: no overflow on employee and categories', (t) async {
       final orders = FakeApi([
         job(OrderStatus.pending, id: 'new', slot: DateTime(2026, 12, 8, 10), number: 'Z-100001', urgent: true),
         job(OrderStatus.confirmed, id: 'assigned', slot: DateTime(2026, 12, 8, 12), specialist: 'sp1'),
       ]);
-      await pumpScreen(t, TodayScreen(api: orders, now: today), size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
-      expect(t.takeException(), isNull);
-
       await pumpScreen(t, EmployeeScreen(api: orders, specialist: erlan), size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
       expect(t.takeException(), isNull);
 

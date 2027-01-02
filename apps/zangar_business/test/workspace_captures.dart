@@ -210,8 +210,6 @@ void registerWorkspaceCaptures() {
       api: api,
       services: FakeServices(const []),
       openQueue: () {},
-      openServices: () {},
-      openTeam: () {},
       openProfile: () {},
       openNotifications: () {},
       companyLoader: (_) async => const CompanyProfile(tradeName: 'Мастер Сервис Алматы', status: 'ACTIVE', city: 'Алматы'),

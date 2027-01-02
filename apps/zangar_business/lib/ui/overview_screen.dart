@@ -24,20 +24,17 @@ import 'v31_domain_switch.dart';
 import 'v31_work_theme.dart';
 import '../payments/orders_payments.dart';
 import '../payments/payment_models.dart';
-import 'today_screen.dart';
 import '../realtime/live_reload.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 
 /// Business home (V3.1 «Сегодня · входящие», BZ-V3-020): the request to decide first, the counters from the real
-/// lists and settlement ledger, what else needs attention, today's orders and the remaining actions.
+/// lists and settlement ledger, what else needs attention, and today's orders.
 class OverviewScreen extends StatefulWidget {
   const OverviewScreen({
     super.key,
     required this.api,
     required this.services,
     required this.openQueue,
-    required this.openServices,
-    required this.openTeam,
     required this.openProfile,
     required this.openNotifications,
     this.openCalendar,
@@ -48,8 +45,6 @@ class OverviewScreen extends StatefulWidget {
   final OrdersApi api;
   final ServicesApi services;
   final VoidCallback openQueue;
-  final VoidCallback openServices;
-  final VoidCallback openTeam;
   final VoidCallback openProfile;
   final VoidCallback openNotifications;
 
@@ -218,12 +213,6 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     if (choice != null && mounted) await _decide(order, OrderAction.decline, reason: choice.reason, comment: choice.comment);
   }
 
-  void _openToday() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => TodayScreen(api: widget.api, services: widget.services)),
-    );
-  }
-
   void _openSchedule() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => ScheduleScreen(api: widget.api)),
@@ -390,22 +379,6 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
             ])),
             for (final order in today)
               KeyedSubtree(key: Key('overview-order-${order.id}'), child: QueueRow(order: order, today: true, onTap: () => _openOrder(order))),
-            if (upcoming.isNotEmpty) _inset(HomeSection(s['v2Upcoming'])),
-            for (final order in upcoming)
-              KeyedSubtree(key: Key('overview-order-${order.id}'), child: QueueRow(order: order, today: false, onTap: () => _openOrder(order))),
-            _inset(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              HomeSection(s['v2Quick']),
-              ZV31ListGroup(children: [
-                for (final (key, title, action) in [
-                  ('qa-add-service', s['qaAddService'], widget.openServices),
-                  ('qa-team', s['qaTeam'], widget.openTeam),
-                  ('qa-today', s['qaAnalytics'], _openToday),
-                  if (widget.api is HttpOrdersApi && access.canHandlePayments)
-                    ('qa-payments', s['payHubTitle'], () => openCompanyPayments(context, widget.api as HttpOrdersApi)),
-                ])
-                  ZV31ListRow(key: Key(key), title: title, onTap: action),
-              ]),
-            ])),
           ]),
         ),
       ),

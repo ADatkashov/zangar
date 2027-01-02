@@ -216,7 +216,7 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | BZ-HS-011 | Home dashboard — variant A (first) | VISUALLY_VERIFIED | overview_screen.dart, home_shell.dart | light | ru |
 | BZ-HS-012 | Home dashboard — variant B | REFERENCE_IMPORTED | - | light | ru |
 | BZ-HS-013 | Home dashboard — variant C | REFERENCE_IMPORTED | - | light | ru |
-| BZ-HS-014 | Today summary (KPIs, needs attention) | VISUALLY_VERIFIED | today_screen.dart | light | ru |
+| BZ-HS-014 | Today summary (KPIs, needs attention) | VISUALLY_VERIFIED | overview_screen.dart | light | ru |
 | BZ-HS-015 | Notifications | VISUALLY_VERIFIED | notifications_screen.dart | light | ru |
 | BZ-HS-016 | Orders list | VISUALLY_VERIFIED | queue_screen.dart | light | ru |
 | BZ-HS-017 | New order incoming (accept/decline, timer) | VISUALLY_VERIFIED | incoming_order_screen.dart | light | ru |

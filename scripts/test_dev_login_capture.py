@@ -175,12 +175,6 @@ class DeviceCaptureTest(unittest.TestCase):
             capture_script["BUSINESS_LOCALES"],
             {"ru": ("ru-RU", "Заказы"), "kk": ("kk-KZ", "Тапсырыстар")},
         )
-        self.assertIn("Сводка за сегодня", capture_script["BUSINESS_TODAY_TITLES"])
-        self.assertIn("Бүгінгі қорытынды", capture_script["BUSINESS_TODAY_TITLES"])
-        self.assertEqual(
-            capture_script["BUSINESS_TODAY_ORDERS"],
-            {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"},
-        )
         # Order screens name the order by its number.
         self.assertEqual(capture_script["BUSINESS_ORDER_TITLES"], ("№Z-",))
         self.assertIn("Әзірге өтінім жоқ", capture_script["BUSINESS_EMPTY_ORDERS"])
@@ -541,14 +535,6 @@ class ProSubScreenCaptureTest(unittest.TestCase):
         self.assertEqual(taps, ["Выходные дни\nОтпуск, праздник, больничный"])
         self.assertEqual(shots, ["time-off"])
         self.assertEqual(keys, ["KEYCODE_BACK"])
-
-
-class BusinessFlowOrderTest(unittest.TestCase):
-    def test_today_summary_runs_after_every_other_capture(self):
-        """Opening it has killed the CI emulator (QA-0026): anything after it would be lost."""
-        flow = inspect.getsource(capture_script["_business_flow"])
-        tail = flow[flow.index('capture_png(screen("today-summary"))'):]
-        self.assertEqual(1, tail.count("capture_png("), "only the summary itself is captured from here on")
 
 
 class HomeScrollTest(unittest.TestCase):
