@@ -197,6 +197,8 @@ abstract class ServicesApi {
   Future<GalleryUpload> requestGalleryUpload(String serviceId, {required String contentType, required int sizeBytes});
 
   /// Confirms one uploaded gallery image by its revision.
+  /// Marks the price of a new service as fixed; the content write replaces the work list, so [works] go with it.
+  Future<void> setFixedPrice(String serviceId, List<String> works);
   Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision});
 
   /// The own gallery rows in display order, including hidden ones (read side of the upload flow).
@@ -393,5 +395,14 @@ class HttpServicesApi implements ServicesApi {
       // not a problem body: keep the status-based code
     }
     throw ServicesApiException(res.statusCode, code);
+  }
+
+  @override
+  Future<void> setFixedPrice(String serviceId, List<String> works) async {
+    final res = await send(() => _req('PUT', '/api/v1/partner/services/$serviceId/content', {
+      'priceType': 'fixed',
+      'works': [for (final w in works) {'titleRu': w}],
+    })).timeout(timeout);
+    if (res.statusCode != 204 && res.statusCode != 200) throw ServicesApiException(res.statusCode, 'http_${res.statusCode}');
   }
 }
