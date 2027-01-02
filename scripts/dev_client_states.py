@@ -150,6 +150,9 @@ def passkeys(ui, package, number, shot):
         tour.open("Безопасность")
         time.sleep(5)
         tour.shot("security-passkeys")
+        tour.open("Мои Passkey")
+        time.sleep(5)
+        tour.shot("passkey-list")
 
     tour.step("passkeys", action)
     print(f"Client passkeys: captured {len(tour.seen)}", flush=True)
