@@ -5,7 +5,9 @@
   "53162937744",
   "53175928089",
   "53185843289",
-  "53196773001"
+  "53196773001",
+  "53220873816",
+  "53215894487"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -14,9 +16,9 @@
    "note": "major: four-petal logo stacked over a large wordmark, frame has the Z mark inline; lighter gradient with wave shapes, frame is dark navy/violet with soft glows; tagline and dots sit much lower. splash-1..3 are blank white before it. STALE: captured before PR #1392 changed the splash; recapture"
   },
   "BZ-HS-002": {
-   "status": "match",
-   "run": "53196773001",
-   "note": "light+dark (empty state). minor: country code selector, \"Войти с Passkey\" link, disabled button until a number is typed"
+   "status": "differs",
+   "run": "53220873816",
+   "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Disabled button is the empty state"
   },
   "BZ-HS-003": {
    "status": "not_captured",
@@ -25,28 +27,28 @@
   },
   "BZ-HS-004": {
    "status": "differs",
-   "run": "53196773001",
-   "note": "light+dark (empty form). major on screen: \"Условия\" and \"Конфиденциальность\" links are not shown. Expected on DEV: onboarding_fields.dart hides them when the consent policy is testOnly, so no layout fix is indicated; those links stay unverified. minor: DEV test-consent line"
+   "run": "53220873816",
+   "note": "light+dark. Unmocked DEV test-consent line. \"Условия\"/\"Конфиденциальность\" links not shown: expected on DEV (hidden when consent policy is testOnly), unverified"
   },
   "BZ-HS-005": {
    "status": "match",
-   "run": "53196773001",
+   "run": "53220873816",
    "note": "light+dark (empty form). minor: tighter vertical spacing"
   },
   "BZ-HS-006": {
    "status": "match",
-   "run": "53196773001",
+   "run": "53220873816",
    "note": "light+dark (empty form). minor: tighter vertical spacing"
   },
   "BZ-HS-007": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53220873816",
+   "note": "light+dark. Unmocked: briefcase image under \"Компания\"; extra rows \"Официальное название\", \"Сфера деятельности\", \"Описание\""
   },
   "BZ-HS-008": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53220873816",
+   "note": "light+dark. major: the current step \"Проверка данных\" is not marked (frame: filled radio and bold). minor: tighter row spacing"
   },
   "BZ-HS-009": {
    "status": "not_captured",
@@ -61,7 +63,7 @@
   "BZ-HS-011": {
    "status": "not_captured",
    "run": null,
-   "note": "frame state has a new incoming request card; DEV had none. The rest of Today (run 53185843289) shows no major difference"
+   "note": "frame state has a new incoming request card; DEV had none in run 53215894487 (light+dark) either. Visible rest: unmocked \"Details\" link"
   },
   "BZ-HS-012": {
    "status": "unmapped",
@@ -74,9 +76,9 @@
    "note": "Obsolete dashboard variants; V3.1 comparison frames are different designs"
   },
   "BZ-HS-014": {
-   "status": "match",
-   "run": "53185843289",
-   "note": "covered by 127:140625 (gaps.json). KPI card and attention row match, light and dark seen. minor: extra \"Details\" link, \"Revenue\" for \"Оплачено\", no city in the header date, English locale"
+   "status": "differs",
+   "run": "53215894487",
+   "note": "covered by 127:140625. light+dark. Unmocked: \"Details\" link on the KPI card. Otherwise matches; \"In progress\" chip now violet"
   },
   "BZ-HS-015": {
    "status": "not_captured",
@@ -86,17 +88,17 @@
   "BZ-HS-016": {
    "status": "differs",
    "run": "53160023031",
-   "note": "major: \"Дом и ремонт / Красота\" segmented control missing; \"В работе\" chip is orange with clock, frame violet with info icon. minor: date group headers, row subtitle content. Today (run 53185843289) does show the switch"
+   "note": "major: \"Дом и ремонт / Красота\" segmented control missing; \"В работе\" chip is orange with clock, frame violet with info icon. minor: date group headers, row subtitle content. Today (run 53185843289) does show the switch. STALE: changed by #1447 after this capture; recapture"
   },
   "BZ-HS-017": {
-   "status": "match",
+   "status": "differs",
    "run": "53167425138",
-   "note": "minor: extra \"Срочный\" chip and title chevron; \"от\" price; no client photo thumbnails (none shown for this DEV order, so that element is not verified); English locale capture"
+   "note": "Unmocked (owner rule): extra \"Срочный\" chip and title chevron"
   },
   "BZ-HS-018": {
-   "status": "match",
+   "status": "differs",
    "run": "53167425138",
-   "note": "covered by 127:141441 (gaps.json); same capture and minor notes as BZ-HS-017"
+   "note": "Unmocked (owner rule): same capture as BZ-HS-017: extra \"Срочный\" chip and title chevron"
   },
   "BZ-HS-019": {
    "status": "match",
@@ -126,7 +128,7 @@
   "BZ-HS-024": {
    "status": "differs",
    "run": "53160023031",
-   "note": "major: extra large map with two buttons; \"Открыть спор\" where frame has \"Перенести\"; extra site-photo section. Estimate row differs by data. Top of screen seen only dimmed in the call-session capture"
+   "note": "major: extra large map with two buttons; \"Открыть спор\" where frame has \"Перенести\"; extra site-photo section. Estimate row differs by data. Top of screen seen only dimmed in the call-session capture. STALE: changed by #1458 after this capture; recapture"
   },
   "BZ-HS-025": {
    "status": "not_captured",
@@ -169,9 +171,9 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-033": {
-   "status": "match",
+   "status": "differs",
    "run": "53160023031",
-   "note": "minor: extra \"На модерации\" chip (clipped); kebab instead of chevron; order count line; category icons where no photo"
+   "note": "Unmocked (owner rule): extra \"На модерации\" chip, kebab menu instead of chevron, order-count line"
   },
   "BZ-HS-034": {
    "status": "not_captured",
@@ -204,9 +206,9 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-040": {
-   "status": "match",
+   "status": "differs",
    "run": "53160023031",
-   "note": "minor: \"Добавить фото\" placeholder (no photo on DEV); extra \"На дому\" line"
+   "note": "Unmocked (owner rule): extra \"На дому\" line"
   },
   "BZ-HS-041": {
    "status": "not_captured",
@@ -259,19 +261,19 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-051": {
-   "status": "match",
+   "status": "differs",
    "run": "53160023031",
-   "note": "minor: extra calendar icon; no specialty line; all days off (DEV data)"
+   "note": "Unmocked (owner rule): extra calendar icon in the specialist row"
   },
   "BZ-HS-052": {
    "status": "differs",
    "run": "53160023031",
-   "note": "major: KPI set differs (Выполнено/Средний рейтинг/Активных vs Заказы/Выполнено/Рейтинг); \"Выполненные заказы\" and \"Популярные услуги\" instead of \"Заказы по дням\" and \"Нагрузка мастеров\" (within visible area); extra \"Период\" tab"
+   "note": "major: KPI set differs (Выполнено/Средний рейтинг/Активных vs Заказы/Выполнено/Рейтинг); \"Выполненные заказы\" and \"Популярные услуги\" instead of \"Заказы по дням\" and \"Нагрузка мастеров\" (within visible area); extra \"Период\" tab. STALE: changed by #1446 after this capture; recapture"
   },
   "BZ-HS-053": {
    "status": "differs",
    "run": "53160023031",
-   "note": "major: extra \"Список\" tab, week navigator, day heading, three stat cards and a \"График · — · —\" footer. Screen changed by PR #1350 after this capture: recapture"
+   "note": "major: extra \"Список\" tab, week navigator, day heading, three stat cards and a \"График · — · —\" footer. Screen changed by PR #1350 after this capture: recapture. STALE: changed by #1451 after this capture; recapture"
   },
   "BZ-HS-054": {
    "status": "not_captured",
@@ -321,7 +323,7 @@
   "BZ-HS-063": {
    "status": "differs",
    "run": "53160023031",
-   "note": "major: \"Логотип\" row missing; \"Вид деятельности\" field replaced by \"Описание деятельности\" textarea with counter. Fields empty on DEV"
+   "note": "major: \"Логотип\" row missing; \"Вид деятельности\" field replaced by \"Описание деятельности\" textarea with counter. Fields empty on DEV. STALE: changed by #1449 after this capture; recapture"
   },
   "BZ-HS-064": {
    "status": "not_captured",
@@ -331,7 +333,7 @@
   "BZ-HS-065": {
    "status": "differs",
    "run": "53160023031",
-   "note": "same frame 127:142668 and capture as BZ-HS-053; recapture after PR #1350"
+   "note": "same frame 127:142668 and capture as BZ-HS-053; recapture after PR #1350. STALE: changed by #1451 after this capture; recapture"
   },
   "BZ-HS-066": {
    "status": "not_captured",
@@ -356,9 +358,9 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 13,
-  "differs": 9,
-  "not_captured": 39,
+  "match": 6,
+  "differs": 18,
+  "not_captured": 37,
   "unmapped": 8
  }
 }
