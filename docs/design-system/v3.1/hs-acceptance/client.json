@@ -54,7 +54,8 @@
   "53291922269",
   "53293506739",
   "53293975822",
-  "53294345029"
+  "53294345029",
+  "53301881835"
  ],
  "screens": {
   "CL-HS-001": {
@@ -175,9 +176,9 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "CL-HS-024": {
-   "status": "differs",
-   "run": "53283857757",
-   "note": "The app draws the old mark (overlapping shapes, gradient; diagonal ends stick out), not the owner-approved V3.1/Logo 149:980605 (flat, accepted 2027-01-02). Otherwise frames 5–6 as 127:102718 (#1578); the lit dot is animation; frames 2–4 are the native violet launch screen without the mark, not judged."
+   "status": "match",
+   "run": "53301881835",
+   "note": "Flat V3.1 mark (#1609), text and dots as 127:102718 (frames splash-4/5); the lit dot is animation. splash-2/3 are the native violet launch screen without the mark, not judged."
   },
   "CL-HS-025": {
    "status": "match",
@@ -322,8 +323,8 @@
   }
  },
  "totals": {
-  "match": 42,
-  "differs": 5,
+  "match": 43,
+  "differs": 4,
   "not_captured": 0,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
