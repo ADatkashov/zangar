@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53273135953",
   "53267804007",
   "53266738555",
   "53262175935",
@@ -229,9 +230,9 @@
    "note": "Add-line sheet matches. Minor: unit field is a dropdown."
   },
   "PR-HS-040": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53273135953",
+   "note": "Edit-line sheet matches 127:203097 except one extra field, \"Ед. измерения\" (with \"Количество\" at half width), which this frame does not draw; the add-line frame 127:203071 does. The garbled estimate title behind the sheet is capture input."
   },
   "PR-HS-041": {
    "status": "not_captured",
@@ -483,9 +484,9 @@
  "totals": {
   "screens": 89,
   "match": 57,
-  "differs": 4,
+  "differs": 5,
   "pending_frame_acceptance": 0,
-  "not_captured": 19,
+  "not_captured": 18,
   "unmapped": 9
  }
 }
