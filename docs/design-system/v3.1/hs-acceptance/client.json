@@ -133,7 +133,7 @@
   "CL-HS-022": {
    "status": "differs",
    "run": "53218335045",
-   "note": "Second tab «Салоны · 0» instead of «Мастера»; 171:305687 line «Салоны показываются, только когда направление «Красота» включено.» missing; empty title/copy differ and an extra heart icon."
+   "note": "Tab \"Салоны · 0\" instead of \"Мастера\" (kept: frame 127:104861 draws «В избранное» on a salon; no V3.1 frame draws the tab, RU light search). Empty copy differs; fix in #1478, not recaptured. The salon line of 171:305687 is a hidden layer, not a gap."
   },
   "CL-HS-023": {
    "status": "unmapped",
@@ -153,7 +153,8 @@
   "CL-HS-026": {
    "status": "differs",
    "run": "53222152343",
-   "note": "Extra RU language pill and country/flag selector in the phone field (127:102767 draws a plain field with a phone icon). Minor: longer secure-sign-in text, key icon on Passkey."
+   "note": "Country selector in the phone field is not in the frame; kept by ZANGAR-CLIENT (shared ZangarPhoneField, needed for foreign numbers). Extra language pill fixed in #1478, not recaptured.",
+   "deviation": "recorded"
   },
   "CL-HS-027": {
    "status": "not_captured",
