@@ -37,12 +37,9 @@ class OrderHeadline extends StatelessWidget {
         Text(when, style: ZV31Text.body.copyWith(color: z.inkMuted)),
         if (price != null) Text(price, key: const Key('order-price'), style: ZV31Text.section.copyWith(color: z.ink)),
       ]),
-      if (order.urgent || order.materialsNeeded) ...[
+      if (order.materialsNeeded) ...[
         const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          if (order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
-          if (order.materialsNeeded) ZStatusBadge(kind: ZStatusKind.neutral, label: s['materialsNeeded']),
-        ]),
+        ZStatusBadge(kind: ZStatusKind.neutral, label: s['materialsNeeded']),
       ],
     ]);
   }
