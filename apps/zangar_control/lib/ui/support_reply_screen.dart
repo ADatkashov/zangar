@@ -7,6 +7,7 @@ import '../support/support_api.dart';
 import '../support/support_sla_api.dart';
 import 'dispute_v31.dart';
 import 'localization/dispute_v31_loc.dart';
+import 'support_order_block.dart';
 import 'support_triage.dart';
 import 'strings.dart';
 
@@ -53,6 +54,11 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
   String? _error;
   List<ThreadMessage>? _thread;
   bool _threadFailed = false;
+
+  /// On the full page the head follows a priority or assignee change itself; the queue passes a new item otherwise.
+  SupportQueueItem? _changed;
+
+  late final SupportOrderSource? _orderSource = supportOrderSourceOf(widget.api);
 
   @override
   void initState() {
@@ -121,8 +127,6 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     }
   }
 
-  String get _shortId => widget.request.id.length > 8 ? widget.request.id.substring(0, 8) : widget.request.id;
-
   @override
   Widget build(BuildContext context) =>
       RealtimeRefresh(topics: LiveTopics.support, onRefresh: () => _loadThread(quiet: true), child: v31Scope(_screen));
@@ -131,11 +135,11 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final r = widget.request;
-    final item = widget.queueItem;
+    final item = _changed ?? widget.queueItem;
     final slaApi = widget.sla;
     final (kind, badgeLabel) = supportBadge(s, r);
     final tag = item != null
-        ? supportSlaTag(s, item, textKey: widget.embedded ? const Key('triage-sla') : null)
+        ? supportSlaTag(s, item, textKey: const Key('triage-sla'))
         : V31Tag(
             label: badgeLabel,
             icon: kind == ZStatusKind.pending ? Icons.schedule : Icons.check_circle_outline,
@@ -248,7 +252,15 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     );
     final triage = item == null || slaApi == null
         ? null
-        : SupportTriageCard(item: item, api: slaApi, showSla: !widget.embedded, onChanged: widget.onChanged);
+        : SupportTriageCard(
+            item: item,
+            api: slaApi,
+            showSla: false, // the head carries the deadline
+            onChanged: (next) {
+              if (!widget.embedded) setState(() => _changed = next);
+              widget.onChanged?.call(next);
+            },
+          );
     final evidence = _evidence(context, s);
     final order = _orderBlocks(context, s);
     final side = Column(
@@ -299,7 +311,7 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
       ),
     );
     return Scaffold(
-      appBar: AppBar(centerTitle: true, title: Text('#$_shortId')),
+      appBar: AppBar(centerTitle: true, title: Text(s['supSupport'])),
       body: ListView(
         key: const Key('support-detail'),
         padding: const EdgeInsets.all(16),
@@ -331,11 +343,10 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     );
   }
 
-  /// What is known about the request and its order; the queue row carries only the order number.
+  /// The order of the request. The full page draws what frame 127:245945 puts beside the thread.
   List<Widget> _orderBlocks(BuildContext context, Strings s) {
     final r = widget.request;
-    final (_, badgeLabel) = supportBadge(s, r);
-    final hasOrder = r.orderNumber.isNotEmpty || r.serviceTitle.isNotEmpty || (r.specialistName ?? '').isNotEmpty;
+    final noOrder = V31Heading(dv(context, 'noOrder'));
     if (widget.embedded) {
       // The head already carries category and dates; the column shows the order only.
       return [
@@ -343,7 +354,7 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
           key: const Key('support-order-info'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            V31Heading(r.orderNumber.isEmpty ? dv(context, 'noOrder') : '${s['supThOrder']} №${r.orderNumber}'),
+            r.orderNumber.isEmpty ? noOrder : V31Heading('${s['supThOrder']} №${r.orderNumber}'),
             if (r.serviceTitle.isNotEmpty) V31Line(s['supService'], r.serviceTitle),
             if ((r.specialistName ?? '').isNotEmpty) V31Line(s['supSpecialist'], r.specialistName!),
             if (r.slot != null) V31Line(s['odWhen'], formatWhen(s.lang, r.slot!)),
@@ -352,41 +363,7 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
       ];
     }
     return [
-      Column(
-        key: const Key('support-facts'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          V31Heading(s['supTicket']),
-          V31Line(s['supThNumber'], _shortId),
-          V31Line(s['supCreated'], formatWhen(s.lang, r.createdAt)),
-          V31Line(s['supCategory'], categoryLabel(s, r.category)),
-          V31Line(s['supStatus'], badgeLabel),
-        ],
-      ),
-      const SizedBox(height: 16),
-      Column(
-        key: const Key('support-linked'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          V31Heading(s['supLinkedOrder']),
-          V31Line(s['supThOrder'], r.orderNumber.isEmpty ? (r.bookingId ?? '—') : r.orderNumber),
-          if (r.serviceTitle.isNotEmpty) V31Line(s['supService'], r.serviceTitle),
-        ],
-      ),
-      if (hasOrder) ...[
-        const SizedBox(height: 16),
-        Column(
-          key: const Key('support-order-info'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            V31Heading(s['supOrderInfo']),
-            V31Line(s['supThOrder'], r.orderNumber),
-            if (r.serviceTitle.isNotEmpty) V31Line(s['supService'], r.serviceTitle),
-            V31Line(s['supSpecialist'], r.specialistName ?? '—'),
-            if (r.slot != null) V31Line(s['odWhen'], formatWhen(s.lang, r.slot!)),
-          ],
-        ),
-      ],
+      if (r.orderNumber.isEmpty) noOrder else SupportOrderBlock(number: r.orderNumber, source: _orderSource),
     ];
   }
 

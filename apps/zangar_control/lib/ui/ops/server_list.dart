@@ -24,6 +24,7 @@ class ServerList<P> extends StatefulWidget {
     required this.emptyText,
     this.emptyBody,
     this.emptyGlyph,
+    this.footer,
     this.pageSize = 20,
     this.filters,
     this.sizes = const [10, 20, 50],
@@ -46,6 +47,9 @@ class ServerList<P> extends StatefulWidget {
   /// The explanation under [emptyText] and the icon of the V3.1 empty state.
   final String? emptyBody;
   final ZV31Glyph? emptyGlyph;
+
+  /// Drawn under the rows and under the empty state alike: what the screen says whether or not there are rows.
+  final Widget Function(BuildContext context)? footer;
 
   /// V3.1: no card around the rows, the body draws its own table.
   final bool bare;
@@ -176,6 +180,7 @@ class ServerListState<P> extends State<ServerList<P>> {
                   // V3.1 frames draw no footer under a list that fits one page.
                   if (!widget.bare || widget.total(data) > widget.sizes.first) _pager(data),
                 ],
+                if (widget.footer != null && error == null && data != null && !_loading) widget.footer!(context),
               ],
             ),
           ),
