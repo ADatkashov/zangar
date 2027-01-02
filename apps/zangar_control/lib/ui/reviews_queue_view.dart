@@ -10,6 +10,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
 import '../net/server_caps.dart';
+import '../partners/partners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../reviews/review_insights_api.dart';
 import 'access_denied_screen.dart';
@@ -43,6 +44,7 @@ class ReviewsQueueView extends StatefulWidget {
     this.onGoHome,
     this.onGoSettings,
     this.insights,
+    this.partners,
     this.specialistId,
     this.offerId,
     this.onComplaints,
@@ -55,6 +57,9 @@ class ReviewsQueueView extends StatefulWidget {
 
   /// With the insights client the queue also asks for an optional moderation reason and shows the reply thread.
   final ReviewInsightsApi? insights;
+
+  /// Fills the company filter of the wide queue.
+  final PartnersApi? partners;
 
   /// Narrow the queue to one specialist or one service.
   final String? specialistId;
@@ -97,6 +102,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       _filter = false;
       _loadSummary();
       _load();
+      _loadCompanies();
     }
     _loadPending();
   }
@@ -216,6 +222,14 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     rating: _rating,
     onRating: (value) {
       _rating = value == 0 ? null : value;
+      _offset = 0;
+      _load();
+      after?.call();
+    },
+    companies: _companies,
+    company: _partner,
+    onCompany: (value) {
+      _partner = value.isEmpty ? null : value;
       _offset = 0;
       _load();
       after?.call();

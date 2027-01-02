@@ -80,7 +80,7 @@ abstract class ReviewsApi {
   Future<ReviewSummary> summary();
 
   /// Newest first; [published] null returns every review (server caps the list).
-  /// [from]/[to] bound the review creation time; [offerId] and [specialistId] narrow to one service or specialist.
+  /// [from]/[to] bound the review creation time; [offerId] and [specialistId] narrow to one service or specialist, [partnerId] to one company.
   Future<List<ControlReview>> list({
     bool? published,
     String q = '',
@@ -89,6 +89,7 @@ abstract class ReviewsApi {
     DateTime? to,
     String? offerId,
     String? specialistId,
+    String? partnerId,
     int limit = 200,
     int offset = 0,
   });
@@ -118,6 +119,7 @@ class HttpReviewsApi implements ReviewsApi {
     DateTime? to,
     String? offerId,
     String? specialistId,
+    String? partnerId,
     int limit = 200,
     int offset = 0,
   }) async {
@@ -130,6 +132,7 @@ class HttpReviewsApi implements ReviewsApi {
         if (to != null) 'to': to.toUtc().toIso8601String(),
         'offerId': ?offerId,
         'specialistId': ?specialistId,
+        'partnerId': ?partnerId,
         'limit': '$limit',
         'offset': '$offset',
       },

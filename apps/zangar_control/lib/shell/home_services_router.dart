@@ -227,6 +227,7 @@ class HomeServicesRouter {
           : ReviewsScreen(
               key: const Key('section-reviews'),
               api: shell.reviews!,
+              partners: shell.partners,
               onGoHome: () => go(ControlSection.overview),
               onGoSettings: () => go(ControlSection.settings),
             ),

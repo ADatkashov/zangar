@@ -10,6 +10,7 @@ class FakeReviews implements ReviewsApi {
   Object? listError;
   Object? detailError;
   final listCalls = <bool?>[];
+  final partnerCalls = <String?>[];
   final publishCalls = <String>[];
 
   @override
@@ -30,10 +31,12 @@ class FakeReviews implements ReviewsApi {
     DateTime? to,
     String? offerId,
     String? specialistId,
+    String? partnerId,
     int limit = 200,
     int offset = 0,
   }) async {
     listCalls.add(published);
+    partnerCalls.add(partnerId);
     if (listError != null) throw listError!;
     return items
         .where(
