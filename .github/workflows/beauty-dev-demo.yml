@@ -16,6 +16,10 @@ on:
         description: Only delete one synthetic account and check Beauty erases it (Home Services must carry out deletions without grace)
         type: boolean
         default: false
+      states:
+        description: Only keep the Client test login's QA visits in every drawn state, for screen captures
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -32,6 +36,7 @@ jobs:
       BEAUTY_CHECK_BLOCK: ${{ inputs.block_check && '1' || '0' }}
       BEAUTY_SCENARIOS: ${{ inputs.scenarios && '1' || '0' }}
       BEAUTY_DELETION: ${{ inputs.deletion && '1' || '0' }}
+      BEAUTY_STATES: ${{ inputs.states && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

@@ -15,6 +15,7 @@ os.environ.setdefault("HS_URL", "http://unused.invalid")
 import beauty_demo_deletion  # noqa: E402
 import beauty_demo_promo  # noqa: E402
 import beauty_demo_scenarios  # noqa: E402
+import beauty_demo_states  # noqa: E402
 import dev_curated  # noqa: E402
 import kc  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (admin edge-secret header + tolerant sign-in)
@@ -295,6 +296,11 @@ def main():
     expect(salon in json.dumps(public), "the demo salon is not in the public catalogue")
     if os.environ.get("BEAUTY_DELETION") == "1":  # alone: one sign-in more, not the whole walk (shared SMS budget)
         print("DEMO_DELETION", json.dumps(beauty_demo_deletion.run(sys.modules[__name__], session, salon, services[0])))
+        return
+    if os.environ.get("BEAUTY_STATES") == "1":  # alone, like the deletion check: three fixture sign-ins more
+        seeded = beauty_demo_states.run(sys.modules[__name__])
+        print("DEMO_STATES", json.dumps(seeded))
+        expect(not seeded["missing"], "a state is missing, see DEMO_STATES")
         return
     print("DEMO_RESULT", json.dumps({"salon": salon, "services": services, **check_booking(salon, services[0], owner)}))
     print("DEMO_QA_FIXTURES", json.dumps(ensure_qa_fixtures()))
