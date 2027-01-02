@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "orders: all order states for the Client screens; pro: the extra master accounts and orders for the Pro captures"
+        description: "orders: all order states for the Client screens; pro / client: the extra accounts and orders for the Pro / Client captures"
         type: choice
-        options: [orders, pro]
+        options: [orders, pro, client]
         default: orders
 permissions:
   contents: read
@@ -43,5 +43,5 @@ jobs:
           echo "identity=$kc home-services=$hs"
       - name: Seed the synthetic client orders
         env:
-          FIXTURE_SET: ${{ inputs.set == 'pro' && 'pro_data' || 'orders_fixtures' }}
+          FIXTURE_SET: ${{ inputs.set == 'pro' && 'pro_data' || inputs.set == 'client' && 'client_data' || 'orders_fixtures' }}
         run: python -u "services/home-services/ops/dev_${FIXTURE_SET}.py"
