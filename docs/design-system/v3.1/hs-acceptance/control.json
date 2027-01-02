@@ -70,9 +70,9 @@
    "frame": "127:245682"
   },
   "CT-HS-009": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "\"All\" chip and plain rows as framed. Minor: chevron on every row, data. Phone frame is not owner-accepted. Light only.",
+   "note": "\"All\" chip and plain rows as framed. Minor: chevron on every row, data. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422191"
   },
   "CT-HS-010": {
@@ -334,9 +334,9 @@
    "frame": "127:246747"
   },
   "CT-HS-053": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "Services/Cities chips, \"Add service\" and plain rows as framed. Minor: data. Phone frame is not owner-accepted. Light only.",
+   "note": "Services/Cities chips, \"Add service\" and plain rows as framed. Minor: data. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422230"
   },
   "CT-HS-054": {
@@ -448,9 +448,9 @@
    "frame": "127:249290"
   },
   "CT-HS-072": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53270781196",
-   "note": "list, chips and rows match; minor: filter is an icon, frame labels it \"Filters\". Filter chip on this frame was added by ZANGAR-FIGMA and is not owner-accepted. Light only.",
+   "note": "list, chips and rows match; minor: the filter button is icon-only, the frame labels it \"Filters\". Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "127:251977"
   },
   "CT-HS-073": {
@@ -508,9 +508,9 @@
    "frame": "9615:422269"
   },
   "CT-HS-082": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "matches; data only. Phone frame is not owner-accepted. Light only.",
+   "note": "matches; data only. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9630:427459"
   },
   "CT-HS-083": {
@@ -526,9 +526,9 @@
    "frame": "127:250338"
   },
   "CT-HS-085": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "extra filter icon gone; data only. Phone frame is not owner-accepted. Light only.",
+   "note": "extra filter icon gone; data only. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9630:426787"
   },
   "CT-HS-086": {
@@ -544,15 +544,15 @@
    "frame": null
   },
   "CT-HS-088": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "Overview chip, description and four rows as framed. Phone frame is not owner-accepted. Light only.",
+   "note": "Overview chip, description and four rows as framed. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422217"
   },
   "CT-HS-089": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "same capture as CT-HS-088. Phone frame is not owner-accepted. Light only.",
+   "note": "same capture as CT-HS-088. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422217"
   },
   "CT-HS-090": {
@@ -598,9 +598,9 @@
    "frame": "127:251109"
   },
   "CT-HS-097": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "description line, cards and badges gone; tabs, total and rows as framed. Phone frame is not owner-accepted. Light only.",
+   "note": "description line, cards and badges gone; tabs, total and rows as framed. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422243"
   },
   "CT-HS-098": {
@@ -610,9 +610,9 @@
    "frame": "127:246827"
   },
   "CT-HS-099": {
-   "status": "pending_frame_acceptance",
+   "status": "not_captured",
    "run": "53278126972",
-   "note": "full-width Create zone, search and chips match; pager, outline card and description gone. Empty list, row layout not seen. Frame not owner-accepted. Light only.",
+   "note": "controls, tabs, search and chips match the frame; the drawn zone rows were never seen (every capture has an empty list). Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9649:442352"
   },
   "CT-HS-100": {
@@ -628,9 +628,9 @@
    "frame": "9649:443643"
   },
   "CT-HS-102": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "extra tabs, add icon, search and filters gone; Operators chip and rows as framed. Phone frame is not owner-accepted. Light only.",
+   "note": "extra tabs, add icon, search and filters gone; Operators chip and rows as framed. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422204"
   },
   "CT-HS-103": {
@@ -670,9 +670,9 @@
    "frame": null
   },
   "CT-HS-109": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53284009025",
-   "note": "\"Platform\" and the five rows as framed. Phone frame is not owner-accepted. Light only.",
+   "note": "\"Platform\" and the five rows as framed. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422282"
   },
   "CT-HS-110": {
@@ -726,10 +726,10 @@
  },
  "totals": {
   "total": 118,
-  "match": 14,
+  "match": 24,
   "differs": 51,
-  "not_captured": 33,
+  "not_captured": 34,
   "unmapped": 9,
-  "pending_frame_acceptance": 11
+  "pending_frame_acceptance": 0
  }
 }

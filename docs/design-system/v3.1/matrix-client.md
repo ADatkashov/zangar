@@ -85,7 +85,7 @@ Part of [matrix.md](matrix.md), which explains the columns. Figma file `7kPoFF8g
 
 ## V3.1 gaps and proposed frames
 
-- Biometric sign-in setting on Security (CL-HS-038/040): the accepted frame `127:104502` does not draw it. The app keeps the row (without it an enabled lock cannot be turned off). Proposed by ZANGAR-FIGMA at ZANGAR-ORCHESTRATOR's request, **not accepted by the owner**: RU `9664:179063`, RU Dark `9664:179130`, KK `9664:179197`, KK Dark `9664:179264`, EN `9664:179331`, EN Dark `9664:179398` (texts from `packages/zangar_app_lock`, not wired into the prototype).
+- Biometric sign-in setting on Security (CL-HS-038/040): the accepted frame `127:104502` does not draw it. The app keeps the row (without it an enabled lock cannot be turned off). Proposed by ZANGAR-FIGMA at ZANGAR-ORCHESTRATOR's request; **RU light accepted by the owner 2027-01-02** (relayed by ZANGAR-ORCHESTRATOR; other variants not shown to the owner): RU `9664:179063`, RU Dark `9664:179130`, KK `9664:179197`, KK Dark `9664:179264`, EN `9664:179331`, EN Dark `9664:179398` (texts from `packages/zangar_app_lock`, not wired into the prototype).
 
 ## Beauty booking (not active in Production)
 

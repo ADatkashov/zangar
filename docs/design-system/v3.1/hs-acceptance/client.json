@@ -175,7 +175,7 @@
   "CL-HS-024": {
    "status": "differs",
    "run": "53283857757",
-   "note": "Flutter splash (frames 5–6) as 127:102718 (#1578); which dot is lit is animation. Frames 2–4 are the native violet launch screen without the mark, not judged as this frame. The logo mark itself is an open owner decision (V3/Logo is a proposal). Kept as differs: the logo mark is not the frame's V3/Logo, which is an open owner decision (logo-proposal.md). Everything else matches."
+   "note": "The app draws the old mark (overlapping shapes, gradient; diagonal ends stick out), not the owner-approved V3.1/Logo 149:980605 (flat, accepted 2027-01-02). Otherwise frames 5–6 as 127:102718 (#1578); the lit dot is animation; frames 2–4 are the native violet launch screen without the mark, not judged."
   },
   "CL-HS-025": {
    "status": "match",
@@ -248,9 +248,7 @@
   "CL-HS-038": {
    "status": "differs",
    "run": "53223840128",
-   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting. Proposed frame 9664:179063 draws the card; not accepted by the owner, so it does not count.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
+   "note": "Against 127:104502 + accepted 9664:179063: biometric row is a separate card (frame: third row of the sign-in card) with a fingerprint icon (frame: shield). Off switch and «add a fingerprint» subtitle are the capture device's state; session rows are data."
   },
   "CL-HS-039": {
    "status": "differs",
@@ -262,9 +260,7 @@
   "CL-HS-040": {
    "status": "differs",
    "run": "53223840128",
-   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting. Proposed frame 9664:179063 draws the card; not accepted by the owner, so it does not count.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
+   "note": "Against 127:104502 + accepted 9664:179063: biometric row is a separate card (frame: third row of the sign-in card) with a fingerprint icon (frame: shield). Off switch and «add a fingerprint» subtitle are the capture device's state; session rows are data."
   },
   "CL-HS-041": {
    "status": "match",
@@ -296,7 +292,7 @@
   "CL-HS-046": {
    "status": "differs",
    "run": "53285181649",
-   "note": "Logo mark now as in 127:102825 (#1578); texts and buttons match. The mark itself is an open owner decision (V3/Logo is a proposal). Kept as differs: the logo mark is not the frame's V3/Logo, which is an open owner decision (logo-proposal.md). Everything else matches."
+   "note": "The app draws the old mark (overlapping shapes, gradient; diagonal ends stick out), not the owner-approved V3.1/Logo 149:980605 (flat, accepted 2027-01-02). Texts and buttons as 127:102825."
   },
   "CL-HS-047": {
    "status": "match",

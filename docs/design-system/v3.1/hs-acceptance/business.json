@@ -356,9 +356,9 @@
    "note": "Unmocked: \"Привязка к компании\" row. \"Активен\" state, frame shows \"Не подключён\" (DEV data)"
   },
   "BZ-HS-067": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53280816307",
-   "note": "sheet matches 9645:156020, a ZANGAR-FIGMA frame not owner-accepted. Not counted as match"
+   "note": "sheet matches 9645:156020; frame accepted by the owner 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)"
   },
   "BZ-HS-068": {
    "status": "not_captured",
@@ -372,11 +372,11 @@
   }
  },
  "totals": {
-  "denominator": 69,
-  "match": 34,
+  "denominator": 0,
+  "match": 35,
   "differs": 20,
   "not_captured": 6,
   "unmapped": 8,
-  "pending_frame_acceptance": 1
+  "pending_frame_acceptance": 0
  }
 }

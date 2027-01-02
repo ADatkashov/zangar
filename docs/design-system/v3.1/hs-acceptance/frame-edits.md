@@ -29,6 +29,28 @@ Source: the per-app records in `../client.md`, `../business.md`, `../pro.md`, `.
 Ids are RU light; the other five variants were changed the same way and their ids are in those records.
 Fixes made during the earlier V3.1 QA rounds are not listed here.
 
+## Second acceptance, 2027-01-02
+
+Relayed by ZANGAR-ORCHESTRATOR (not typed to ZANGAR-FIGMA): asked in the ORCHESTRATOR chat «Принимаете ли вы макеты 1–11, макет биометрии и новый логотип?», the owner answered «Да, все». Shown in RU light:
+
+| Screen | Frame |
+|---|---|
+| CT-HS-009 | `9615:422191` |
+| CT-HS-053 | `9615:422230` |
+| CT-HS-072 | `127:251977` |
+| CT-HS-082 | `9630:427459` |
+| CT-HS-085 | `9630:426787` |
+| CT-HS-088, 089 | `9615:422217` |
+| CT-HS-097 | `9615:422243` |
+| CT-HS-099 | `9649:442352` |
+| CT-HS-102 | `9615:422204` |
+| CT-HS-109 | `9615:422282` |
+| BZ-HS-067 | `9645:156020` |
+| CL-HS-038, 040 (biometric sign-in) | `9664:179063` |
+| Logo | `V3.1/Logo` `149:980605` |
+
+Nothing else was accepted.
+
 ## Changes to existing frames
 
 | Frame | Change | Asked by |
@@ -64,4 +86,4 @@ Fixes made during the earlier V3.1 QA rounds are not listed here.
 | Control promo codes and campaigns `9630:426786` (drawn after the app) | ORCHESTRATOR for ZANGAR-CONTROL |
 | Business price proposal and days off `9638:147279` (texts and actions from the app) | ORCHESTRATOR |
 | Missing HS frames: `9645:156020`, `9645:156143`, `9645:248411`, `9645:248505`, `9646:433978`, `9647:596858`, `9649:442352`, `9649:443643`, `9647:596998`, `9647:597301` | ORCHESTRATOR |
-| Client `9664:179063`, `9664:179130`, `9664:179197`, `9664:179264`, `9664:179331`, `9664:179398` security with biometric sign-in (drawn after the app; not accepted) | ORCHESTRATOR |
+| Client `9664:179063`, `9664:179130`, `9664:179197`, `9664:179264`, `9664:179331`, `9664:179398` security with biometric sign-in (drawn after the app; RU light `9664:179063` accepted 2027-01-02, see above) | ORCHESTRATOR |
