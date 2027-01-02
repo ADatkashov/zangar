@@ -188,9 +188,12 @@
    "note": "Plain field with phone glyph and lock glyph on Passkey (#1567). Minor: button disabled and field unfocused (empty state)."
   },
   "CL-HS-027": {
-   "status": "not_captured",
+   "status": "differs",
    "run": null,
-   "note": ""
+   "evidence_kind": "harness shot, not DEV",
+   "note": "Test-harness shot (apps/zangar_client/test/v31_entry_shots_test.dart, code-empty.png, origin/main e7e73643, run locally), not DEV. «Продолжить» is enabled with empty cells (frame: disabled). Minor: masked number, timer format.",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md: the light Continue on the code screen stays enabled with empty cells (DEV capture script)."
   },
   "CL-HS-028": {
    "status": "match",
@@ -328,8 +331,8 @@
  },
  "totals": {
   "match": 37,
-  "differs": 8,
-  "not_captured": 2,
+  "differs": 9,
+  "not_captured": 1,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
   "total": 52
