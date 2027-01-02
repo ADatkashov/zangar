@@ -1720,6 +1720,27 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '403': {description: not_a_partner}
         '422': {description: invalid_city}
+  /api/v1/partner/profile/logo:
+    post:
+      operationId: reservePartnerLogo
+      summary: Get a short-lived URL to upload a new company logo (OWNER only)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageSpec'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ImageUpload'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {description: not_a_partner | insufficient_role}
+        '503': {description: storage_not_configured}
+  /api/v1/partner/profile/logo/confirm:
+    post:
+      operationId: confirmPartnerLogo
+      summary: Make the uploaded image the company logo (OWNER only)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageSpec'}}}}
+      responses:
+        '204': {description: saved}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {description: not_a_partner | insufficient_role}
+        '409': {description: not_uploaded}
+        '503': {description: storage_not_configured | storage_unavailable}
   /api/v1/partner/booking-requests/{id}/confirm:
     post:
       operationId: confirmBookingRequest
@@ -8910,6 +8931,7 @@ components:
         phone: {type: [string, 'null']}
         whatsapp: {type: [string, 'null']}
         status: {type: string}
+        hasLogo: {type: boolean}
     PartnerProfileInput:
       type: object
       required: [tradeName, description, city, address, phone]

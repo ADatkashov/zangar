@@ -364,6 +364,8 @@ PUT /api/v1/partner/members/{id}/role primary
 PUT /api/v1/partner/members/{id}/specialist primary
 GET /api/v1/partner/profile primary
 PUT /api/v1/partner/profile primary
+POST /api/v1/partner/profile/logo primary
+POST /api/v1/partner/profile/logo/confirm primary
 GET /api/v1/partner/services/{id}/stats company
 GET /api/v1/partner/team-stats company
 GET /api/v1/partner/specialists/{id}/stats company
