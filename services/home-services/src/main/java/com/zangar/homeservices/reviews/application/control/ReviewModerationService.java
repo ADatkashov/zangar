@@ -38,11 +38,11 @@ public class ReviewModerationService {
 
     @Transactional(readOnly = true)
     public List<ControlReview> list(Boolean published, Integer rating, String q, OffsetDateTime from, OffsetDateTime to,
-                                    UUID offerId, UUID specialistId, int limit, int offset) {
+                                    UUID offerId, UUID specialistId, UUID partnerId, int limit, int offset) {
         if ((rating != null && (rating < 1 || rating > 5)) || q.length() > 120 || limit < 1 || limit > 200 || offset < 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid review filters");
         }
-        return repo.list(published, rating, q, from, to, offerId, specialistId, limit, offset);
+        return repo.list(published, rating, q, from, to, offerId, specialistId, partnerId, limit, offset);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
