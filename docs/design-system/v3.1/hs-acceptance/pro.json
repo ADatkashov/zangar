@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53287280690",
   "53286324708",
   "53286652649",
   "53286918030",
@@ -168,13 +169,13 @@
   },
   "PR-HS-026": {
    "status": "differs",
-   "run": "53277055586",
-   "note": "App shows an \"Открыть на карте\" bottom sheet over the job screen; frame 127:202836 is a full \"Маршрут\" screen with map, address and \"Открыть в навигаторе\"."
+   "run": "53287280690",
+   "note": "Full \"Маршрут\" screen now matches the composition of 127:202836. Differs: extra \"Открыть на карте\" button, copy icon and order comment, plus map zoom and compass controls, none drawn; no route line."
   },
   "PR-HS-027": {
    "status": "differs",
-   "run": "53277055586",
-   "note": "App shows an \"Открыть на карте\" bottom sheet over the job screen; frame 127:202836 is a full \"Маршрут\" screen with map, address and \"Открыть в навигаторе\"."
+   "run": "53287280690",
+   "note": "Full \"Маршрут\" screen now matches the composition of 127:202836. Differs: extra \"Открыть на карте\" button, copy icon and order comment, plus map zoom and compass controls, none drawn; no route line."
   },
   "PR-HS-028": {
    "status": "match",
@@ -238,13 +239,13 @@
   },
   "PR-HS-040": {
    "status": "match",
-   "run": "53277055586",
+   "run": "53287280690",
    "note": "Edit-line sheet matches 127:203097 (unit field removed)."
   },
   "PR-HS-041": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53287280690",
+   "note": "Estimate preview matches 127:203122 (one line in this estimate)."
   },
   "PR-HS-042": {
    "status": "unmapped",
@@ -323,8 +324,8 @@
   },
   "PR-HS-057": {
    "status": "match",
-   "run": "53277055586",
-   "note": "Schedule/day matches 127:203425 (switcher removed). \"Выходной\" for Saturday is data, per ZANGAR-FIGMA."
+   "run": "53287280690",
+   "note": "Schedule/day matches 127:203425, working-hours caption shown."
   },
   "PR-HS-058": {
    "status": "match",
@@ -332,9 +333,9 @@
    "note": "Schedule/week. Minor: extra week-range navigation row; \"Нет заказов\" where frame shows \"Выходной\" (data). Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-059": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Captured only with no company days set (text only); the frame state (weekly table and info banner) is not seen."
+   "status": "match",
+   "run": "53287280690",
+   "note": "Company hours matches 127:203557 (hours and days off are data)."
   },
   "PR-HS-060": {
    "status": "match",
@@ -490,10 +491,10 @@
  },
  "totals": {
   "screens": 89,
-  "match": 59,
+  "match": 61,
   "differs": 12,
   "pending_frame_acceptance": 0,
-  "not_captured": 9,
+  "not_captured": 7,
   "unmapped": 9
  }
 }
