@@ -49,7 +49,8 @@
   "53284651351",
   "53285181649",
   "53284206403",
-  "53286546194"
+  "53286546194",
+  "53287726201"
  ],
  "screens": {
   "CL-HS-001": {
@@ -161,8 +162,10 @@
   },
   "CL-HS-022": {
    "status": "differs",
-   "run": "53284206403",
-   "note": "Second tab «Салоны · 0» instead of «Мастера». Empty block now sits under the tabs (#1494); minor: gap slightly tighter than 171:305687."
+   "run": "53287726201",
+   "note": "«Мастера» tab now present (#1586) and the master row follows the service row. Only difference: a third tab «Салоны · 0» that 127:104328 does not draw. Minor: person glyph instead of a photo.",
+   "deviation": "recorded",
+   "evidence": "CLIENT kept deviation, relayed by ZANGAR-FIGMA: the Beauty «Салоны» tab stays third."
   },
   "CL-HS-023": {
    "status": "unmapped",
