@@ -166,14 +166,20 @@ def skeleton(ui, package, number, shot):
     time.sleep(8)
     adb, output = ui["adb"], ui["splash_output"]
     try:
-        adb("emu", "network", "delay", "15000")
+        # The console throttles only the mobile network, so Wi-Fi is off for the measurement.
+        adb("shell", "svc", "wifi", "disable")
+        adb("emu", "network", "speed", "gsm")
+        adb("emu", "network", "delay", "gprs")
+        time.sleep(5)
         adb("shell", "am", "force-stop", package)
         adb("shell", "am", "start", "-n", f"{package}/.MainActivity", "--activity-clear-task")
         for frame in range(1, SKELETON_FRAMES + 1):
             ui["capture_png"](output.with_name(f"{output.stem}-skeleton-{frame}{output.suffix}"))
             time.sleep(2)
     finally:
+        adb("emu", "network", "speed", "full")
         adb("emu", "network", "delay", "none")
+        adb("shell", "svc", "wifi", "enable")
     print(f"Client skeleton: {SKELETON_FRAMES} frames", flush=True)
 
 
