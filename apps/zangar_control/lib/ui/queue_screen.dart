@@ -105,7 +105,8 @@ class _QueueScreenState extends State<QueueScreen> {
     });
   }
 
-  Future<void> _push(Dispute d) => Navigator.of(context).push<void>(
+  /// On a phone the record covers the shell: the frame (127:245781) draws no bottom tabs under its pinned decision.
+  Future<void> _push(Dispute d) => Navigator.of(context, rootNavigator: isShellCompact(context)).push<void>(
     MaterialPageRoute<void>(
       builder: (_) => DisputeScreen(dispute: d, api: widget.api, cases: _cases),
     ),
