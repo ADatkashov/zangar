@@ -113,7 +113,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // The amount moves under the title when both do not fit (narrow screen, large text).
-                // Full width, so the amount stands in its own column on the right (127:104585).
+                // Full width, so the amount stands in its own column on the right.
                 SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
                     Text(s['payForOrder'].replaceFirst('{n}', p.orderNumber), style: ZV31Text.subtitle.copyWith(color: z.ink)),
                     Text(formatPrice(p.amountTenge), style: ZV31Text.label.copyWith(color: z.ink)),

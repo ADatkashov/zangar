@@ -7,7 +7,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../booking/scope.dart';
 import '../orders/orders_models.dart' show OrderDispute;
 import '../shell/scope.dart';
-import '../shell/support_center.dart' show SupportCategory, SupportRequest;
+import '../shell/support_center.dart' show SupportRequest;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDayShort, formatTime;
 import 'threads_api.dart';
@@ -90,13 +90,6 @@ class SupportThreadScreen extends StatelessWidget {
   const SupportThreadScreen({super.key, required this.request});
   final SupportRequest request;
 
-  String _categoryLabel(Strings s, SupportCategory c) => switch (c) {
-    SupportCategory.order => s['supportCatOrder'],
-    SupportCategory.payment => s['supportCatPayment'],
-    SupportCategory.app => s['supportCatApp'],
-    SupportCategory.other => s['supportCatOther'],
-  };
-
   /// The request's status changes when Control answers: shown from the support list, re-read on chat signals.
   @override
   Widget build(BuildContext context) {
@@ -150,7 +143,6 @@ class SupportThreadScreen extends StatelessWidget {
                 style: ZV31Text.microStrong.copyWith(color: request.answered ? z.successFg : z.onPrimarySoft),
               ),
             ),
-            Text(_categoryLabel(s, request.category), key: const Key('support-thread-category'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
           ],
         ),
       ),

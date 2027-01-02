@@ -348,7 +348,9 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
 
 ## ZANGAR-FIGMA findings, 2027-01-02
 
-- Payment history `127:104585` group: the amount is a column on the right of the title.
+- Payment history: the amount is a column on the right of the title.
 - Phone step `127:102767`: no language switch (welcome and Settings keep the choice). The country selector of the shared
   `ZangarPhoneField` stays: it is `packages/zangar_phone_signin`, and without it a foreign number has no picker.
 - Favorites empty `171:305687`: the frame's words, no glyph.
+- My appeals `127:104551`: the V3.1 segmented control. Support request `127:104559`: no photo button (the dispute
+  `127:104020` keeps it), filled field, no category line. Empty favorites stands under the tabs.

@@ -128,9 +128,11 @@ class _CenterState extends StatelessWidget {
   Widget build(BuildContext context) => AccountTheme(builder: (context) {
         final s = Strings.of(context);
         final z = ZV31.of(context);
-        return Center(
+        // The empty state of 171:305687 stands right under the tabs; a failure (with its glyph) stays centred.
+        return Align(
+          alignment: icon == null ? Alignment.topCenter : Alignment.center,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(32),
+            padding: icon == null ? const EdgeInsets.fromLTRB(20, 12, 20, 24) : const EdgeInsets.all(32),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[
                 Icon(icon, color: z.inkMuted, size: 56),
