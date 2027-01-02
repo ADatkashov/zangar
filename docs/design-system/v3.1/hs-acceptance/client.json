@@ -40,7 +40,10 @@
   "53268396548",
   "53268772602",
   "53270355676",
-  "53271653113"
+  "53271653113",
+  "53277172318",
+  "53278163869",
+  "53278680826"
  ],
  "screens": {
   "CL-HS-001": {
@@ -133,11 +136,9 @@
    "note": "Only own message present; incoming bubbles not seen."
   },
   "CL-HS-018": {
-   "status": "differs",
-   "run": "53243257058",
-   "note": "No «Прочитать все» link (frame header); no second day group or unread dots visible (data).",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md, Notifications 127:104337: no «Прочитать все», opening marks read."
+   "status": "match",
+   "run": "53277172318",
+   "note": "«Прочитать все» now on the first day line (#1567). Minor: only one day group and no unread dots visible (data)."
   },
   "CL-HS-019": {
    "status": "match",
@@ -175,11 +176,9 @@
    "note": "Art, text and buttons as 127:102731 (#1532). Minor: smaller «Войти в аккаунт»."
   },
   "CL-HS-026": {
-   "status": "differs",
-   "run": "53253479538",
-   "note": "Safe-login wording now matches (#1507). Remaining: country selector in the phone field (frame: plain field with phone icon); minor: Passkey button icon.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md, Phone step 127:102767 (selector)."
+   "status": "match",
+   "run": "53278163869",
+   "note": "Plain field with phone glyph and lock glyph on Passkey (#1567). Minor: button disabled and field unfocused (empty state)."
   },
   "CL-HS-027": {
    "status": "not_captured",
@@ -284,8 +283,8 @@
   },
   "CL-HS-046": {
    "status": "differs",
-   "run": "53268772602",
-   "note": "ZANGAR logo mark is a different shape and colour from the one in 127:102825; texts and buttons match."
+   "run": "53278680826",
+   "note": "ZANGAR logo mark is a different shape and colour from the one in 127:102825; texts and buttons match. The mark is an open owner decision (V3/Logo is a proposal, logo-proposal.md)."
   },
   "CL-HS-047": {
    "status": "match",
@@ -293,11 +292,9 @@
    "note": "Minor: longer body copy."
   },
   "CL-HS-048": {
-   "status": "differs",
-   "run": "53268772602",
-   "note": "Flat icon instead of the 3D clipboard art; texts, tabs and button as 127:104140 (all three tabs seen).",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md: no 3D art that the assets do not provide."
+   "status": "match",
+   "run": "53278680826",
+   "note": "Frame illustration now shown (#1567); tabs, texts and button match."
   },
   "CL-HS-049": {
    "status": "match",
@@ -321,8 +318,8 @@
   }
  },
  "totals": {
-  "match": 32,
-  "differs": 12,
+  "match": 35,
+  "differs": 9,
   "not_captured": 3,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
