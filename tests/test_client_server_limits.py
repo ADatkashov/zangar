@@ -361,7 +361,6 @@ APPS = {
         J("settings/application/MaintenanceService.java", r"m\.length\(\) > (\d+)")],
     # Digits typed into a number field; the value ranges are checked by the screen and by the server.
     "apps/zangar_control/lib/ui/settings/order_policy_screen.dart": [ui(4)],
-    "apps/zangar_control/lib/ui/specialist_accounts_screen.dart": [subject],
     "apps/zangar_control/lib/ui/specialist_history.dart": [history_query],
     "apps/zangar_control/lib/ui/specialist_profile.dart": [subject],
     "apps/zangar_control/lib/ui/specialist_profile_extra.dart": [
