@@ -25,12 +25,14 @@
   "53223840128",
   "53234111407",
   "53228087708",
-  "53228851787"
+  "53228851787",
+  "53243257058",
+  "53242581176"
  ],
  "screens": {
   "CL-HS-001": {
    "status": "match",
-   "run": "53234111407",
+   "run": "53243257058",
    "note": "Compared with 127:102912 / 127:102836. Minor: category set, popular card without photo (data). First viewport only."
   },
   "CL-HS-002": {
@@ -67,7 +69,7 @@
   },
   "CL-HS-008": {
    "status": "match",
-   "run": "53234111407",
+   "run": "53243257058",
    "note": "Invite-code card gone (#1460). Minor: photo avatar."
   },
   "CL-HS-009": {
@@ -117,30 +119,30 @@
   },
   "CL-HS-018": {
    "status": "differs",
-   "run": "53234111407",
+   "run": "53243257058",
    "note": "No «Прочитать все» link (frame header); no second day group or unread dots visible (data).",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md, Notifications 127:104337: no «Прочитать все», opening marks read."
   },
   "CL-HS-019": {
    "status": "match",
-   "run": "53234111407",
+   "run": "53243257058",
    "note": "No visible difference beyond data."
   },
   "CL-HS-020": {
    "status": "match",
-   "run": "53234111407",
+   "run": "53243257058",
    "note": "Minor: photo avatar instead of initials."
   },
   "CL-HS-021": {
    "status": "match",
-   "run": "53234111407",
+   "run": "53243257058",
    "note": "Amount is now a right column (#1478). Minor: it aligns with the title line, frame centres it on the row; «№ Z-» has a space."
   },
   "CL-HS-022": {
    "status": "differs",
-   "run": "53234111407",
-   "note": "Second tab «Салоны · 0» instead of «Мастера»; empty text centred on screen, frame 171:305687 puts it under the tabs. Copy and glyph now match (#1478)."
+   "run": "53243257058",
+   "note": "Second tab «Салоны · 0» instead of «Мастера». Empty block now sits under the tabs (#1494); minor: gap slightly tighter than 171:305687."
   },
   "CL-HS-023": {
    "status": "unmapped",
@@ -242,7 +244,7 @@
   },
   "CL-HS-041": {
    "status": "match",
-   "run": "53228851787",
+   "run": "53242581176",
    "note": "Minor: heading fits one line, longer row subtitles."
   },
   "CL-HS-042": {
@@ -251,14 +253,14 @@
    "note": "Run 53221467406 shows only the empty form; 171:305903 draws the attachments-added state."
   },
   "CL-HS-043": {
-   "status": "differs",
-   "run": "53228851787",
-   "note": "Open/Closed control is an outlined lilac segmented button; 127:104551 has the filled pill tabs with white selected. Rows differ by data."
+   "status": "match",
+   "run": "53242581176",
+   "note": "Tabs now as 127:104551 (#1494). Minor: row titles and icons follow ticket data."
   },
   "CL-HS-044": {
-   "status": "differs",
-   "run": "53228851787",
-   "note": "Composer has an attach-image button, outlined field on a white bar; 127:104559 has only a filled grey field and send. Title larger, off-centre."
+   "status": "match",
+   "run": "53242581176",
+   "note": "Composer as 127:104559 (#1494). Minor: title slightly larger, white band behind the composer."
   },
   "CL-HS-045": {
    "status": "match",
@@ -302,8 +304,8 @@
   }
  },
  "totals": {
-  "match": 22,
-  "differs": 9,
+  "match": 24,
+  "differs": 7,
   "not_captured": 16,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
