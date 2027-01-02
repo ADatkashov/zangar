@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/partners/partners_api.dart';
 import 'package:zangar_control/reviews/reviews_api.dart';
 import 'package:zangar_control/ui/reviews_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'onboarding_test.dart' show FakePartners;
 import 'reviews_test.dart' show FakeReviews;
 
 ControlReview _r(String id, int rating, {bool published = false}) =>
@@ -88,6 +90,40 @@ void main() {
     expect(find.byKey(const Key('reviews-list')), findsOneWidget);
     expect(find.byKey(const Key('review-publish-1')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('desktop company filter narrows the queue on the server and clears', (t) async {
+    final api = FakeReviews()..items = [_r('1', 5)];
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1500, 900);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: zangarLightTheme(),
+        home: Scaffold(
+          body: ReviewsScreen(
+            api: api,
+            partners: FakePartners()..partnerItems = const [Partner(id: 'p1', name: 'Чисто Дом')],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('rv-search')), findsNothing); // the frame draws chips only
+    Future<void> choose(String label) async {
+      await t.tap(find.byKey(const Key('rv-company')));
+      await t.pumpAndSettle();
+      await t.tap(find.text(label).last);
+      await t.pumpAndSettle();
+    }
+
+    await choose('Чисто Дом');
+    expect(api.partnerCalls.last, 'p1');
+    await choose('Все');
+    expect(api.partnerCalls.last, isNull);
   });
 
   testWidgets('no reviews: no sentiment bar, honest dash for the average', (
