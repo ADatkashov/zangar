@@ -30,7 +30,8 @@
   "53242581176",
   "53248331862",
   "53248929425",
-  "53251456652"
+  "53251456652",
+  "53253479538"
  ],
  "screens": {
   "CL-HS-001": {
@@ -44,30 +45,28 @@
    "note": "Compared with 127:103172 (hub, both directions, Beauty on in DEV; mapped 127:102943 draws one direction). Minor: «Климат (кондиционеры)» full label in smaller type, 8 categories (data). «Мастера и компании» mostly behind the tab bar."
   },
   "CL-HS-003": {
-   "status": "differs",
-   "run": "53222152343",
-   "note": "Only visible structural difference: master row has no chevron. Info box and CTA now match. Extra included item and no rating are data; master row partly below the fold (taller photo).",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md, Service details 127:103270: no chevron, the contract gives the card no action (also a comment in service_details_screen.dart)."
+   "status": "match",
+   "run": "53253479538",
+   "note": "Master row now has the chevron (#1507). Minor: rating, photos and master are data (guest view)."
   },
   "CL-HS-004": {
    "status": "differs",
    "run": "53248331862",
-   "note": "Three steps instead of one screen (no address block, button «Далее», not «Отправить заказ»); extra «Выберите дату» link and «Занято» label; service photo blank (data).",
+   "note": "Three steps instead of one screen (no address block, button «Далее», not «Отправить заказ»); extra «Выберите дату» link and «Занято» label; service photo blank (data). #1517 merged, not yet captured.",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md: checkout stays three steps, no payment or promo row."
   },
   "CL-HS-005": {
    "status": "differs",
    "run": "53248331862",
-   "note": "Title «Адрес выполнения» (frame «Укажите адрес»), button «Далее» (frame «Сохранить адрес»), street field has a chevron.",
+   "note": "Title «Адрес выполнения» (frame «Укажите адрес»), button «Далее» (frame «Сохранить адрес»), street field has a chevron. #1517 merged, not yet captured.",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md: checkout stays three steps, no payment or promo row."
   },
   "CL-HS-006": {
    "status": "differs",
    "run": "53248331862",
-   "note": "Wording differs: «принят» (frame «отправлен») although the order still awaits the partner; four steps renamed with sublabels (frame: Заказ отправлен / Партнёр подтвердит заказ / Выполнение услуги / Оплата после выполнения)."
+   "note": "Wording differs: «принят» (frame «отправлен») although the order still awaits the partner; four steps renamed with sublabels (frame: Заказ отправлен / Партнёр подтвердит заказ / Выполнение услуги / Оплата после выполнения). #1517 merged, not yet captured."
   },
   "CL-HS-007": {
    "status": "match",
@@ -162,16 +161,18 @@
    "note": "Splash shots in runs 53175880616 / 53174239572 are white or the saved previous screen; not counted."
   },
   "CL-HS-025": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53253479538",
+   "note": "Icon on a lilac block instead of the photo art; extra RU pill, page dots and «Нет аккаунта? Зарегистрироваться»; body text differs. Frame draws one slide, app shows three.",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md: no photo or 3D art; welcome keeps three slides, language and register."
   },
   "CL-HS-026": {
    "status": "differs",
-   "run": "53228087708",
-   "note": "RU pill gone (#1478). Remaining: country selector in the phone field (frame: plain field with phone icon); minor: safe-login line wording differs, Passkey button icon.",
+   "run": "53253479538",
+   "note": "Safe-login wording now matches (#1507). Remaining: country selector in the phone field (frame: plain field with phone icon); minor: Passkey button icon.",
    "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md, Phone step 127:102767 (selector only)."
+   "evidence": "docs/production/client/V31_PORT.md, Phone step 127:102767 (selector)."
   },
   "CL-HS-027": {
    "status": "not_captured",
@@ -311,9 +312,9 @@
   }
  },
  "totals": {
-  "match": 26,
+  "match": 27,
   "differs": 10,
-  "not_captured": 11,
+  "not_captured": 10,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
   "total": 52
