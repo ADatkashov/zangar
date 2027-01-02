@@ -181,7 +181,7 @@ class _ProShellState extends State<ProShell> {
                   toolbarHeight: _tab == 0 ? 56 : 66,
                   titleSpacing: 20,
                   title: _tab == 0
-                      ? const _HomeBrand()
+                      ? const ProHomeBrand()
                       : Text(s[_titles[_tab]], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.headline),
                   actions: [
                     ProV31(
@@ -228,9 +228,9 @@ class _DomainFooter extends StatelessWidget {
   Widget build(BuildContext context) => const SafeArea(top: false, child: ProDomainSwitch());
 }
 
-/// «ZANGAR Pro» and today's date over the home tab.
-class _HomeBrand extends StatelessWidget {
-  const _HomeBrand();
+/// «ZANGAR Pro» and today's date over the home tab (both domains).
+class ProHomeBrand extends StatelessWidget {
+  const ProHomeBrand({super.key});
 
   @override
   Widget build(BuildContext context) {

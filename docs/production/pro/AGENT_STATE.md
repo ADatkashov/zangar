@@ -305,3 +305,12 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 - 050 (127:203207): the notice says to keep the screen open, not «в фоне»: there is no background upload. The tile cross and the count line are removed.
 - 051: «Повторить»/«Убрать» stay and nothing promises a later send: there is no offline upload queue.
 - 050/051 captured: run 53299694234. and 051 after this change; 014 (new assignment on «Сегодня»); 013.
+
+## Beauty V3.1 port (2027-01-02)
+Section 11 (127:204092), ported in parallel with Home Services. DEV only. Kept deviations:
+- The tab bar and shell are still V2 («Главная», «Календарь»): follow-up.
+- «Отказаться» stays on an accepted visit (167:292881 draws no button): the only way to hand it back.
+- The moved-visit note does not say who moved it: the feed does not carry it.
+- Extra lines kept: promo discount, unverified contact, visit date when not today, restricted account, empty states.
+- Calendar: week arrows past the day strip; all seven weekdays; break shown as a range; unpublished reviews marked.
+- Income names the month it sums; sign out stays in Settings (no Beauty settings frame).

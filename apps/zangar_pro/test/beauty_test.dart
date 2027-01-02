@@ -10,7 +10,6 @@ import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/beauty/push.dart';
 import 'package:zangar_pro/beauty/shell.dart';
-import 'package:zangar_pro/beauty/v2.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/beauty/workspaces.dart';
 import 'package:zangar_pro/jobs/models.dart';
@@ -99,6 +98,11 @@ Future<_Rig> _boot(WidgetTester t, BeautyWorkspace? beauty, {bool settle = true,
   return (auth: auth, push: push);
 }
 
+Future<void> _confirmDecline(WidgetTester t) async {
+  await t.tap(find.descendant(of: find.byType(ZV31Dialog), matching: find.byType(FilledButton)));
+  await t.pumpAndSettle();
+}
+
 Future<void> _tap(WidgetTester t, String key) async {
   final finder = find.byKey(Key(key));
   await t.ensureVisible(finder);
@@ -150,6 +154,8 @@ void main() {
       await _tap(t, 'domain-switch');
       await _tap(t, 'domain-beauty');
       expect(find.byKey(const Key('beauty-body-home')), findsOneWidget);
+      // Beauty «Сегодня» has the same chip; its other tabs the segmented control.
+      await _tap(t, 'domain-switch');
       await _tap(t, 'domain-homeServices');
       expect(find.byType(ProShell), findsOneWidget);
       // The other Home Services tabs draw no switch, as their V3.1 frames do.
@@ -214,17 +220,66 @@ void main() {
   });
 
   group('Beauty screens', () {
-    testWidgets('home: availability, figures from the visits, upcoming, and the unread bell', (t) async {
+    testWidgets('today: availability, figures from the visits, what follows, and the unread bell', (t) async {
       final fake = FakeBeauty();
       await _boot(t, fake.workspace());
-      expect(find.text('Вы на линии'), findsOneWidget);
+      expect(find.text('На линии'), findsOneWidget);
       expect(find.text(ProKit.money(7000)), findsWidgets); // the one paid visit of today
-      expect(find.byKey(const Key('visit-1')), findsOneWidget); // the new one comes first
-      expect(find.byKey(const Key('header-unread')), findsOneWidget);
+      expect(find.byKey(const Key('visit-1')), findsOneWidget); // the earliest visit still open
+      expect(find.byKey(const Key('upcoming-2')), findsOneWidget);
+      expect(find.byKey(const Key('upcoming-1')), findsNothing);
+      expect(find.byKey(const Key('visit-3')), findsNothing);
+      expect(t.widget<ZV31IconButton>(find.byKey(const Key('beauty-bell'))).badge, isTrue);
       await _tap(t, 'beauty-availability');
       expect(fake.log, contains('PUT /api/v1/pro/availability'));
       expect(fake.available, isFalse);
-      expect(find.text('Вы не на линии'), findsOneWidget);
+      expect(find.text('Не на линии'), findsOneWidget);
+    });
+
+    testWidgets('today: the new visit is accepted, then started and completed from the bottom zone', (t) async {
+      final fake = FakeBeauty();
+      await _boot(t, fake.workspace());
+      await _tap(t, 'today-accept');
+      expect(fake.log, contains('POST /api/v1/pro/appointments/1/accept?expectedVersion=3'));
+      await _tap(t, 'slide-alternative');
+      await t.tap(find.descendant(of: find.byType(ZV31Dialog), matching: find.byType(FilledButton)));
+      await t.pumpAndSettle();
+      expect(fake.statuses['1'], 'in_progress');
+      await t.drag(find.byKey(const Key('slide-thumb')), const Offset(600, 0));
+      await t.pumpAndSettle();
+      expect(fake.statuses['1'], 'completed');
+      expect(find.byKey(const Key('visit-2')), findsOneWidget); // the next one takes the card
+    });
+
+    testWidgets('today: a new visit can be declined after asking', (t) async {
+      final fake = FakeBeauty();
+      await _boot(t, fake.workspace());
+      await _tap(t, 'today-decline');
+      await _confirmDecline(t);
+      expect(fake.statuses['1'], 'confirmed');
+      expect(find.text('Запись возвращена салону'), findsOneWidget);
+      expect(find.byKey(const Key('visit-2')), findsOneWidget);
+    });
+
+    testWidgets('today: a moved visit says its new time', (t) async {
+      final fake = FakeBeauty()..action = 'reschedule';
+      await _boot(t, fake.workspace());
+      expect(find.byKey(const Key('visit-moved')), findsOneWidget);
+      await _tap(t, 'today-accept');
+      expect(find.byKey(const Key('visit-moved')), findsNothing);
+    });
+
+    testWidgets('a closed visit says why and offers nothing', (t) async {
+      final fake = FakeBeauty();
+      fake.statuses['1'] = 'no_show';
+      await _boot(t, fake.workspace());
+      await _tap(t, 'beauty-tab-bookings');
+      await _tap(t, 'visit-1');
+      expect(find.text('Запись закрыта'), findsOneWidget);
+      expect(find.text('Салон отметил, что клиент не пришёл.'), findsOneWidget);
+      for (final key in ['act-accept', 'act-start', 'act-complete', 'act-decline', 'client']) {
+        expect(find.byKey(Key(key)), findsNothing);
+      }
     });
 
     testWidgets('accept, start and complete a visit, with the expected version', (t) async {
@@ -235,8 +290,9 @@ void main() {
       await _tap(t, 'act-accept');
       expect(fake.log, contains('POST /api/v1/pro/appointments/1/accept?expectedVersion=3'));
       await _tap(t, 'act-start');
-      await _tap(t, 'act-complete');
-      await _tap(t, 'beauty-confirm');
+      await _tap(t, 'slide-alternative');
+      await t.tap(find.descendant(of: find.byType(ZV31Dialog), matching: find.byType(FilledButton)));
+      await t.pumpAndSettle();
       expect(fake.statuses['1'], 'completed');
       expect(find.byKey(const Key('act-complete')), findsNothing);
     });
@@ -306,7 +362,7 @@ void main() {
       final fake = FakeBeauty()..refusals['GET /api/v1/pro/appointments/1'] = (500, 'internal');
       await _boot(t, fake.workspace());
       await _tap(t, 'visit-1');
-      expect(find.byType(V2BackHeader), findsOneWidget);
+      expect(find.byKey(const Key('beauty-back')), findsOneWidget);
     });
 
     testWidgets('a salon promo code shows what the client pays', (t) async {
@@ -322,7 +378,7 @@ void main() {
       await _boot(t, fake.workspace());
       await _tap(t, 'visit-1');
       await _tap(t, 'act-decline');
-      await _tap(t, 'beauty-confirm');
+      await _confirmDecline(t);
       expect(fake.statuses['1'], 'confirmed');
       expect(find.text('Запись возвращена салону'), findsOneWidget);
       expect(find.byKey(const Key('beauty-body-home')), findsOneWidget);
@@ -338,12 +394,14 @@ void main() {
       expect(fake.log.where((l) => l == 'GET /api/v1/pro/appointments/1').length, reads + 1);
     });
 
-    testWidgets('the client name and masked phone are drawn when the server sends them', (t) async {
+    testWidgets('the client name is drawn when the server sends them', (t) async {
       final fake = FakeBeauty(withClient: true);
       await _boot(t, fake.workspace());
       await _tap(t, 'visit-1');
       expect(find.byKey(const Key('client')), findsOneWidget);
-      expect(find.text('Клиент · +7 *** *** 12 34'), findsOneWidget);
+      expect(find.text('Айгерим С.'), findsOneWidget);
+      // The frames draw the name alone: no phone, masked or not.
+      expect(find.textContaining('12 34'), findsNothing);
       fake.api.forgetClients();
       expect(fake.api.clientOf('1'), isNull);
     });
@@ -420,7 +478,7 @@ void main() {
       // Only the paid visit is an operation, and a row opens it.
       expect(find.byKey(const Key('operation-1')), findsNothing);
       await _tap(t, 'operation-3');
-      expect(find.text('#BT-2043'), findsOneWidget);
+      expect(find.text('Запись №BT-2043'), findsOneWidget);
     });
 
     testWidgets('profile: rating of published reviews, reviews, salon hours, settings', (t) async {
@@ -453,7 +511,7 @@ void main() {
       expect(fake.log, contains('POST /api/v1/pro/notifications/read'));
       expect(find.byKey(const Key('read-all')), findsNothing);
       await _tap(t, 'notice-2');
-      expect(find.text('#BT-2041'), findsOneWidget);
+      expect(find.text('Запись №BT-2041'), findsOneWidget);
     });
 
     test('the appointment list reads every page and starts two months back', () async {
@@ -520,7 +578,7 @@ void main() {
       fake.offline = false;
       await t.tap(find.text('Повторить'));
       await t.pumpAndSettle();
-      expect(find.text('Вы на линии'), findsOneWidget);
+      expect(find.text('На линии'), findsOneWidget);
     });
 
     testWidgets('a Beauty push opens its visit; expiry removes it', (t) async {
@@ -531,7 +589,7 @@ void main() {
       await t.pumpAndSettle();
       rig.push.onOpen!(const PushMessage(eventId: 'beauty:1', action: 'assign', domain: 'beauty', targetId: '1'));
       await t.pumpAndSettle();
-      expect(find.text('#BT-2041'), findsOneWidget);
+      expect(find.text('Запись №BT-2041'), findsOneWidget);
       nav.pop(); // the visit opened above the form, which is still there
       await t.pumpAndSettle();
       expect(find.text('half-written form'), findsOneWidget);
@@ -546,12 +604,12 @@ void main() {
       }
       nav.pop(); // one screen for one visit, however many pushes name it
       await t.pumpAndSettle();
-      expect(find.text('#BT-2041'), findsNothing);
+      expect(find.text('Запись №BT-2041'), findsNothing);
       rig.push.onOpen!(const PushMessage(eventId: 'beauty:4', action: 'assign', domain: 'beauty', targetId: '1'));
       await t.pumpAndSettle();
       rig.auth.set(ProAuthPhase.sessionExpired);
       await t.pumpAndSettle();
-      expect(find.text('#BT-2041'), findsNothing);
+      expect(find.text('Запись №BT-2041'), findsNothing);
     });
   });
 
