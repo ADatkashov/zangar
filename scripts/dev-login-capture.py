@@ -2109,9 +2109,19 @@ def _checkout_time(package):
     if labelled(nodes(package), {"Выберите время"}) is None:
         return
     chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
-    tap(chips[1])
-    tap(wait_for(package, free_slot, "free time slot", 60))
+    tap(_first_free_slot(package, chips[1:]))
     wait_for(package, lambda tree: True if tree and labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
+
+
+def _first_free_slot(package, days):
+    """The first free slot of the first of [days] that has one: a day off shows no slots at all."""
+    for day in days:
+        tap(day)
+        try:
+            return wait_for(package, free_slot, "free time slot", 20)
+        except RuntimeError:
+            print("No free time on this day, trying the next one", flush=True)
+    raise RuntimeError("Timed out waiting for a free time slot on the visible days")
 
 
 def _checkout_address(package, output):
