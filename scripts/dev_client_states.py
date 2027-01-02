@@ -2,7 +2,7 @@
 
 «client-order-states» opens the order waiting for payment and the one with an estimate to answer: nothing is paid,
 approved or rejected. «client-empty» signs in the client without orders: its empty order tabs, and the registration form
-the first Profile visit offers, which is captured and never filled or submitted.
+a client without a name is offered (after sign-in or on the first Profile visit), which is captured and never submitted.
 """
 import time
 from types import SimpleNamespace
@@ -10,6 +10,8 @@ from types import SimpleNamespace
 import dev_client_tour
 
 ACCOUNTS = {"client-empty": "+77019990008"}
+# The registration form's button (regCreate), before and after the switch to Russian.
+REGISTRATION = {"Создать аккаунт", "Create account", "Аккаунт жасау"}
 TABS = (("active", "Активные"), ("done", "Выполненные"), ("cancelled", "Отменённые"))
 # capture name, order number, row on the order screen, text of the opened screen
 ORDERS = (
@@ -54,6 +56,10 @@ def order_states(ui, package, number, shot):
 def empty(ui, package, number, shot):
     time.sleep(8)
     tour = _tour(ui, package)
+    offered = tour.h.labelled(tour.h.nodes(package), REGISTRATION) is not None
+    if offered:
+        tour.shot("registration")
+        tour.back()
     tour.shot("empty-home")
 
     def orders():
@@ -68,7 +74,8 @@ def empty(ui, package, number, shot):
         tour.back()
 
     tour.step("empty-orders", orders)
-    tour.step("registration", registration)
+    if not offered:
+        tour.step("registration", registration)
     print(f"Client without orders: captured {len(tour.seen)} ({', '.join(tour.seen)})", flush=True)
 
 
