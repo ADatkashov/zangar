@@ -20,7 +20,9 @@
   "53220333944",
   "53220827395",
   "53221467406",
-  "53222152343"
+  "53222152343",
+  "53223383505",
+  "53223840128"
  ],
  "screens": {
   "CL-HS-001": {
@@ -128,12 +130,12 @@
   "CL-HS-021": {
    "status": "differs",
    "run": "53218335045",
-   "note": "Amount sits inline right after the order title; 127:104516 has it in a trailing column next to the chevron."
+   "note": "Amount sits inline right after the order title; 127:104516 has it in a trailing column next to the chevron. APK d69e50b3 of runs 53223383505/53223840128 predates #1478 (6251b299): recapture needed."
   },
   "CL-HS-022": {
    "status": "differs",
    "run": "53218335045",
-   "note": "Tab \"Салоны · 0\" instead of \"Мастера\" (kept: frame 127:104861 draws «В избранное» on a salon; no V3.1 frame draws the tab, RU light search). Empty copy differs; fix in #1478, not recaptured. The salon line of 171:305687 is a hidden layer, not a gap."
+   "note": "Second tab «Салоны · 0» instead of «Мастера»; empty title/copy differ («В избранном пусто» / «Нажмите на сердце в карточке услуги.» vs «Пока нет избранных услуг» / «Нажмите на сердечко у услуги, и она появится здесь.»); extra heart icon. The salon line 171:305695 is a hidden layer (verified), not a missing element. APK of the latest runs predates #1478 (6251b299): recapture needed."
   },
   "CL-HS-023": {
    "status": "unmapped",
@@ -153,7 +155,7 @@
   "CL-HS-026": {
    "status": "differs",
    "run": "53222152343",
-   "note": "Country selector in the phone field is not in the frame; kept by ZANGAR-CLIENT (shared ZangarPhoneField, needed for foreign numbers). Extra language pill fixed in #1478, not recaptured.",
+   "note": "Extra RU language pill (removed by #1478, not yet captured). Country selector is a recorded kept deviation (docs/production/client/V31_PORT.md, Phone step 127:102767). APK of the latest runs predates #1478: recapture needed.",
    "deviation": "recorded"
   },
   "CL-HS-027": {
@@ -193,7 +195,7 @@
   },
   "CL-HS-034": {
    "status": "match",
-   "run": "53219869570",
+   "run": "53223840128",
    "note": "Minor: theme value «Системная» (frame «Как в системе»)."
   },
   "CL-HS-035": {
@@ -208,27 +210,27 @@
   },
   "CL-HS-037": {
    "status": "match",
-   "run": "53220333944",
-   "note": "No visible difference. Run is red, shot usable."
+   "run": "53223383505",
+   "note": "No visible difference."
   },
   "CL-HS-038": {
    "status": "differs",
-   "run": "53220827395",
-   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting. Run is red, shot usable.",
+   "run": "53223840128",
+   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting.",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
   },
   "CL-HS-039": {
    "status": "differs",
-   "run": "53220827395",
-   "note": "«Добавить Passkey» button (171:305731) replaced by a hint to enable screen lock: the capture device has none. Recapture on a device with a screen lock. Run is red, shot usable.",
+   "run": "53223840128",
+   "note": "«Добавить Passkey» button (171:305731) replaced by a hint to enable screen lock: the capture device has none. Recapture on a device with a screen lock.",
    "deviation": "data",
    "evidence": "packages/zangar_phone_signin/lib/src/passkey/strings.dart 'unsupported' state text."
   },
   "CL-HS-040": {
    "status": "differs",
-   "run": "53220827395",
-   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting. Run is red, shot usable.",
+   "run": "53223840128",
+   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting.",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
   },
@@ -254,8 +256,8 @@
   },
   "CL-HS-045": {
    "status": "match",
-   "run": "53220827395",
-   "note": "No visible difference. Run is red, shot usable."
+   "run": "53223840128",
+   "note": "No visible difference."
   },
   "CL-HS-046": {
    "status": "not_captured",
