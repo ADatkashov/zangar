@@ -317,7 +317,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
       partner = V31Labelled(
         l['sePartner'],
         child: InputDecorator(
-          decoration: InputDecoration(enabled: false, helperText: l['sePartnerFixed'], helperMaxLines: 2),
+          decoration: const InputDecoration(enabled: false),
           child: Text(_detail!.partnerName, key: const Key('se-partner-name'), style: ZV31Text.bodyStrong.copyWith(color: _z.ink)),
         ),
       );

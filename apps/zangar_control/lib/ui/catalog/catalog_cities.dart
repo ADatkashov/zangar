@@ -8,8 +8,7 @@ import '../people_v31.dart';
 import '../section_layout.dart' show isCompactWidth;
 import 'catalog_v31.dart';
 
-/// Availability by city (slot 059, refs 027/102): "by category" is a matrix of categories against active cities, "by
-/// city" the list of cities. A cell is the number of published offers, so the view is read-only: a city is served when a
+/// Availability by city (frame 127:250814): a matrix of categories against active cities. A cell is the number of published offers, so the view is read-only: a city is served when a
 /// partner publishes an offer there and the platform has no per-city service switch. Counts come from the loaded list
 /// (server cap), so they are a lower bound.
 class CatalogCitiesView extends StatefulWidget {
@@ -27,7 +26,6 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
   final _horizontal = ScrollController();
   final _search = TextEditingController();
   String _query = '';
-  bool? _matrix; // null: the matrix on wide screens, the city list on phones
 
   @override
   void dispose() {
@@ -40,26 +38,13 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
   Widget build(BuildContext context) {
     final s = Loc.of(context);
     final compact = isCompactWidth(context);
-    final matrix = _matrix ?? !compact;
-    final chips = Wrap(
-      spacing: 8,
+    return ListView(
+      key: const Key('cat-cities-list'),
+      padding: EdgeInsets.all(compact ? ZSpace.md : 0),
       children: [
-        V31Chip(
-          key: const Key('cat-cities-by-category'),
-          label: '${s['gapByCategory']} (${widget.categories.length})',
-          selected: matrix,
-          onTap: () => setState(() => _matrix = true),
-        ),
-        V31Chip(
-          key: const Key('cat-cities-by-city'),
-          label: '${s['gapByCity']} (${widget.cities.length})',
-          selected: !matrix,
-          onTap: () => setState(() => _matrix = false),
-        ),
-      ],
-    );
-    final search = matrix
-        ? SizedBox(
+        Align(
+          alignment: Alignment.centerRight,
+          child: SizedBox(
             width: 320,
             child: PSearch(
               key: const Key('cat-coverage-search'),
@@ -67,52 +52,12 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
               hint: s['gapSearchCategory'],
               onChanged: (v) => setState(() => _query = v),
             ),
-          )
-        : null;
-    return ListView(
-      key: const Key('cat-cities-list'),
-      padding: EdgeInsets.all(compact ? ZSpace.md : 0),
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 8,
-          children: [chips, ?search],
-        ),
-        const SizedBox(height: 16),
-        if (matrix) ..._matrixBody(s) else ..._cityCards(s),
-      ],
-    );
-  }
-
-  List<Widget> _cityCards(Loc s) {
-    final z = ZV31.of(context);
-    return [
-      for (final city in widget.cities)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PCard(
-            key: Key('cat-city-${city.slug}'),
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                ZV31Icon(ZV31Glyph.mapPin, size: 24, color: z.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: V31Cell(
-                    city.name,
-                    strong: true,
-                    sub:
-                        '${city.slug} · ${s['catCityServices']}: ${widget.services.where((c) => c.city == city.slug && c.active).length}'
-                        ' · ${s['catCityPartners']}: ${widget.services.where((c) => c.city == city.slug).map((c) => c.partnerName).toSet().length}',
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
-    ];
+        const SizedBox(height: 16),
+        ..._matrixBody(s),
+      ],
+    );
   }
 
   List<Widget> _matrixBody(Loc s) {
