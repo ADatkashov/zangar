@@ -13,7 +13,6 @@ class CategoryForm extends StatefulWidget {
     required this.api,
     this.category,
     this.panel = false,
-    this.services,
     this.draft,
     this.onDraft,
     this.onSaved,
@@ -22,8 +21,6 @@ class CategoryForm extends StatefulWidget {
   final Category? category;
   final bool panel;
 
-  /// Services of this category in the loaded list, shown in the panel.
-  final int? services;
 
   /// Unsaved input to restore, and the report of it (null once it matches the stored category).
   final Map<String, Object>? draft;
@@ -151,7 +148,6 @@ class _CategoryFormState extends State<CategoryForm> {
           _changed();
         },
       ),
-      if (widget.services != null) PLine(catText(context, 'servicesInList'), '${widget.services}'),
       if (_error) Text(s['dirActionFailed'], key: const Key('cat-error'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
     ];
     final save = FilledButton(

@@ -476,7 +476,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return CatalogCategoryPanel(
       api: widget.catalog,
       category: category,
-      services: category == null ? null : (_services ?? const []).where((v) => v.categoryId == category.id).length,
       draft: draft?.id == id ? draft!.values : null,
       onDraft: (values) {
         _categoryDirty = values != null;
