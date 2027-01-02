@@ -3,7 +3,8 @@
   "53108450894",
   "53168951366",
   "53216725255",
-  "53221338173"
+  "53221338173",
+  "53223810001"
  ],
  "screens": {
   "CT-BE-002": {
@@ -295,10 +296,10 @@
    "frame": null
   },
   "CT-HS-048": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53223810001",
+   "note": "1440 only; shared order header differs (extra icons, no cancel/reschedule). Payment content not comparable: order has no payment (empty state). Light only.",
+   "frame": "127:248702"
   },
   "CT-HS-049": {
    "status": "differs",
@@ -337,10 +338,10 @@
    "frame": null
   },
   "CT-HS-055": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53223810001",
+   "note": "1440 only; visible fields match in order; extra \"cannot be moved to another company\" hint. Parameters, attributes and Save are below the fold, not seen. Light only.",
+   "frame": "127:250774"
   },
   "CT-HS-056": {
    "status": "not_captured",
@@ -481,10 +482,10 @@
    "frame": "127:252166"
   },
   "CT-HS-079": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53223810001",
+   "note": "1440 only; extra Period filter and status chips with counts, tab labels differ; empty list (data). Light only.",
+   "frame": "127:249390"
   },
   "CT-HS-080": {
    "status": "not_captured",
@@ -595,10 +596,10 @@
    "frame": "9615:422243"
   },
   "CT-HS-098": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53223810001",
+   "note": "1440 only; full page instead of side panel (width, not counted); extra Bounds block (south/north/west/east) with no mock. Light only.",
+   "frame": "127:246827"
   },
   "CT-HS-099": {
    "status": "differs",
@@ -613,10 +614,10 @@
    "frame": null
   },
   "CT-HS-101": {
-   "status": "not_captured",
-   "run": null,
-   "note": "gaps.json: frame drawn (9649:443643, not owner-accepted); screen not captured",
-   "frame": null
+   "status": "differs",
+   "run": "53223810001",
+   "note": "extra description, refresh and tile icons; period chips wrap instead of one row of three under City; 0 values (data). Frame not owner-accepted. Light only.",
+   "frame": "9649:443643"
   },
   "CT-HS-102": {
    "status": "differs",
@@ -718,8 +719,8 @@
  "totals": {
   "total": 118,
   "match": 5,
-  "differs": 46,
-  "not_captured": 58,
+  "differs": 51,
+  "not_captured": 53,
   "unmapped": 9
  }
 }
