@@ -243,3 +243,10 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 4. Backend: removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
 6. Port the chat screen (with the `zangar_chat` owner); Beauty screens last.
+
+## Sign-in, estimate and photos to V3.1 (2027-01-02, ZANGAR-FIGMA verdicts on run 53246833748)
+
+- 127:203725: no language row (the app follows the device language until sign-in; it is changed in settings), «Получить код» at the foot. Kept: Passkey sign-in (ADR-009 amendment), no Z mark (not approved).
+- 127:203055: no kind switch and no description. The app sends `extra` once an `estimate` is approved, else `estimate`.
+- 127:203188: no «Фото-подтверждение» add line; evidence photos that already exist are still shown.
+- 127:203412: the chat row appears only when the order has a chat to read; «Возникла проблема» is absent because the server takes a report only for an active job.

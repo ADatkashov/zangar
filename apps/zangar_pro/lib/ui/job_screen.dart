@@ -276,7 +276,14 @@ class _JobScreenState extends State<JobScreen> {
   Future<void> _propose() async {
     final sent = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => EstimateEditorScreen(api: widget.api, jobId: _job.id, initialTitle: _job.serviceTitle),
+        builder: (_) => EstimateEditorScreen(
+          api: widget.api,
+          jobId: _job.id,
+          initialTitle: _job.serviceTitle,
+          kind: _estimates.any((e) => e.kind == EstimateKind.estimate && e.status == EstimateStatus.approved)
+              ? EstimateKind.extra
+              : EstimateKind.estimate,
+        ),
       ),
     );
     if (sent != true) return;

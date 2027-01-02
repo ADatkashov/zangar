@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
-import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/profile_help_screen.dart';
 import 'package:zangar_pro/ui/sign_in_screen.dart';
 import 'package:zangar_pro/ui/strings.dart';
@@ -664,7 +663,6 @@ void registerWorkspaceCaptures() {
       'pro02',
       SignInScreen(
         auth: ProAuth(session: fakeSession()),
-        settings: AppSettings(),
       ),
       logical: const Size(450, 800), // reference aspect 9:16
     );
@@ -673,7 +671,6 @@ void registerWorkspaceCaptures() {
       'pro02-dark',
       SignInScreen(
         auth: ProAuth(session: fakeSession()),
-        settings: AppSettings(),
       ),
       logical: const Size(450, 800),
       mode: ThemeMode.dark,
@@ -683,7 +680,6 @@ void registerWorkspaceCaptures() {
       'pro02-filled',
       SignInScreen(
         auth: ProAuth(session: fakeSession()),
-        settings: AppSettings(),
       ),
       logical: const Size(450, 800),
       settle: (t) async {

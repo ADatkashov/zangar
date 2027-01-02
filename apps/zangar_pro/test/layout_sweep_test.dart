@@ -8,7 +8,6 @@ import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
-import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/splash.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/disputes_screen.dart';
@@ -209,7 +208,6 @@ final _screens = <_Screen>[
     'sign-in',
     () => SignInScreen(
       auth: ProAuth(session: _session()),
-      settings: AppSettings(),
     ),
   ),
   _Screen('home', () => shell(_richApi())),
@@ -390,7 +388,6 @@ Job _arrived() => _job(JobStatus.arrived);
 
 Widget _signInCode() => SignInScreen(
   auth: ProAuth(session: _session()),
-  settings: AppSettings(),
   requestPhoneCode: (phone) async => NativePhoneChallenge(
     txn: 'txn',
     codeLength: 6,

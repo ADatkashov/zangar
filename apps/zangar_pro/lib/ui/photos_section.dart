@@ -58,7 +58,7 @@ class PhotosSection extends StatefulWidget {
   /// False when the screen holding several sections guards leaving itself.
   final bool guarded;
 
-  /// With nothing of its kind yet, only a quiet «add» line instead of a whole section.
+  /// With nothing of its kind yet, nothing is drawn.
   final bool optional;
 
   /// Number of photos not yet on the server.
@@ -74,7 +74,6 @@ class PhotosSectionState extends State<PhotosSection> {
   int _nextId = 0;
   bool _errorDialogOpen = false;
   PhotoKind get _kind => widget.fixedKind;
-  late bool _revealed = !widget.optional;
   String? _loadError;
 
   bool get _canAdd => widget.status == JobStatus.arrived || widget.status == JobStatus.inProgress;
@@ -258,16 +257,7 @@ class PhotosSectionState extends State<PhotosSection> {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final visible = _photos.where((p) => p.status == PhotoStatus.uploaded && p.kind == _kind).toList();
-    if (!_revealed && visible.isEmpty && _uploads.isEmpty) {
-      if (!_canAdd) return const SizedBox.shrink();
-      return TextButton.icon(
-        key: Key('photo-kind-${_kind.name}'),
-        onPressed: () => setState(() => _revealed = true),
-        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-        icon: const Icon(Icons.add, size: 20),
-        label: Text(s['photoAddEvidence'], textAlign: TextAlign.center),
-      );
-    }
+    if (widget.optional && visible.isEmpty && _uploads.isEmpty) return const SizedBox.shrink(); // 127:203188 draws no add line
     final full = _photos.length + _uploads.length >= maxPhotosPerJob;
     final items = [
       for (final u in _uploads)
