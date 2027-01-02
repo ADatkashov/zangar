@@ -19,7 +19,8 @@
   "53297150659",
   "53299085353",
   "53302649331",
-  "53305320376"
+  "53305320376",
+  "53306378574"
  ],
  "screens": {
   "CT-BE-002": {
@@ -467,10 +468,10 @@
    "frame": "127:252124"
   },
   "CT-HS-074": {
-   "status": "not_captured",
-   "run": null,
-   "note": "gaps.json: frame drawn (9647:596858, not owner-accepted); screen not captured",
-   "frame": null
+   "status": "differs",
+   "run": "53306378574",
+   "note": "filter sheet captured: no \"Filters\" title or close button, extra \"Disputes\" chip and KPI icons, overdue/SLA values not coloured. Frame not owner-accepted. Light only.",
+   "frame": "9647:596858"
   },
   "CT-HS-075": {
    "status": "not_captured",
@@ -734,8 +735,8 @@
  "totals": {
   "total": 118,
   "match": 32,
-  "differs": 53,
-  "not_captured": 19,
+  "differs": 54,
+  "not_captured": 18,
   "unmapped": 9,
   "pending_frame_acceptance": 5
  }
