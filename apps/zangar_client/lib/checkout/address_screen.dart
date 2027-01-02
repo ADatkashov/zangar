@@ -175,9 +175,9 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
         final checked = saved != null || _c.saveAddress;
         return CheckoutPage(
           pageKey: const Key('checkout-address'),
-          title: s['coAddressTitle'],
+          title: s['coAddressPlaceholder'],
           physics: _touchingMap ? const NeverScrollableScrollPhysics() : null,
-          bar: CheckoutPriceBar(label: s['coNext'], onPressed: _next),
+          bar: CheckoutPriceBar(label: s['coSaveAddress'], onPressed: _next),
           top: _mapArea(s, z),
           children: [
             const SizedBox(height: 14),
@@ -198,10 +198,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
                         constraints: const BoxConstraints(minHeight: 56),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          child: Row(children: [
-                            Expanded(child: Text(empty ? s['coAddressPlaceholder'] : _c.street, style: ZV31Text.body.copyWith(color: empty ? z.inkMuted : z.ink))),
-                            ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
-                          ]),
+                          child: Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: Text(empty ? s['coAddressPlaceholder'] : _c.street, style: ZV31Text.body.copyWith(color: empty ? z.inkMuted : z.ink))),
                         ),
                       ),
                     ),
