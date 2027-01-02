@@ -8,7 +8,7 @@ import '../service_area.dart';
 import '../shell/scope.dart';
 import '../ui/components.dart' show SkeletonBlock;
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay, formatTime, weekdayShort;
+import '../ui/strings_booking.dart' show formatTime, weekdayShort;
 import 'address_screen.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
@@ -166,18 +166,12 @@ class _TimePicker extends StatelessWidget {
     final z = ZV31.of(context);
     final c = controller;
     final today = c.today;
-    final days = [for (var i = 0; i < bookingWindowDays; i++) DateTime(today.year, today.month, today.day + i)];
+    final days = [for (var i = 0; i < bookingHorizonDays; i++) DateTime(today.year, today.month, today.day + i)];
     final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       CheckoutSection(
         s['coDateTime'],
         titleKey: const Key('checkout-time'),
-        action: s['coPickDate'],
-        actionKey: const Key('day-calendar'),
-        onAction: () async {
-          final d = await showDatePicker(context: context, initialDate: c.day, firstDate: today, lastDate: DateTime(today.year, today.month, today.day + 90));
-          if (d != null) c.pickDay(d);
-        },
       ),
       const SizedBox(height: 4),
       LayoutBuilder(
@@ -208,7 +202,6 @@ class _TimePicker extends StatelessWidget {
           );
         },
       ),
-      if (!days.contains(c.day)) Padding(padding: const EdgeInsets.only(top: 8), child: Text(formatDay(s.lang, c.day), style: ZV31Text.subtitle.copyWith(color: z.ink))),
       const SizedBox(height: 8),
       switch (c.slotsState) {
         LoadState.idle || LoadState.loading => const Row(key: Key('slots-loading'), children: [Expanded(child: SkeletonBlock(height: 48)), SizedBox(width: 10), Expanded(child: SkeletonBlock(height: 48)), SizedBox(width: 10), Expanded(child: SkeletonBlock(height: 48))]),

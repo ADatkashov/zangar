@@ -356,4 +356,5 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
   `127:104020` keeps it), filled field, no category line. Empty favorites stands under the tabs.
 - Order placed `127:103554`: the frame's texts, no sub-lines, "now" beside the last stage reached. Checkout
   `127:103357`: a busy slot is only struck through (the word stays for screen readers).
-  The map buttons on the order-placed screen are removed (not in the frame).
+  The map buttons on the order-placed screen are removed (not in the frame). The day strip covers the server's
+  60 days, so the calendar link is gone. Address `127:103507`: the frame's title and button, no chevron.
