@@ -131,3 +131,10 @@ Checked with `test/support/shot.dart` captures and `test/large_text_rows_test.da
 - Not verified: the native Android splash of #1578 on a device; the masters tab against DEV (needs the Home deploy).
 - Waiting for the owner: the new logo and the biometry frame proposed by ZANGAR-FIGMA.
 - Next: QA captures of 024, 033, 042, 046 and of favorites; send FIGMA the run ids.
+
+## 2027-01-02, 11:20 UTC
+
+- Merged: #1586 (favorites «Мастера»). QA captures of 022, 024, 033, 042, 046 taken; FIGMA: Client 37 of 52.
+- In this change (022, 042): no salons tab while nothing is saved; no × over an attached photo of a new appeal.
+- Left as they are, owner decisions: logo (024, 046), biometric card (038, 040), promo card (009). 039 needs a capture
+  on a device with a screen lock; 027 and 051 are not captured.

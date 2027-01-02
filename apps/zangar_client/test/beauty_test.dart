@@ -353,6 +353,11 @@ void main() {
     expect(find.byKey(const Key('beauty-favorites-empty')), findsOneWidget);
     await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)));
     await t.pumpAndSettle();
+    // With nothing saved the screen has only the frame's two tabs.
+    await tapKey(t, 'menu-favorites');
+    expect(find.byKey(const Key('favorites-tab-beauty')), findsNothing);
+    await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)));
+    await t.pumpAndSettle();
 
     // The Profile frame has no entry for the invite code, so the screen is opened directly.
     expect(find.byKey(const Key('menu-invite')), findsNothing);

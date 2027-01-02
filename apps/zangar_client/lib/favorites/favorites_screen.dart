@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -50,6 +52,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       _listen(_ctl!, 'favRemoveFailed');
       _lang = lang;
       _ctl!.load(lang);
+      final modules = VerticalScope.of(context).modules;
+      // After the frame: a module may notify as soon as it is asked.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final m in modules) {
+          unawaited(m.loadFavorites());
+        }
+      });
     } else if (lang != _lang) {
       _lang = lang;
       _ctl!.load(lang, silent: true);
