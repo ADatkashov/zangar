@@ -82,10 +82,10 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
 
   bool? _phone;
 
-  /// Reviews not published, for the count of the phone chip.
+  /// Reviews not published, for the count of the queue chip.
   int? _pending;
 
-  /// A phone opens on the queue waiting for a decision (Figma 127:252123), wider screens on every review.
+  /// The queue opens on the reviews waiting for a decision (Figma 127:246153, 127:252123).
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -94,11 +94,11 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     final first = _phone == null;
     _phone = phone;
     if (first) {
-      if (phone) _filter = false;
+      _filter = false;
       _loadSummary();
       _load();
     }
-    if (phone) _loadPending();
+    _loadPending();
   }
 
   Future<void> _loadPending() async {
@@ -131,7 +131,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         _detail = null;
       });
       await _load();
-      if (mounted && _phone == true) await _loadPending();
+      if (mounted) await _loadPending();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
@@ -146,7 +146,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     topics: LiveTopics.reviews,
     onRefresh: () async {
       await _refreshLive();
-      if (_phone == true) await _loadPending();
+      await _loadPending();
     },
     child: _screen(context),
   );
@@ -285,14 +285,13 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
           wide: true,
           periodLabel: ModStrings.of(context)['period'],
           leading: [
-            for (final (value, key, labelKey) in _filters)
-              V31Chip(
-                key: Key(key),
-                label: s[labelKey],
-                active: _filter == value,
-                onTap: _busyId != null ? null : () => _setFilter(value),
-              ),
-            _refreshButton(s),
+            V31Chip(
+              key: const Key('reviews-filter-pending'),
+              label: [ModStrings.of(context)['notPublishedFilter'], if (_filter == false && _pending != null) '$_pending'].join(' · '),
+              active: _filter == false,
+              trailing: _filter == false ? Icons.close : null,
+              onTap: _busyId != null ? null : () => _setFilter(_filter == false ? null : false),
+            ),
           ],
         ),
         Expanded(child: _loading || _error != null || items.isEmpty ? _emptyWorkspace(s) : _workspace(items)),
@@ -319,24 +318,13 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         onSelect: (r) => setState(() => _pick = r.id),
         footer: _pager(),
       ),
-      sideFooter: _summaryBlock(true),
     );
   }
 
-  /// Loading, failure and empty keep the columns' frame and the summary.
+  /// Loading, failure and empty keep the queue's frame.
   Widget _emptyWorkspace(Strings s) => Padding(
     padding: const EdgeInsets.fromLTRB(ZSpace.lg, ZSpace.md, ZSpace.lg, ZSpace.lg),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: V31Pane(child: _content(s))),
-        const SizedBox(width: ZSpace.md),
-        SizedBox(
-          width: 300,
-          child: V31Pane(child: SingleChildScrollView(child: _summaryBlock(true))),
-        ),
-      ],
-    ),
+    child: V31Pane(child: _content(s)),
   );
 
   void _applySearch() {
