@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'kit.dart';
 import 'strings.dart';
-import 'v2.dart';
+import 'v31.dart';
 
 /// Lets screens of the other domain offer «I have a salon code»; absent in builds without Beauty.
 class BeautyInviteScope extends InheritedWidget {
@@ -44,7 +45,8 @@ class BeautyInviteButton extends StatelessWidget {
   }
 }
 
-/// Entering the one-time code a salon gave the specialist. The server also checks the verified phone.
+/// Entering the one-time code a salon gave the specialist (Figma V3.1 `127:204295`). The server also checks the
+/// verified phone.
 class BeautyInviteScreen extends StatefulWidget {
   const BeautyInviteScreen({super.key, required this.api, required this.onJoined});
   final BeautyProApi api;
@@ -85,44 +87,63 @@ class _BeautyInviteScreenState extends State<BeautyInviteScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => BeautyPage(
-    title: BeautyStrings.of(context)['inviteTitle'],
-    body: Builder(builder: _body),
-  );
+  Widget build(BuildContext context) {
+    final s = BeautyStrings.of(context);
+    final joined = _joined;
+    return BeautyV31Page(
+      title: s['inviteScreenTitle'],
+      bottom: joined == null
+          ? ZV31Button(key: const Key('invite-send'), label: s['inviteSend'], loading: _busy, onPressed: _submit)
+          : ZV31Button(label: s['done'], onPressed: () => Navigator.of(context).pop()),
+      body: Builder(builder: _body),
+    );
+  }
 
   Widget _body(BuildContext context) {
     final s = BeautyStrings.of(context);
+    final z = ZV31.of(context);
+    const padding = EdgeInsets.fromLTRB(20, 8, 20, 24);
     final joined = _joined;
     if (joined != null) {
       return BeautyList(
+        padding: padding,
         children: [
-          V2Item(
+          ZV31ListRow(
             key: const Key('invite-done'),
-            icon: Icons.check,
+            icon: ZV31Glyph.checkCircle,
             title: s['inviteDone'].replaceAll('{s}', joined.partnerName),
             subtitle: s[joined.roleGranted ? 'inviteSwitch' : 'inviteRolePending'],
           ),
-          V2Button(label: s['done'], onPressed: () => Navigator.of(context).pop()),
         ],
       );
     }
     final error = _error;
     return BeautyList(
+      padding: padding,
       children: [
-        V2Note(s['inviteHint']),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('invite-code'),
-          controller: _code,
-          autocorrect: false,
-          enableSuggestions: false,
-          maxLength: 40,
-          textCapitalization: TextCapitalization.characters,
-          onSubmitted: (_) => _submit(),
-          decoration: InputDecoration(labelText: s['inviteCode'], errorText: error == null ? null : s.error(error)),
-        ),
+        Text(s['inviteHint'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
         const SizedBox(height: 8),
-        V2Button(key: const Key('invite-send'), label: s['inviteSend'], onPressed: _busy ? null : _submit),
+        // The server ignores case, spaces and hyphens; this keyboard keeps autocorrect off the code.
+        ZV31Input(
+          label: s['inviteCode'],
+          fieldKey: const Key('invite-code'),
+          controller: _code,
+          maxLength: 40,
+          keyboardType: TextInputType.visiblePassword,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: error == 'invite_invalid'
+                ? ZV31Banner(tone: ZV31Tone.danger, title: s['inviteBadTitle'], text: s['inviteBadBody'])
+                : ZV31Banner(tone: ZV31Tone.danger, text: s.error(error)),
+          ),
+        ],
       ],
     );
   }

@@ -2,95 +2,77 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/strings.dart' show formatDayLong, monthLabel;
+import '../ui/strings.dart' show formatDay, monthLabel;
 import 'kit.dart';
 import 'strings.dart';
-import 'v2.dart';
+import 'v31.dart';
 import 'visit_card.dart';
-import 'week_chart.dart';
 import 'workspaces.dart';
 
-/// «Доход»: this month's visits the salon marked paid. It is what clients paid the salon, and is said so: the server
-/// has no payout rules, so no reward or commission is shown.
+/// «Доход» (Figma V3.1 `127:204272`): this month's visits the salon marked paid. It is what clients paid the salon, and
+/// is said so: the server has no payout rules, so no reward or commission is shown.
 class BeautyIncomeTab extends StatelessWidget {
   const BeautyIncomeTab({super.key, required this.beauty});
   final BeautyWorkspace beauty;
 
   @override
-  Widget build(BuildContext context) => BeautyLoad<List<Appointment>>(
-    load: beauty.api.appointments,
-    changes: beauty.changes,
-    builder: (context, all, _) => _body(context, all),
+  Widget build(BuildContext context) => BeautyV31(
+    child: BeautyLoad<List<Appointment>>(
+      load: beauty.api.appointments,
+      changes: beauty.changes,
+      builder: (context, all, _) => _body(context, all),
+    ),
   );
 
   Widget _body(BuildContext context, List<Appointment> all) {
     final s = BeautyStrings.of(context);
+    final z = ZV31.of(context);
     final now = CityTime.now();
-    final month = [
-      for (final v in all.reversed)
-        if (v.start.year == now.year && v.start.month == now.month) v,
-    ];
     final paid = [
-      for (final v in month)
-        if (isPaid(v)) v,
+      for (final v in all.reversed)
+        if (v.start.year == now.year && v.start.month == now.month && isPaid(v)) v,
     ];
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return BeautyList(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        _hero(s, now, paidSum(paid)),
-        V2Section(s['finance']),
-        V2MetricGrid([
-          V2Metric(
-            label: s['operations'],
-            value: '${paid.length}',
-            hint: s['operationsHint'],
-            icon: Icons.account_balance_wallet_outlined,
+        // The frame names no period; the total is one month's, so the month is said.
+        Text('${s['paidHero']} · ${monthLabel(s.lang, now)}', style: muted),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            price(s, false, paidSum(paid)),
+            key: const Key('income-total'),
+            style: ZV31Text.display.copyWith(color: z.ink),
           ),
-          V2Metric(
-            label: s['kpiDone'],
-            value: '${month.where((v) => v.status == 'completed').length}',
-            hint: monthLabel(s.lang, now),
-            icon: Icons.check,
+        ),
+        const SizedBox(height: 8),
+        Text(s['notReward'], style: muted),
+        const SizedBox(height: 8),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              header: true,
+              child: Text(s['operations'], style: ZV31Text.section.copyWith(color: z.ink)),
+            ),
           ),
-        ]),
-        V2Section(s['dynamics']),
-        WeekChart(all),
-        V2Section(s['operationList']),
-        if (paid.isEmpty) V2Empty(s['operationsEmpty']),
-        for (final v in paid)
-          V2Item(
+        ),
+        if (paid.isEmpty) BeautyEmptyLine(s['operationsEmpty']),
+        for (final v in paid) ...[
+          const SizedBox(height: 8),
+          ZV31ListRow(
             key: Key('operation-${v.id}'),
-            icon: Icons.receipt_long_outlined,
             title: v.fullTitle,
-            subtitle: '${price(s, false, v.payable)} · ${formatDayLong(s.lang, v.start)}',
+            subtitle: formatDay(s.lang, v.start),
+            trailing: price(s, false, v.payable),
             onTap: () => openVisit(context, beauty, v.id),
           ),
-        const SizedBox(height: 4),
-        V2Note(s['notReward']),
+        ],
       ],
-    );
-  }
-
-  Widget _hero(BeautyStrings s, DateTime now, int total) {
-    final soft = TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .76));
-    return V2Hero(
-      colors: ZHomeColors.light.bannerGradient,
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(s['paidHero'], style: soft),
-            const SizedBox(height: 6),
-            Text(
-              price(s, false, total),
-              key: const Key('income-total'),
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text('${monthLabel(s.lang, now)} · ${s['paidHeroNote']}', style: soft),
-          ],
-        ),
-      ),
     );
   }
 }
