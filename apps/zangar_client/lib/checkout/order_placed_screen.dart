@@ -124,7 +124,7 @@ class _Step extends StatelessWidget {
         selected: current,
         checked: done,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
               width: 24,
