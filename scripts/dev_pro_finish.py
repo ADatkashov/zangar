@@ -67,6 +67,8 @@ def estimate(walker, package, screen):
     walker.adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
     walker.hide_keyboard()  # it can come back with the title field and cover the link
+    time.sleep(2)
+    walker.capture_png(screen("estimate-before-preview"))
     tour._step(walker, package, "Предварительный просмотр")
     walker.wait_for(package, tour._first(("Отправить на согласование",)), "the estimate preview", 30)
     walker.capture_png(screen("estimate-preview"))
@@ -81,8 +83,9 @@ def upload(walker, package, screen):
     ui = {"adb": walker.adb}
     try:
         _on_site_job(walker, package, (("Фото до и после", "Фото работ"),))
-        for step in ("Снять", ("Выбрать из галереи", "Галерея")):
-            tour._step(walker, package, step)
+        tour._step(walker, package, "Снять")
+        walker.capture_png(screen("photo-source"))
+        tour._step(walker, package, ("Выбрать из галереи", "Галерея"))
         gallery._pick(walker)
         states._confirm_pick(walker)
         send = walker.wait_for(package, tour._first(("Отправить фото",)), "the upload preview", 30)
