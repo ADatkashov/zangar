@@ -5,13 +5,14 @@
 import time
 from types import SimpleNamespace
 
+import dev_pro_finish
 import dev_pro_today
 import dev_pro_tour
 from dev_pro_tour import HOME, ORDERS, PROFILE
 
 ACCOUNTS = {
     "pro-empty": "+77019990006", "pro-unlinked": "+77019990007", "pro-restricted": "+77019990005",
-    "pro-invited": "+77019990009", "pro-deactivated": "+77019990010", "pro-solo": "+77019990009",
+    "pro-invited": "+77019990009", "pro-deactivated": "+77019990010", "pro-solo": "+77019990009", "pro-solo-finish": "+77019990009",
 }
 # The account-state titles (apps/zangar_pro strings waitingLinkTitle, notLinkedTitle): these screens have no tabs.
 UNLINKED_TITLES = {
@@ -58,5 +59,5 @@ def invited(ui, package, number, shot):
 STEPS = {
     "pro-empty": ("pro", empty, False), "pro-unlinked": ("pro", invited, False),
     "pro-restricted": ("pro", unlinked, False), "pro-deactivated": ("pro", unlinked, False),
-    "pro-invited": ("pro", invited, False), "pro-solo": ("pro", dev_pro_today.solo, False),
+    "pro-invited": ("pro", invited, False), "pro-solo": ("pro", dev_pro_today.solo, False), "pro-solo-finish": ("pro", dev_pro_finish.run, False),
 }
