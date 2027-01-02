@@ -108,7 +108,8 @@ def _managed_order(t):
     """First active order: history, then the reschedule and cancel sheets, closed without confirming."""
     t.tab("Заказы")
     t.shot("orders-active")
-    t.open("Z-")
+    pending = t.h.containing(t.h.nodes(t.package), "Ожидает подтверждения")  # only it can still be moved or cancelled
+    t.open("Ожидает подтверждения" if pending is not None else "Z-")
     t.expect("История заказа", "order-history")
     for name, option, title in (("reschedule", "Изменить дату и время", "Новая дата"), ("cancel", "Отменить заказ", "Вернуться к заказу")):
         def action(option=option, title=title, name=name):
