@@ -22,12 +22,15 @@
   "53221467406",
   "53222152343",
   "53223383505",
-  "53223840128"
+  "53223840128",
+  "53234111407",
+  "53228087708",
+  "53228851787"
  ],
  "screens": {
   "CL-HS-001": {
    "status": "match",
-   "run": "53217280539",
+   "run": "53234111407",
    "note": "Compared with 127:102912 / 127:102836. Minor: category set, popular card without photo (data). First viewport only."
   },
   "CL-HS-002": {
@@ -64,7 +67,7 @@
   },
   "CL-HS-008": {
    "status": "match",
-   "run": "53218335045",
+   "run": "53234111407",
    "note": "Invite-code card gone (#1460). Minor: photo avatar."
   },
   "CL-HS-009": {
@@ -113,29 +116,31 @@
    "note": "Only own message present; incoming bubbles not seen."
   },
   "CL-HS-018": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Run 53219869570 shows notification settings, not the notifications centre 127:104337."
+   "status": "differs",
+   "run": "53234111407",
+   "note": "No «Прочитать все» link (frame header); no second day group or unread dots visible (data).",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md, Notifications 127:104337: no «Прочитать все», opening marks read."
   },
   "CL-HS-019": {
    "status": "match",
-   "run": "53218335045",
+   "run": "53234111407",
    "note": "No visible difference beyond data."
   },
   "CL-HS-020": {
    "status": "match",
-   "run": "53218335045",
+   "run": "53234111407",
    "note": "Minor: photo avatar instead of initials."
   },
   "CL-HS-021": {
-   "status": "differs",
-   "run": "53218335045",
-   "note": "Amount sits inline right after the order title; 127:104516 has it in a trailing column next to the chevron. APK d69e50b3 of runs 53223383505/53223840128 predates #1478 (6251b299): recapture needed."
+   "status": "match",
+   "run": "53234111407",
+   "note": "Amount is now a right column (#1478). Minor: it aligns with the title line, frame centres it on the row; «№ Z-» has a space."
   },
   "CL-HS-022": {
    "status": "differs",
-   "run": "53218335045",
-   "note": "Second tab «Салоны · 0» instead of «Мастера»; empty title/copy differ («В избранном пусто» / «Нажмите на сердце в карточке услуги.» vs «Пока нет избранных услуг» / «Нажмите на сердечко у услуги, и она появится здесь.»); extra heart icon. The salon line 171:305695 is a hidden layer (verified), not a missing element. APK of the latest runs predates #1478 (6251b299): recapture needed."
+   "run": "53234111407",
+   "note": "Second tab «Салоны · 0» instead of «Мастера»; empty text centred on screen, frame 171:305687 puts it under the tabs. Copy and glyph now match (#1478)."
   },
   "CL-HS-023": {
    "status": "unmapped",
@@ -154,9 +159,10 @@
   },
   "CL-HS-026": {
    "status": "differs",
-   "run": "53222152343",
-   "note": "Extra RU language pill (removed by #1478, not yet captured). Country selector is a recorded kept deviation (docs/production/client/V31_PORT.md, Phone step 127:102767). APK of the latest runs predates #1478: recapture needed.",
-   "deviation": "recorded"
+   "run": "53228087708",
+   "note": "RU pill gone (#1478). Remaining: country selector in the phone field (frame: plain field with phone icon); minor: safe-login line wording differs, Passkey button icon.",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md, Phone step 127:102767 (selector only)."
   },
   "CL-HS-027": {
    "status": "not_captured",
@@ -236,8 +242,8 @@
   },
   "CL-HS-041": {
    "status": "match",
-   "run": "53221467406",
-   "note": "Minor: heading fits one line, longer row subtitles. Run is red, shot usable."
+   "run": "53228851787",
+   "note": "Minor: heading fits one line, longer row subtitles."
   },
   "CL-HS-042": {
    "status": "not_captured",
@@ -245,14 +251,14 @@
    "note": "Run 53221467406 shows only the empty form; 171:305903 draws the attachments-added state."
   },
   "CL-HS-043": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53228851787",
+   "note": "Open/Closed control is an outlined lilac segmented button; 127:104551 has the filled pill tabs with white selected. Rows differ by data."
   },
   "CL-HS-044": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53228851787",
+   "note": "Composer has an attach-image button, outlined field on a white bar; 127:104559 has only a filled grey field and send. Title larger, off-centre."
   },
   "CL-HS-045": {
    "status": "match",
@@ -296,10 +302,11 @@
   }
  },
  "totals": {
-  "match": 21,
-  "differs": 7,
-  "not_captured": 19,
+  "match": 22,
+  "differs": 9,
+  "not_captured": 16,
   "unmapped": 5,
+  "pending_frame_acceptance": 0,
   "total": 52
  },
  "rule": "Elements with no V3.1 mock are to be removed (owner instruction to CLIENT); \"deviation\": recorded/feature does not make a screen pass."
