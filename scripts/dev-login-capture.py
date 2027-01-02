@@ -2348,6 +2348,8 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 ))
                 time.sleep(2)
         field, _ = wait_for(package, lambda tree: form(tree, code_labels), "phone form")
+        if role == "pro" and verify_pro:  # the empty phone form (PR-HS-002): no number and no code yet
+            capture_png(output.with_name(output.stem.replace("-home", "-phone") + output.suffix))
         tap(field)
         time.sleep(1)
         phone = FIXTURE_NUMBERS[role]
