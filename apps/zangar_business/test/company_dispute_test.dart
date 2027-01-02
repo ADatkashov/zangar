@@ -100,8 +100,11 @@ void main() {
     expect(_key('order-declined-banner'), findsNothing);
     expect(_key('action-reschedule'), findsNothing); // the server refuses to move an order in progress
     expect(_key('order-map'), findsNothing);
-    expect(_key('order-photo-report'), findsOneWidget);
+    // BZ-V3-035 draws no photo report, customer or history rows; the stage bar opens the chronology.
+    expect(_key('order-photo-report'), findsNothing);
     expect(_key('order-client-request'), findsNothing);
+    await _tap(t, 'history-open');
+    expect(_key('history-photos-row'), findsOneWidget);
   });
 
   testWidgets('a dispute the customer opened is shown on the order and names the customer', (t) async {

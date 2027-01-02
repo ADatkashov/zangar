@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import 'order_presentation.dart' show actorLabel, historyEventTitle;
+import 'order_presentation.dart' show historyEventTitle;
 import 'strings.dart';
 
 /// The chronology as V3.1 steps: done steps are filled, the latest step of an open order is ringed, and the
@@ -22,7 +22,6 @@ class OrderHistorySteps extends StatelessWidget {
           key: Key('history-timeline-$i'),
           mark: open && i == events.length - 1 ? OrderStepMark.current : OrderStepMark.done,
           title: historyEventTitle(s, events[i]),
-          caption: actorLabel(s, events[i].actorRole),
           time: formatDayTime(s, events[i].at),
         ),
       if (open) OrderStepRow(key: const Key('history-pending'), mark: OrderStepMark.pending, title: s['historyFinishStep']),

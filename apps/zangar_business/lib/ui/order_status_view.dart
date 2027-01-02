@@ -174,8 +174,11 @@ class OrderStatusView extends StatelessWidget {
     rowKey: const Key('history-open'),
     leading: const OrderIconTile(Icons.history),
     title: s['historyTitle'],
-    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(api: api, order: order))),
+    onTap: () => _openHistory(context),
   );
+
+  void _openHistory(BuildContext context) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(api: api, order: order)));
 
   /// BZ-V3-035: rows only; the map opens from the address, photos from «Фотоотчёт».
   List<Widget> _inWork(BuildContext context, Strings s, ZV31 z) {
@@ -203,7 +206,16 @@ class OrderStatusView extends StatelessWidget {
             body: s['estimateDeclinedBody'].replaceAll('{amount}', formatPrice(agreed!)),
           ),
         ),
-      OrderProgress(done: done, label: s[stage]),
+      // BZ-V3-035 draws no history row: the stage bar opens the chronology (BZ-V3-057).
+      Semantics(
+        button: true,
+        label: s['historyTitle'],
+        child: InkWell(
+          key: const Key('history-open'),
+          onTap: () => _openHistory(context),
+          child: OrderProgress(done: done, label: s[stage]),
+        ),
+      ),
       const SizedBox(height: 12),
       if (order.specialistId != null) _specialistRow(s, call: false),
       if (order.status == OrderStatus.enRoute) MasterLocationCard(key: ValueKey('location-${order.id}'), api: api, orderId: order.id),
@@ -212,7 +224,6 @@ class OrderStatusView extends StatelessWidget {
       OrderAddressRow(order: order, route: false),
       if (order.specialistId == null) _specialistRow(s, call: false),
       OrderWorkRow(controller: work, writable: true),
-      OrderClientRequestRow(order: order, api: api),
       if (order.specialistId != null) ...[
         OrderHeading(s['estimateAndReport']),
         EstimatesSection(
@@ -227,15 +238,7 @@ class OrderStatusView extends StatelessWidget {
           hideDeclined: declinedView,
         ),
         Divider(height: 1, color: z.divider),
-        OrderPhotoReportRow(key: ValueKey('report-${order.id}'), api: api, order: order),
-        Divider(height: 1, color: z.divider),
       ],
-      ZV31ListRow(
-        key: const Key('history-open'),
-        title: s['historyTitle'],
-        leading: const OrderIconTile(Icons.schedule_outlined),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(api: api, order: order))),
-      ),
     ];
   }
 

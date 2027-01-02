@@ -186,18 +186,16 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
         body: ListView(padding: const EdgeInsets.symmetric(horizontal: v31Gutter, vertical: 8), children: [
           _field(z, s['companyNameForClients'], const Key('company-trade-name'), _tradeName, maxLength: 120),
           // The activity type is the server-owned sector: shown, never edited or sent.
-          if (widget.initial.sector != null) ...[
-            const SizedBox(height: 12),
-            _block(
-              z,
-              s['companyActivity'],
-              InputDecorator(
-                key: const Key('company-sector'),
-                decoration: const InputDecoration(contentPadding: _padding),
-                child: Text(widget.initial.sector!, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-              ),
+          const SizedBox(height: 12),
+          _block(
+            z,
+            s['companyActivity'],
+            InputDecorator(
+              key: const Key('company-sector'),
+              decoration: const InputDecoration(contentPadding: _padding),
+              child: Text(widget.initial.sector ?? '', style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
             ),
-          ],
+          ),
           const SizedBox(height: 12),
           _field(z, s['companyPhone'], const Key('company-phone'), _phone, keyboard: TextInputType.phone),
           const SizedBox(height: 12),
