@@ -1,6 +1,5 @@
 const companyRu = <String, String>{
   'organizationServices': 'Сервисы организации',
-  'inviteSpecialist': 'Пригласить сотрудника',
   'inviteSubmit': 'Отправить приглашение',
   'inviteIntroTitle': 'Добавьте сотрудника в команду',
   'inviteIntroBody': 'Пригласите мастера в ZANGAR Business и подключите его к приложению ZANGAR Pro.',
@@ -62,7 +61,6 @@ const companyRu = <String, String>{
 
 const companyKk = <String, String>{
   'organizationServices': 'Ұйым сервистері',
-  'inviteSpecialist': 'Маманды шақыру',
   'inviteSubmit': 'Шақыруды жіберу',
   'inviteIntroTitle': 'Қызметкерді командаңызға қосыңыз',
   'inviteIntroBody': 'Шеберді ZANGAR Business-ке шақырып, ZANGAR Pro қосымшасына қосыңыз.',
@@ -124,7 +122,6 @@ const companyKk = <String, String>{
 
 const companyEn = <String, String>{
   'organizationServices': 'Organization services',
-  'inviteSpecialist': 'Invite specialist',
   'inviteSubmit': 'Send invitation',
   'inviteIntroTitle': 'Add an employee to your team',
   'inviteIntroBody': 'Invite a specialist to ZANGAR Business and connect them to the ZANGAR Pro app.',

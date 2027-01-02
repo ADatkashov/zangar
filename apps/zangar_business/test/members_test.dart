@@ -125,14 +125,11 @@ void main() {
     }
   });
 
-  testWidgets('team menu offers members only to roles that may list them', (t) async {
+  testWidgets('the team offers members only to roles that may list them', (t) async {
     Future<bool> offered(FakeApi api, PartnerPermissions permissions) async {
       await pumpScreen(t, PartnerAccessScope(permissions: permissions, child: TeamScreen(key: UniqueKey(), api: api)));
-      await t.tap(find.byKey(const Key('team-menu')));
       await t.pumpAndSettle();
-      final found = find.byKey(const Key('open-members')).evaluate().isNotEmpty;
-      await t.tapAt(const Offset(5, 500));
-      await t.pumpAndSettle();
+      final found = find.byKey(const Key('team-members-row')).evaluate().isNotEmpty;
       return found;
     }
 

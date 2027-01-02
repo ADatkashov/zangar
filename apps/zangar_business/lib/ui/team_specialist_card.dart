@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'team_v31.dart';
 
@@ -50,14 +49,11 @@ class TeamSpecialistCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(p.name, key: Key('specialist-name-${p.id}'), style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                    TeamFacts([if (specialty != null && specialty.isNotEmpty) Text(specialty), Text(_state(s))]),
-                    TeamFacts([
-                      if (stats?.ratingAvg != null)
-                        Text('★ ${ratingText(s.lang, stats!.ratingAvg!)} (${stats!.publishedReviews})', key: Key('specialist-rating-${p.id}')),
-                      Text(p.linked ? s['teamInPro'] : s['teamNotConnected'], key: Key('specialist-link-${p.id}')),
-                    ]),
+                    // BZ-V3-070: one line under the name, an invitation replaces it.
                     if (invite != null)
-                      Text(invite, key: Key('specialist-invite-${p.id}'), style: ZV31Text.captionStrong.copyWith(color: z.warningFg)),
+                      Text(invite, key: Key('specialist-invite-${p.id}'))
+                    else
+                      TeamFacts([if (specialty != null && specialty.isNotEmpty) Text(specialty), Text(_state(s))]),
                   ],
                 ),
               ),

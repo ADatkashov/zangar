@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
@@ -10,7 +12,7 @@ import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import 'employee_screen.dart';
 import 'members_screen.dart';
-import 'schedule_screen.dart';
+import 'notifications_screen.dart';
 import 'specialist_form.dart';
 import 'strings.dart';
 import 'team_specialist_card.dart';
@@ -43,13 +45,16 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
   bool _failed = false;
   _TeamFilter _filter = _TeamFilter.all;
   final _search = TextEditingController();
+  int _unread = 0;
+  int _unreadRequest = 0;
 
   @override
-  Set<String> get liveTopics => const {RealtimeTopics.availability, RealtimeTopics.membership, RealtimeTopics.order, RealtimeTopics.review};
+  Set<String> get liveTopics => const {RealtimeTopics.availability, RealtimeTopics.membership, RealtimeTopics.order, RealtimeTopics.review, RealtimeTopics.notification};
 
   /// Ratings are replaced one by one, so the cards never blink.
   @override
   Future<void> liveReload() async {
+    unawaited(_loadUnread());
     final generation = ++_generation;
     _pending = null;
     final team = await widget.api.specialists();
@@ -66,6 +71,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
   void initState() {
     super.initState();
     _load();
+    unawaited(_loadUnread());
   }
 
   @override
@@ -94,6 +100,21 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
         _failed = true;
       });
     }
+  }
+
+  Future<void> _loadUnread() async {
+    final request = ++_unreadRequest;
+    try {
+      final unread = (await widget.api.notifications()).unread;
+      if (mounted && request == _unreadRequest) setState(() => _unread = unread);
+    } catch (_) {
+      // the bell stays without its dot
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api)));
+    if (mounted) await _loadUnread();
   }
 
   // Share the request budget across refreshes, including outstanding calls.
@@ -125,12 +146,6 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
         builder: (_) => SpecialistFormScreen(api: widget.api, services: widget.services, existing: existing),
       ),
     );
-    if (saved == true && mounted) _load();
-  }
-
-  Future<void> _invite() async {
-    final saved = await Navigator.of(context)
-        .push<bool>(MaterialPageRoute<bool>(builder: (_) => SpecialistFormScreen(api: widget.api, services: widget.services, invite: true)));
     if (saved == true && mounted) _load();
   }
 
@@ -167,7 +182,11 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: ListView(
+        // BZ-V3-070 draws no refresh control: pulling the list reads it again.
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           children: [
             Row(
@@ -175,7 +194,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
                 Expanded(
                   child: Semantics(header: true, child: Text(s['team'], style: ZV31Text.headline.copyWith(color: z.ink))),
                 ),
-                _menu(s, access),
+                ZV31IconButton(key: const Key('team-notifications'), glyph: ZV31Glyph.bell, label: s['notificationsTitle'], badge: _unread > 0, onPressed: _openNotifications),
               ],
             ),
             const WorkspaceSegments(padding: EdgeInsets.only(top: 8)),
@@ -191,6 +210,16 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
                 subtitle: s['teamStatsHint'],
                 onTap: () => _push(TeamStatsScreen(api: widget.api)),
               ),
+            ],
+            if (l != null && widget.api is MembersApi && access.allows('MEMBERS_INVITE_LOW'))
+              ZV31ListRow(
+                key: const Key('team-members-row'),
+                leading: const TeamIconTile(Icons.group_outlined),
+                title: s['membersTitle'],
+                subtitle: s['membersHint'],
+                onTap: () => _push(MembersScreen(members: widget.api as MembersApi, orders: widget.api)),
+              ),
+            if (l != null && l.isNotEmpty) ...[
               if (access.canWriteSchedule) ...[
                 const SizedBox(height: 8),
                 FilledButton.icon(
@@ -202,38 +231,11 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
               ],
             ],
           ],
+          ),
         ),
       ),
     );
   }
-
-  Widget _menu(Strings s, PartnerPermissions access) => PopupMenuButton<String>(
-    key: const Key('team-menu'),
-    tooltip: s['teamMenu'],
-    icon: const Icon(Icons.more_horiz),
-    onSelected: (v) {
-      switch (v) {
-        case 'stats':
-          _push(TeamStatsScreen(api: widget.api));
-        case 'schedule':
-          _push(ScheduleScreen(api: widget.api));
-        case 'invite':
-          _invite();
-        case 'members':
-          _push(MembersScreen(members: widget.api as MembersApi, orders: widget.api));
-        case 'refresh':
-          _load();
-      }
-    },
-    itemBuilder: (_) => [
-      PopupMenuItem(value: 'stats', key: const Key('open-team-stats'), child: Text(s['teamStatsTitle'])),
-      PopupMenuItem(value: 'schedule', key: const Key('open-schedule'), child: Text(s['scheduleTitle'])),
-      if (access.canWriteSchedule) PopupMenuItem(value: 'invite', key: const Key('team-invite'), child: Text(s['inviteSpecialist'])),
-      if (widget.api is MembersApi && access.allows('MEMBERS_INVITE_LOW'))
-        PopupMenuItem(value: 'members', key: const Key('open-members'), child: Text(s['membersTitle'])),
-      PopupMenuItem(value: 'refresh', key: const Key('refresh-team'), child: Text(s['refresh'])),
-    ],
-  );
 
   List<Widget> _controls(BuildContext context, Strings s, List<Specialist>? l) {
     final z = ZV31.of(context);

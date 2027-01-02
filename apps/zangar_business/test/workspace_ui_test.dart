@@ -128,11 +128,10 @@ void main() {
   testWidgets('schedule: default Mon-Fri is only stored on save; a day off is dropped', (t) async {
     final api = FakeApi([]);
     await pump(t, api, size: const Size(400, 1400));
-    await t.tap(find.byKey(const Key('tab-team')));
+    await t.tap(find.byKey(const Key('tab-calendar')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('team-menu')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('open-schedule')));
+    await t.ensureVisible(find.byKey(const Key('calendar-hours')));
+    await t.tap(find.byKey(const Key('calendar-hours')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('day-on-5')));
     await t.pump();
@@ -195,14 +194,15 @@ void main() {
     expect(find.text('№HS-2 · Электрик · 10:00'), findsOneWidget);
   });
 
-  testWidgets('team tab lists specialists with the linked state; empty state is explicit', (t) async {
+  testWidgets('team tab lists specialists without a Pro line; empty state is explicit', (t) async {
     final api = FakeApi([], team: [erlan, aida]);
     await pump(t, api);
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
     expect(find.text('Ерлан'), findsOneWidget);
-    expect(find.text('В ZANGAR Pro'), findsOneWidget);
-    expect(find.text('Не подключён'), findsOneWidget);
+    // BZ-V3-070: the Pro link state lives on the employee profile, not on the row.
+    expect(find.text('В ZANGAR Pro'), findsNothing);
+    expect(find.text('Не подключён'), findsNothing);
     final none = FakeApi([], team: []);
     await pump(t, none);
     await t.tap(find.byKey(const Key('tab-team')));

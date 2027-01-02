@@ -65,9 +65,7 @@ void main() {
     await pump(t, api, size: const Size(400, 1400));
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('team-menu')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('open-team-stats')));
+    await t.tap(find.byKey(const Key('team-stats-row')));
     await t.pumpAndSettle();
     expect(find.text('Статистика команды'), findsOneWidget);
     expect(api.calls, contains('teamStats'));
@@ -117,9 +115,7 @@ void main() {
     await pump(t, api, size: const Size(400, 1400));
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('team-menu')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('open-team-stats')));
+    await t.tap(find.byKey(const Key('team-stats-row')));
     await t.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('ts-revenue')), matching: find.text('—')), findsOneWidget);
   });
@@ -289,11 +285,11 @@ void main() {
     await pump(t, api, openQueue: false, size: const Size(400, 1000));
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('team-menu')));
+    await t.tap(find.text('Добавить сотрудника'));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('team-invite')));
+    await t.scrollUntilVisible(find.byKey(const Key('specialist-invite-toggle')), 120, scrollable: find.byType(Scrollable).last);
+    await t.tap(find.byKey(const Key('specialist-invite-toggle')));
     await t.pumpAndSettle();
-    expect(find.text('Пригласить сотрудника'), findsOneWidget);
     await t.enterText(find.byKey(const Key('specialist-name')), 'Новый Мастер');
     // phone is required for an invite
     await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);

@@ -53,9 +53,6 @@ void main() {
   testWidgets('ref 50 edit employee', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ref50', SpecialistFormScreen(api: _api(), services: captureServicesApi(), existing: _erlan));
   });
-  testWidgets('ref 68 invite', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ref68', SpecialistFormScreen(api: _api(), services: captureServicesApi(), invite: true));
-  });
   testWidgets('ref 54 employee orders', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ref54', EmployeeOrdersScreen(api: _api(), specialist: _erlan));
   });

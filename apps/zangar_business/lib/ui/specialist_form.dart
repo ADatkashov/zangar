@@ -11,13 +11,12 @@ import 'unsaved_changes_guard.dart';
 
 /// Add (existing == null), invite by phone (invite == true, B13) or edit one specialist (BZ-V3-071/073).
 class SpecialistFormScreen extends StatefulWidget {
-  const SpecialistFormScreen({super.key, required this.api, this.services, this.existing, this.invite = false});
+  const SpecialistFormScreen({super.key, required this.api, this.services, this.existing});
   final OrdersApi api;
 
   /// Source of the specialization drop-down; free text only without it.
   final ServicesApi? services;
   final Specialist? existing;
-  final bool invite;
 
   @override
   State<SpecialistFormScreen> createState() => _SpecialistFormState();
@@ -37,7 +36,7 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
   bool _busy = false;
   bool _prefilled = false;
   String? _error;
-  late bool _inviteMode = widget.invite;
+  bool _inviteMode = false;
 
   @override
   void initState() {
@@ -174,8 +173,8 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
     );
     final phone = TeamField(label: s['companyPhone'], child: SpecialistPhoneField(controller: _phone, locked: _phoneLocked));
     return [
-      // An invitation goes to the phone, so it leads there.
-      if (_inviteScreen) ...[phone, name] else ...[name, phone],
+      name,
+      phone,
       TeamField(label: s['specialistSpecialty'], child: SpecialtyField(controller: _specialty, categories: _categories)),
       TeamField(
         label: s['specialistExperience'],
@@ -188,8 +187,6 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
       ),
     ];
   }
-
-  bool get _inviteScreen => widget.existing == null && widget.invite;
 
   Widget _toggle(Key key, String title, String? hint, bool value, ValueChanged<bool>? onChanged) => SwitchListTile(
     key: key,
@@ -206,7 +203,7 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return TeamPage(
-      title: widget.existing != null ? s['employeeFormEditTitle'] : (widget.invite ? s['inviteSpecialist'] : s['employeeFormAddTitle']),
+      title: widget.existing != null ? s['employeeFormEditTitle'] : s['employeeFormAddTitle'],
       builder: _form,
       bottom: _submitButton,
     );
@@ -233,7 +230,7 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
               _active ? (v) => setState(() => _available = v) : null,
             ),
           ],
-          if (!editing && !widget.invite) ...[
+          if (!editing) ...[
             _toggle(
               const Key('specialist-invite-toggle'),
               s['proConnectionTitle'],

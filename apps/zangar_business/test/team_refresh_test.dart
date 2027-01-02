@@ -22,9 +22,7 @@ class _DelayedStats extends FakeApi {
 }
 
 Future<void> _refresh(WidgetTester t) async {
-  await t.tap(find.byKey(const Key('team-menu')));
-  await t.pumpAndSettle();
-  await t.tap(find.byKey(const Key('refresh-team')));
+  await t.fling(find.byKey(const Key('team-search')), const Offset(0, 400), 1000);
   await t.pumpAndSettle();
 }
 
@@ -57,16 +55,16 @@ void main() {
     });
   }
 
-  const rating = SpecialistStats(specialistId: 'sp1', completedOrders: 2, activeOrders: 0, publishedReviews: 2, ratingAvg: 4);
-  testWidgets('late and failed refreshes cannot restore old ratings', (t) async {
+  const onOrder = SpecialistStats(specialistId: 'sp1', completedOrders: 2, activeOrders: 1, publishedReviews: 2, ratingAvg: 4);
+  testWidgets('late and failed refreshes cannot restore old order counts', (t) async {
     final api = _DelayedStats([erlan]);
     await pumpScreen(t, TeamScreen(api: api));
-    final badge = find.byKey(const Key('specialist-rating-sp1'));
+    final badge = find.text('На заказе');
     await _refresh(t);
-    api.requests.first.complete(rating);
+    api.requests.first.complete(onOrder);
     await t.pumpAndSettle();
     expect(badge, findsNothing);
-    api.requests[1].complete(rating);
+    api.requests[1].complete(onOrder);
     await t.pumpAndSettle();
     expect(badge, findsOneWidget);
     await _refresh(t);
