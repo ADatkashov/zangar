@@ -11,7 +11,9 @@
   "53252723935",
   "53252372178",
   "53253922267",
-  "53254035552"
+  "53254035552",
+  "53259968595",
+  "53261715745"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -21,7 +23,7 @@
   },
   "BZ-HS-002": {
    "status": "differs",
-   "run": "53253922267",
+   "run": "53261715745",
    "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent)."
   },
   "BZ-HS-003": {
@@ -31,37 +33,37 @@
   },
   "BZ-HS-004": {
    "status": "differs",
-   "run": "53253922267",
+   "run": "53261715745",
    "note": "light+dark. Unmocked DEV test-consent line; \"Условия\"/\"Конфиденциальность\" links hidden for test consent, unverified. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent)."
   },
   "BZ-HS-005": {
    "status": "match",
-   "run": "53253922267",
+   "run": "53261715745",
    "note": "light+dark (empty form). minor: tighter vertical spacing"
   },
   "BZ-HS-006": {
    "status": "match",
-   "run": "53253922267",
+   "run": "53261715745",
    "note": "light+dark (empty form). minor: tighter vertical spacing"
   },
   "BZ-HS-007": {
    "status": "match",
-   "run": "53253922267",
+   "run": "53261715745",
    "note": "light+dark. The unmocked image and extra rows are gone. minor: no \"Должность\" line (the DEV fixture leaves it empty, so not verified)"
   },
   "BZ-HS-008": {
    "status": "match",
-   "run": "53253922267",
+   "run": "53261715745",
    "note": "light+dark. Current step is now marked. minor: tighter row spacing"
   },
   "BZ-HS-009": {
-   "status": "differs",
-   "run": "53253922267",
-   "note": "light+dark. Unmocked: \"Что нужно исправить\" block with its list (frame has reason and saved-data text only)"
+   "status": "match",
+   "run": "53261715745",
+   "note": "light+dark. One reason block as the frame; the correction bullet sits inside it (data)"
   },
   "BZ-HS-010": {
    "status": "match",
-   "run": "53253922267",
+   "run": "53261715745",
    "note": "light+dark"
   },
   "BZ-HS-011": {
@@ -85,9 +87,9 @@
    "note": "the separate \"Сводка за сегодня\" screen (gradient header, status tiles, key figures) is not drawn; covered frame 127:140625 is Today itself. APK predates #1522/#1524/#1528, none of which is about this screen; #1477 removal of the \"Details\" entry not recaptured on Today"
   },
   "BZ-HS-015": {
-   "status": "not_captured",
-   "run": null,
-   "note": "run 53252372178 shows notification settings, not the \"Уведомления\" list of 127:140691"
+   "status": "differs",
+   "run": "53259968595",
+   "note": "Unmocked (owner rule): orange unread dot on row icons (cold capture). Everything else follows the frame, and the warm capture (all read) has no difference beyond data. minor: generic bell icon for some event types"
   },
   "BZ-HS-016": {
    "status": "differs",
@@ -362,9 +364,9 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 14,
+  "match": 15,
   "differs": 11,
-  "not_captured": 34,
+  "not_captured": 33,
   "unmapped": 8,
   "pending_frame_acceptance": 2
  }
