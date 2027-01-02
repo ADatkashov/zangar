@@ -238,4 +238,18 @@ void main() {
     await _open(t, 'ana-tab-reports');
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('overview CSV is the server orders report of the chosen period, only with analytics access', (t) async {
+    final reports = _Reports();
+    await _pump(t, reports, await _access({'ANALYTICS_READ'}));
+    await t.tap(find.byKey(const Key('ana-period-90')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ana-csv-90')));
+    await t.pump();
+    expect(reports.calls, contains('export:orders'));
+
+    await _pump(t, _Reports(), await _access({}));
+    expect(find.byKey(const Key('ana-csv-30')), findsNothing);
+    expect(find.byKey(const Key('ana-csv-90')), findsNothing);
+  });
 }

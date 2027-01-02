@@ -186,7 +186,7 @@ void main() {
         );
         expect(find.byKey(const Key('ana-dynamics')), findsOneWidget);
         await t.scrollUntilVisible(
-          find.byKey(const Key('ana-recent-orders')),
+          find.byKey(const Key('ana-top-partners')),
           300,
           scrollable: find.byType(Scrollable).last,
         );
@@ -208,7 +208,7 @@ void main() {
     }
   }
 
-  testWidgets('analytics overview: donut shows the order total, recent orders and the no-period note', (t) async {
+  testWidgets('analytics overview: 30 days by default, no blocks the frame does not draw', (t) async {
     await _pump(
       t,
       AnalyticsScreen(
@@ -217,14 +217,13 @@ void main() {
         partners: FakePartners(),
       ),
     );
-    expect(find.byKey(const Key('kpi-ana-cancelled')), findsOneWidget);
-    await t.scrollUntilVisible(
-      find.byKey(const Key('ana-recent-orders')),
-      300,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.byKey(const Key('ana-recent-orders')), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('ana-no-period')), 300, scrollable: find.byType(Scrollable).last);
-    expect(find.byKey(const Key('ana-no-period')), findsOneWidget);
+    for (final d in [7, 30, 90]) {
+      expect(find.byKey(Key('ana-period-$d')), findsOneWidget);
+    }
+    await t.tap(find.byKey(const Key('ana-period-7')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('kpi-ana-orders')), findsOneWidget);
+    expect(find.byKey(const Key('ana-recent-orders')), findsNothing);
+    expect(find.byKey(const Key('ana-no-period')), findsNothing);
   });
 }
