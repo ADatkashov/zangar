@@ -1095,18 +1095,6 @@ def capture_business_screens(package, output):
         raise
 
 
-def _tap_team_menu_item(package, labels, description):
-    """Invite and team statistics sit in the team screen's «…» menu."""
-    tap(wait_for(package, lambda tree: labelled(tree, {"More", "Ещё", "Тағы"}), "Business team menu", 30))
-    time.sleep(2)
-    try:
-        tap(wait_for(package, lambda tree: labelled(tree, labels), description, 20))
-    except RuntimeError:
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")  # close the menu so the next step starts on the list
-        raise
-    time.sleep(2)
-
-
 def identified(tree, identifier):
     return next((node for node in tree if node.get("resource-id") == identifier), None)
 
@@ -1201,17 +1189,24 @@ def _business_flow(package, output):
         _tap_tab(package, {"Команда", "Team"}, None, "Business team")
         time.sleep(4)
         capture_png(screen("team"))
-        # B13 invite sheet (best effort: capture only, no submit — the fixture phone stays untouched).
+        # Invite by phone (best effort: capture only, no submit — the fixture phone stays untouched).
         try:
-            _tap_team_menu_item(package, {"Invite specialist", "Пригласить сотрудника", "Маманды шақыру"}, "Business invite item")
-            capture_png(screen("team-invite"))
-            back()
+            tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Add employee", "Добавить сотрудника", "Қызметкер қосу"}), "Business add employee button"))
+            time.sleep(2)
+            try:
+                toggle = {"ZANGAR Pro connection", "Подключение к ZANGAR Pro", "ZANGAR Pro-ға қосылу"}
+                tap(_swipe_until_found(package, lambda tree: labelled(tree, toggle), "Business invite toggle"))
+                time.sleep(2)
+                capture_png(screen("team-invite"))
+            finally:
+                back()
         except RuntimeError as error:
             print(f"Business invite step skipped: {error}", flush=True)
         # Team statistics (per-specialist aggregates), then back to the list for the employee step.
         stats_opened = False
         try:
-            _tap_team_menu_item(package, {"Team statistics", "Статистика команды", "Команда статистикасы"}, "Business team statistics item")
+            tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Team statistics", "Статистика команды", "Команда статистикасы"}), "Business team statistics row"))
+            time.sleep(2)
             stats_opened = True
             wait_for(
                 package,

@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/access/partner_access.dart';
 import 'package:zangar_business/ui/members_screen.dart';
-import 'package:zangar_business/ui/team_screen.dart';
 
 import 'members_fixtures.dart';
 import 'support/shot.dart';
@@ -16,14 +15,6 @@ Future<void> _openDialog(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('team menu with members', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'after_team_menu', _scoped(TeamScreen(api: FakeMembersApi())), settle: (t) async {
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('team-menu')));
-      await t.pumpAndSettle();
-    });
-  });
-
   testWidgets('members list and removal', skip: !shotsEnabled, (t) async {
     for (final (lang, mode) in [('ru', ThemeMode.light), ('kk', ThemeMode.light), ('en', ThemeMode.dark)]) {
       final api = FakeMembersApi();

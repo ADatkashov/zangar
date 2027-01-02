@@ -1,5 +1,6 @@
 const teamRu = <String, String>{
   'membersTitle': 'Участники компании',
+  'membersHint': 'Аккаунты и роли',
   'membersEmpty': 'Участников нет',
   'membersLoadFailed': 'Не удалось загрузить участников',
   'membersNoAccess': 'Ваша роль не позволяет смотреть участников компании.',
@@ -130,6 +131,7 @@ const teamRu = <String, String>{
 
 const teamKk = <String, String>{
   'membersTitle': 'Компания мүшелері',
+  'membersHint': 'Аккаунттар мен рөлдер',
   'membersEmpty': 'Мүшелер жоқ',
   'membersLoadFailed': 'Мүшелерді жүктеу мүмкін болмады',
   'membersNoAccess': 'Сіздің рөліңіз компания мүшелерін көруге мүмкіндік бермейді.',
@@ -260,6 +262,7 @@ const teamKk = <String, String>{
 
 const teamEn = <String, String>{
   'membersTitle': 'Company members',
+  'membersHint': 'Accounts and roles',
   'membersEmpty': 'No members',
   'membersLoadFailed': 'Could not load members',
   'membersNoAccess': 'Your role does not allow viewing company members.',

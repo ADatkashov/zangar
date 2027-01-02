@@ -48,12 +48,13 @@ Future<void> _save(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('invite leads with the +7 phone, has no Pro toggle and sends a normalized number', (t) async {
+  testWidgets('the Pro toggle of the add form sends an invite to a normalized +7 number', (t) async {
     final api = FakeApi([]);
-    await _pump(t, SpecialistFormScreen(api: api, services: FakeServices(const []), invite: true));
+    await _pump(t, SpecialistFormScreen(api: api, services: FakeServices(const [])));
     expect(_field(t, 'specialist-phone').controller!.text, '+7 ');
-    expect(t.getTopLeft(find.byKey(const Key('specialist-phone'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('specialist-name'))).dy));
-    expect(find.byKey(const Key('specialist-invite-toggle')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('specialist-invite-toggle')));
+    await t.tap(find.byKey(const Key('specialist-invite-toggle')));
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('specialist-name')), 'Нурлан');
     await _save(t);
     expect(find.text('Укажите номер телефона'), findsOneWidget);
