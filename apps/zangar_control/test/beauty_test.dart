@@ -102,10 +102,10 @@ void main() {
     await beautyShell(t, FakeBeauty());
     expect(find.byKey(const Key('beauty-overview')), findsNothing);
     await openBeauty(t);
-    expect(find.byKey(const Key('beauty-hero')), findsOneWidget);
+    expect(find.byKey(const Key('beauty-banner')), findsOneWidget);
     expect(find.byKey(const Key('beauty-kpi-revenue')), findsOneWidget);
     await openDirection(t, 'home');
-    expect(find.byKey(const Key('beauty-hero')), findsNothing);
+    expect(find.byKey(const Key('beauty-banner')), findsNothing);
   });
 
   testWidgets('suspending a salon needs a reason and sends it', (t) async {
@@ -138,8 +138,7 @@ void main() {
     await tapKey(t, 'beauty-salon-open');
     expect(find.byKey(const Key('beauty-suspend-s1')), findsNothing);
     expect(find.byKey(const Key('beauty-tab-history')), findsNothing);
-    Navigator.of(t.element(find.byKey(const Key('beauty-salon-appointments')))).pop();
-    await t.pumpAndSettle();
+    await tapKey(t, 'shell-back');
     await tapKey(t, 'tab-reviews');
     expect(find.byKey(const Key('beauty-review-r1')), findsOneWidget);
     expect(find.byKey(const Key('beauty-publish-r1')), findsNothing);
@@ -194,7 +193,7 @@ void main() {
     down.meStatus = 200;
     await t.tap(find.text('Повторить'));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('beauty-hero')), findsOneWidget);
+    expect(find.byKey(const Key('beauty-banner')), findsOneWidget);
   });
 
   for (final size in const [Size(390, 844), Size(1440, 900)]) {
@@ -215,9 +214,11 @@ void main() {
     await openBeauty(t, 'tab-analytics');
     expect(find.byKey(const Key('beauty-day-bars')), findsOneWidget);
     expect(find.byKey(const Key('beauty-top-s1')), findsOneWidget);
-    await tapKey(t, 'beauty-analytics-30');
+    await tapKey(t, 'beauty-analytics-period');
+    await t.tap(find.byType(PopupMenuItem<String>).at(1)); // 7 days
+    await t.pumpAndSettle();
     final last = fake.calls.lastWhere((c) => c.$2.path.endsWith('/control/analytics')).$2;
-    expect(DateTime.parse(last.queryParameters['to']!).difference(DateTime.parse(last.queryParameters['from']!)).inDays, 29);
+    expect(DateTime.parse(last.queryParameters['to']!).difference(DateTime.parse(last.queryParameters['from']!)).inDays, 6);
     expect(last.queryParameters.containsKey('city'), isFalse);
   });
 }

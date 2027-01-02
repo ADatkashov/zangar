@@ -15,7 +15,7 @@ import 'beauty_salon_screen.dart';
 import 'beauty_theme.dart';
 
 /// Salon registry (`GET /control/partners`), V3.1 127:247763: search, the status filter, the table and, on a wide
-/// screen, the selected salon beside it. The API filters by name and restriction only, so there is no city filter.
+/// screen, the selected salon beside it.
 class BeautySalonsScreen extends StatefulWidget {
   const BeautySalonsScreen({super.key, required this.api, required this.canModerate, required this.canAudit, this.cities});
   final BeautyControlApi api;
@@ -32,6 +32,7 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
   final _search = TextEditingController();
   String _query = '';
   String _status = 'all';
+  String _city = '';
   int _page = 0;
   int _version = 0;
   String? _selected;
@@ -93,9 +94,10 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
                 const SizedBox(height: 16),
                 Expanded(
                   child: BeautyLoad<BeautyPageOf<ControlSalon>>(
-                    version: (_query, _status, _page, _version),
+                    version: (_query, _status, _city, _page, _version),
                     load: () => widget.api.salons(
                       query: _query,
+                      city: _city.isEmpty ? null : _city,
                       suspended: switch (_status) { 'open' => false, 'restricted' => true, _ => null },
                       page: _page,
                       size: _pageSize,
@@ -128,6 +130,16 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
       options: {'all': s['filterAll'], 'open': s['beautyUnrestricted'], 'restricted': s['beautyRestricted']},
       onSelected: (v) => _filter(() => _status = v),
     );
+    final city = _cities.isEmpty
+        ? null
+        : PFilterChip(
+            key: const Key('beauty-salon-city'),
+            label: s['beautyCity'],
+            value: _city,
+            neutral: '',
+            options: {'': s['filterAll'], ..._cities},
+            onSelected: (v) => _filter(() => _city = v),
+          );
     final add = widget.canModerate
         ? FilledButton.icon(
             key: const Key('beauty-salon-new'),
@@ -143,7 +155,7 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
         children: [
           search,
           const SizedBox(height: 8),
-          Align(alignment: Alignment.centerLeft, child: status),
+          Wrap(spacing: 8, children: [?city, status]),
           if (add != null) ...[const SizedBox(height: 8), add],
         ],
       );
@@ -152,6 +164,7 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
       children: [
         SizedBox(width: 320, child: search),
         const SizedBox(width: 8),
+        if (city != null) ...[city, const SizedBox(width: 8)],
         status,
         const Spacer(),
         ?add,
@@ -204,7 +217,7 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
       columns: [
         pFlex(s['beautySalon'], 3),
         pFlex(s['beautyCity'], 2),
-        pFlex(s['beautyMasters'], 1),
+        pFixed(s['beautyMasters'], 130),
         pFlex(s['beautyServices'], 1),
         pFixed(s['beautyColStatus'], 140),
       ],

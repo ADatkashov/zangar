@@ -6,6 +6,7 @@ import '../ui/people_table.dart';
 import '../ui/people_v31.dart';
 import '../ui/strings.dart';
 import 'beauty_kit.dart';
+import 'beauty_labels.dart';
 import 'beauty_pager.dart';
 
 /// Review publication (`GET /control/reviews`, `PUT .../publication`), V3.1 127:248180. The API has no rejection with a
@@ -115,8 +116,8 @@ class _BeautyReviewsScreenState extends State<BeautyReviewsScreen> {
   }
 
   PTag _tag(Strings s, ControlReview r) => r.review.published
-      ? PTag(tone: PTone.success, label: s['beautyPublished'])
-      : PTag(tone: PTone.warning, label: s['beautyHidden']);
+      ? PTag(tone: PTone.success, label: s['beautyTagPublished'])
+      : PTag(tone: PTone.warning, label: s['beautyTagHidden']);
 
   Widget _action(BuildContext context, ControlReview r) {
     final s = Strings.of(context);
@@ -148,7 +149,7 @@ class _BeautyReviewsScreenState extends State<BeautyReviewsScreen> {
       rows: [
         for (final r in items)
           () {
-            final who = [?r.review.specialistName, visitTime(r.review.createdAt)].join(' · ');
+            final who = [?r.review.specialistName, beautyDate(s, r.review.createdAt)].join(' · ');
             final comment = r.review.comment ?? s['beautyNoComment'];
             return (
               key: Key('beauty-review-${r.id}'),
@@ -166,7 +167,7 @@ class _BeautyReviewsScreenState extends State<BeautyReviewsScreen> {
                 children: [
                   Text('${r.salonName} · ${r.review.rating}/5', style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
                   Text(
-                    [who, r.review.serviceTitle, r.appointmentNumber].join(' · '),
+                    who,
                     style: ZV31Text.caption.copyWith(color: z.inkMuted),
                   ),
                   Text(comment),
@@ -192,9 +193,7 @@ class _BeautyReviewsScreenState extends State<BeautyReviewsScreen> {
         Text(r.salonName, style: ZV31Text.subtitle.copyWith(color: z.ink)),
         PLine(s['beautyMaster'], r.review.specialistName ?? '—'),
         PLine(s['beautyColScore'], '${r.review.rating} ${s['beautyOf']} 5'),
-        PLine(s['beautyColDate'], visitTime(r.review.createdAt)),
-        PLine(s['beautyServices'], r.review.serviceTitle),
-        PLine(s['beautyNumber'], r.appointmentNumber),
+        PLine(s['beautyColDate'], beautyDate(s, r.review.createdAt)),
         Text(r.review.comment ?? s['beautyNoComment'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
       ],
     );
