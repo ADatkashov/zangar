@@ -345,3 +345,10 @@ Where an earlier section lists an element as "in the app, not in the frame", thi
   review block, promo card.
 
 Host tests only; not captured on DEV, and not every screen had two comparison rounds.
+
+## ZANGAR-FIGMA findings, 2027-01-02
+
+- Payment history `127:104585` group: the amount is a column on the right of the title.
+- Phone step `127:102767`: no language switch (welcome and Settings keep the choice). The country selector of the shared
+  `ZangarPhoneField` stays: it is `packages/zangar_phone_signin`, and without it a foreign number has no picker.
+- Favorites empty `171:305687`: the frame's words, no glyph.

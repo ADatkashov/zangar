@@ -8,7 +8,6 @@ import 'package:zangar_phone_signin/zangar_phone_signin.dart' show PhoneFieldCon
 import '../auth/auth_controller.dart';
 import '../auth/phone.dart';
 import 'entry_frame.dart';
-import 'sign_in_header.dart';
 import 'sms_code_field.dart';
 import 'strings.dart';
 
@@ -16,12 +15,10 @@ import 'strings.dart';
 /// enforces expiry, attempt and resend limits; this screen only shows what it answered. The system browser is used only as an
 /// announced fallback (native sign-in not enabled on the server, or the account needs a step the app cannot show).
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.controller, this.onLanguage, this.onBack});
+  const SignInScreen({super.key, required this.controller, this.onBack});
 
   final AuthController controller;
 
-  /// Manual RU/KK/EN override (null hides the switcher).
-  final ValueChanged<String>? onLanguage;
 
   /// Set when sign-in is a root-level state (not a pushed route): leaves it instead of popping.
   final VoidCallback? onBack;
@@ -38,7 +35,6 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _resent = false;
 
   AuthController get c => widget.controller;
-  ValueChanged<String>? get onLanguage => widget.onLanguage;
 
   @override
   void initState() {
@@ -103,7 +99,6 @@ class _SignInScreenState extends State<SignInScreen> {
       backKey: backKey,
       backLabel: s['back'],
       onBack: back,
-      trailing: !busyPhase && onLanguage != null ? SignInLanguageSwitch(current: s.sdkLocale, onChanged: onLanguage!) : null,
       children: (context) => busyPhase
           ? _busy(context, s)
           : failedPhase
