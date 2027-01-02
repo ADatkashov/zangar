@@ -61,7 +61,7 @@ void main() {
       final kpi = find.byKey(const Key('kpi-ana-orders'));
       expect(kpi, findsOneWidget);
       api.failure = status;
-      await t.tap(find.byKey(const Key('ana-refresh')));
+      await t.drag(find.byKey(const Key('ana-scroll')), const Offset(0, 400));
       await t.pumpAndSettle();
       expect(kpi, status == 503 ? findsOneWidget : findsNothing);
       if (status == 403) {
@@ -71,18 +71,17 @@ void main() {
   }
 
 
-  testWidgets('analytics: KPI/dynamics/status/cities/partners over the loaded samples', (t) async {
+  testWidgets('analytics: period, figures, dynamics, categories and companies over the loaded samples', (t) async {
     final api = FakeOrders()..extra.add(FakeOrders.orderWithPoint);
     await _pump(t, api);
     expect(find.byKey(const Key('kpi-ana-orders')), findsOneWidget);
     expect(find.byKey(const Key('ana-dynamics')), findsOneWidget);
-    expect(find.byKey(const Key('ana-by-status')), findsOneWidget);
-    expect(find.byKey(const Key('ana-by-cities')), findsOneWidget);
+    expect(find.byKey(const Key('ana-by-status')), findsNothing);
+    expect(find.byKey(const Key('ana-refresh')), findsNothing);
     expect(find.byKey(const Key('ana-by-categories')), findsOneWidget);
     expect(find.byKey(const Key('ana-top-partners')), findsOneWidget);
-    expect(find.byKey(const Key('ana-note')), findsOneWidget);
-    // o1 has no city/category on the fake; o2 is almaty/c1 (Электрика).
-    expect(find.textContaining('Алматы'), findsWidgets);
+    expect(find.byKey(const Key('ana-period-30')), findsOneWidget);
+    // o1 has no category on the fake; o2 is c1 (Электрика).
     expect(find.textContaining('Электрика'), findsWidgets);
     expect(find.textContaining('Мастер ТОО'), findsWidgets);
 

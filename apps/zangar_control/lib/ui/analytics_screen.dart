@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -66,6 +68,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   int _tab = 0; // 0 overview, 1 clients, 2 business, 3 specialists, 4 services, 5 finance
   Object? _error;
   bool _loading = true;
+  int _days = 30;
 
   bool _started = false;
 
@@ -151,20 +154,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     ];
     final tab = _tab < tabs.length ? _tab : 0;
     final compact = isCompactWidth(context);
-    final refresh = IconButton(
-      key: const Key('ana-refresh'),
-      tooltip: s['refresh'],
-      onPressed: _loading ? null : () => _load(s.lang),
-      icon: const Icon(Icons.refresh),
-    );
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The shell's top bar carries the title; a phone keeps the line under it with the action.
-          if (compact) SectionHeader(title: s['tabAnalytics'], subtitle: s['anaSubtitle'], actions: [refresh]),
+          if (compact) SectionHeader(title: s['tabAnalytics'], subtitle: s['anaSubtitle']),
           V31Chips(
-            trailing: compact ? const [] : [refresh],
             chips: [
               for (var i = 0; i < tabs.length; i++)
                 KeyedSubtree(
@@ -197,12 +193,26 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 : (_error != null && orders == null)
                 ? _errorBody(s)
                 : tab == 0
-                ? AnalyticsOverviewTab(sample: _sample, orders: orders ?? const [])
+                ? RefreshIndicator(
+                    onRefresh: () => _load(s.lang),
+                    child: AnalyticsOverviewTab(
+                      sample: _sample,
+                      orders: orders ?? const [],
+                      days: _days,
+                      onDays: (d) => setState(() => _days = d),
+                      csv: _hasReports ? _ordersCsv : null,
+                    ),
+                  )
                 : _tabBody(s, orders ?? const [], tab),
           ),
         ],
       ),
     );
+  }
+
+  Future<String> _ordersCsv(DateTime from, DateTime to) async {
+    final report = await _reports!.exportCsv(ReportParams(type: 'orders', from: from, to: to, group: 'day'));
+    return utf8.decode(report.bytes);
   }
 
   Widget _tabBody(Strings s, List<ControlOrder> orders, int tab) {
