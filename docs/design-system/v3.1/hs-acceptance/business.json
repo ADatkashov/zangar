@@ -10,7 +10,8 @@
   "53215894487",
   "53252723935",
   "53252372178",
-  "53253922267"
+  "53253922267",
+  "53254035552"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -80,8 +81,8 @@
   },
   "BZ-HS-014": {
    "status": "differs",
-   "run": "53215894487",
-   "note": "covered by 127:140625. light+dark. Unmocked: \"Details\" link on the KPI card. Otherwise matches; \"In progress\" chip now violet #1477 merged for this item, not recaptured on DEV."
+   "run": "53254035552",
+   "note": "the separate \"Сводка за сегодня\" screen (gradient header, status tiles, key figures) is not drawn; covered frame 127:140625 is Today itself. APK predates #1522/#1524/#1528, none of which is about this screen; #1477 removal of the \"Details\" entry not recaptured on Today"
   },
   "BZ-HS-015": {
    "status": "not_captured",
@@ -91,7 +92,7 @@
   "BZ-HS-016": {
    "status": "differs",
    "run": "53252723935",
-   "note": "Switch and violet status chip now match. Unmocked: red \"Срочный\" in row subtitle, icons inside the direction switch PR #1522 fixes items here; not recaptured on DEV."
+   "note": "Switch and violet status chip now match. Unmocked: red \"Срочный\" in row subtitle, icons inside the direction switch PR #1524 claims to fix the direction-switch icons; recapture pending."
   },
   "BZ-HS-017": {
    "status": "differs",
@@ -131,7 +132,7 @@
   "BZ-HS-024": {
    "status": "differs",
    "run": "53252723935",
-   "note": "major: \"Перенести\" missing (\"Открыть спор\" instead); unmocked rows \"Комментарий и фото клиента\", \"Фотоотчёт\", \"История заказа\". Card top not visible (scrolled). Frame 127:141527 was also changed by ZANGAR-FIGMA (not owner-accepted) Deviation: BUSINESS will not add \"Перенести\" (the server cannot reschedule an order in progress); status stays differs. PR #1522 fixes items here; not recaptured on DEV."
+   "note": "major: \"Перенести\" missing (\"Открыть спор\" instead); unmocked rows \"Комментарий и фото клиента\", \"Фотоотчёт\", \"История заказа\". Card top not visible (scrolled). Frame 127:141527 was also changed by ZANGAR-FIGMA (not owner-accepted) Deviation: BUSINESS will not add \"Перенести\" (the server cannot reschedule an order in progress); status stays differs. PR #1522 claims fixes; recapture pending."
   },
   "BZ-HS-025": {
    "status": "not_captured",
@@ -156,7 +157,7 @@
   "BZ-HS-029": {
    "status": "differs",
    "run": "53252723935",
-   "note": "Unmocked: actor line under every history step. \"Комментарии и примечания\" where frame says \"Комментарии\". \"Изменения\" row absent (DEV order has no reschedule shown) PR #1522 fixes items here; not recaptured on DEV."
+   "note": "Unmocked: actor line under every history step. \"Комментарии и примечания\" where frame says \"Комментарии\". \"Изменения\" row absent (DEV order has no reschedule shown) PR #1522 claims fixes; recapture pending."
   },
   "BZ-HS-030": {
    "status": "not_captured",
@@ -246,7 +247,7 @@
   "BZ-HS-047": {
    "status": "differs",
    "run": "53252723935",
-   "note": "major: \"...\" menu where frame has the bell. Unmocked: rating line on a member row, icons in the direction switch"
+   "note": "major: \"...\" menu where frame has the bell. Unmocked: rating line on a member row, icons in the direction switch PR #1524 (direction switch) and #1528 (team screen) claim fixes; recapture pending."
   },
   "BZ-HS-048": {
    "status": "not_captured",
@@ -326,7 +327,7 @@
   "BZ-HS-063": {
    "status": "differs",
    "run": "53252723935",
-   "note": "major: \"Вид деятельности\" field and \"Логотип\" row missing. Fields empty on DEV PR #1522 fixes items here; not recaptured on DEV."
+   "note": "major: \"Вид деятельности\" field and \"Логотип\" row missing. Fields empty on DEV PR #1522 claims fixes; recapture pending."
   },
   "BZ-HS-064": {
    "status": "not_captured",
