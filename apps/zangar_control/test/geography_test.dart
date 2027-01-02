@@ -36,38 +36,31 @@ void main() {
     await _pump(t, api);
     expect(find.byKey(const Key('geo-error')), findsOneWidget);
     api.status = 403;
-    await t.tap(find.byKey(const Key('geo-refresh')));
+    // No refresh button in the frames: the error state retries.
+    t.widget<ZV31State>(find.byKey(const Key('geo-error'))).onAction!();
     await t.pumpAndSettle();
     expect(find.byKey(const Key('forbidden')), findsOneWidget);
   });
 
 
-  testWidgets('cities list: KPI, search, edit sheet with geo box', (t) async {
+  testWidgets('cities list and edit sheet: no search or box fields, the stored box is kept', (t) async {
     final api = FakeCatalog();
     await _pump(t, api);
-    expect(find.byKey(const Key('kpi-geo-total')), findsOneWidget);
-    expect(find.byKey(const Key('geo-city-almaty')), findsOneWidget);
+    expect(find.byKey(const Key('geo-count')), findsOneWidget);
+    expect(find.byKey(const Key('geo-search')), findsNothing);
     expect(find.byKey(const Key('geo-city-astana')), findsOneWidget);
 
-    await t.enterText(find.byKey(const Key('geo-search')), 'астана');
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('geo-city-astana')), findsOneWidget);
-    expect(find.byKey(const Key('geo-city-almaty')), findsNothing);
-
-    await t.enterText(find.byKey(const Key('geo-search')), '');
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('geo-city-almaty')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('geo-city-box')), findsOneWidget);
-    expect(find.textContaining('43.1200'), findsWidgets);
+    expect(find.byKey(const Key('geo-f-south')), findsNothing);
 
-    for (final invalid in ['NaN', 'Infinity', '91', 'abc']) {
-      await t.enterText(find.byKey(const Key('geo-f-south')), invalid);
+    for (final invalid in ['NaN', 'Infinity', '91', 'abc', '50']) {
+      await t.enterText(find.byKey(const Key('geo-f-clat')), invalid);
       await t.pump();
-      expect(find.byKey(const Key('geo-invalid')), findsOneWidget);
+      expect(find.byKey(const Key('geo-invalid')), findsOneWidget, reason: invalid);
       expect(t.widget<FilledButton>(find.byKey(const Key('geo-save'))).onPressed, isNull);
     }
-    await t.enterText(find.byKey(const Key('geo-f-south')), '43,12');
+    await t.enterText(find.byKey(const Key('geo-f-clat')), '43,2');
     // Edit sheet (098): rename and save through the admin endpoint.
     await t.enterText(find.byKey(const Key('geo-f-name-ru')), 'Алматы (центр)');
     await t.ensureVisible(find.byKey(const Key('geo-save')));

@@ -18,9 +18,8 @@ import 'access_denied_screen.dart';
 import 'section_layout.dart';
 import 'strings.dart';
 
-/// Geography section (slot 097): the read-only admin city dictionary with geo
-/// boxes. Editing city settings (098) and coverage zones (099) have no contract
-/// and stay blocked in the matrix — this screen never mutates geo config.
+/// Geography section (frame 127:246827): the city dictionary with the selected city beside it. A city's stored box is
+/// not drawn by the frame; saving keeps it as it is. The frame's "add city" needs a server create the API lacks.
 class GeographyScreen extends StatefulWidget {
   const GeographyScreen({super.key, required this.api, this.geo, this.access, this.onGoHome, this.onGoSettings});
   final CatalogApi api;
@@ -39,8 +38,6 @@ class _GeographyScreenState extends State<GeographyScreen> {
   List<CityAdminRow>? _items;
   Object? _error;
   bool _loading = true;
-  String _query = '';
-  final _search = TextEditingController();
   int _tab = 0; // 0 cities, 1 zones, 2 coverage
   late final GeoApi? _geo = widget.geo ?? deriveGeo(widget.api);
 
@@ -64,12 +61,6 @@ class _GeographyScreenState extends State<GeographyScreen> {
       _dirty = true;
     }
     _load();
-  }
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -122,17 +113,6 @@ class _GeographyScreenState extends State<GeographyScreen> {
     final s = Strings.of(context);
     AccessScope.maybeOf(context); // zone editing follows the operator's permissions once they arrive
     final all = _items;
-    final q = _query.trim().toLowerCase();
-    final visible = [
-      for (final c in all ?? const <CityAdminRow>[])
-        if (q.isEmpty || '${c.nameRu} ${c.nameKk} ${c.nameEn} ${c.slug}'.toLowerCase().contains(q)) c,
-    ];
-    final refresh = IconButton(
-      key: const Key('geo-refresh'),
-      tooltip: s['refresh'],
-      onPressed: _loading ? null : _load,
-      icon: const Icon(Icons.refresh),
-    );
     final tabs = _geo == null
         ? null
         : Wrap(
@@ -157,8 +137,8 @@ class _GeographyScreenState extends State<GeographyScreen> {
               : (_error != null && all == null)
               ? _errorBody(s)
               : framed
-              ? _tableBody(s, all ?? const [], visible, tabs == null ? refresh : null)
-              : _listBody(s, all ?? const [], visible);
+              ? _tableBody(s, all ?? const [])
+              : _listBody(s, all ?? const []);
           if (framed) {
             return Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
@@ -166,7 +146,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (tabs != null) ...[
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: tabs), refresh]),
+                    tabs,
                     const SizedBox(height: 12),
                   ],
                   Expanded(child: body),
@@ -177,7 +157,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SectionHeader(title: s['tabGeography'], subtitle: s['geoSubtitle'], actions: [refresh]),
+              SectionHeader(title: s['tabGeography'], subtitle: s['geoSubtitle']),
               if (tabs != null) Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: tabs),
               Expanded(child: body),
             ],
@@ -208,20 +188,11 @@ class _GeographyScreenState extends State<GeographyScreen> {
     );
   }
 
-  Widget _searchField(Strings s) => PSearch(
-    key: const Key('geo-search'),
-    controller: _search,
-    hint: s['geoSearchHint'],
-    onChanged: (v) => setState(() => _query = v),
-  );
-
-  Widget _tableBody(Strings s, List<CityAdminRow> all, List<CityAdminRow> visible, Widget? refresh) {
-    final selected = visible.where((c) => c.slug == _selected).firstOrNull ?? visible.firstOrNull;
+  Widget _tableBody(Strings s, List<CityAdminRow> all) {
+    final selected = all.where((c) => c.slug == _selected).firstOrNull ?? all.firstOrNull;
     return CityTableView(
-      search: _searchField(s),
-      refresh: refresh,
-      all: all,
-      visible: visible,
+      onRefresh: _load,
+      cities: all,
       selected: selected,
       panel: selected == null ? null : _cityPanel(s, selected, AccessScope.can(_themed!, Perm.catalogWrite)),
       onSelect: (c) => _selectCity(c.slug),
@@ -257,10 +228,8 @@ class _GeographyScreenState extends State<GeographyScreen> {
     );
   }
 
-  Widget _listBody(Strings s, List<CityAdminRow> all, List<CityAdminRow> visible) => CityCardsView(
-    search: _searchField(s),
-    all: all,
-    visible: visible,
+  Widget _listBody(Strings s, List<CityAdminRow> all) => CityCardsView(
+    cities: all,
     onRefresh: _load,
     onOpen: AccessScope.can(_themed!, Perm.catalogWrite) ? (c) => _showCity(s, c) : null,
   );
@@ -282,18 +251,12 @@ class _CitySheet extends StatefulWidget {
 }
 
 class _CitySheetState extends State<_CitySheet> {
-  static String cityCoord(double? v) => v == null ? '—' : v.toStringAsFixed(4);
-
   late final Map<String, String> _stored = {
     'ru': widget.city.nameRu,
     'kk': widget.city.nameKk,
     'en': widget.city.nameEn,
     'clat': widget.city.centerLat?.toString() ?? '',
     'clon': widget.city.centerLon?.toString() ?? '',
-    'south': widget.city.south?.toString() ?? '',
-    'west': widget.city.west?.toString() ?? '',
-    'north': widget.city.north?.toString() ?? '',
-    'east': widget.city.east?.toString() ?? '',
   };
   late final Map<String, TextEditingController> _fields = {
     for (final e in _stored.entries) e.key: TextEditingController(text: widget.draft?[e.key] as String? ?? e.value),
@@ -303,10 +266,6 @@ class _CitySheetState extends State<_CitySheet> {
   TextEditingController get _en => _fields['en']!;
   TextEditingController get _clat => _fields['clat']!;
   TextEditingController get _clon => _fields['clon']!;
-  TextEditingController get _south => _fields['south']!;
-  TextEditingController get _west => _fields['west']!;
-  TextEditingController get _north => _fields['north']!;
-  TextEditingController get _east => _fields['east']!;
   late bool _active = widget.draft?['active'] as bool? ?? widget.city.active;
   bool _busy = false;
   bool _error = false;
@@ -319,7 +278,7 @@ class _CitySheetState extends State<_CitySheet> {
 
   @override
   void dispose() {
-    for (final c in [_ru, _kk, _en, _clat, _clon, _south, _west, _north, _east]) {
+    for (final c in [_ru, _kk, _en, _clat, _clon]) {
       c.dispose();
     }
     super.dispose();
@@ -336,21 +295,18 @@ class _CitySheetState extends State<_CitySheet> {
   }
 
   bool get _validCoordinates {
-    for (final c in [_clat, _clon, _south, _north, _west, _east]) {
+    for (final (c, bound) in [(_clat, 90), (_clon, 180)]) {
       if (c.text.trim().isEmpty) continue;
-      final bound = c == _clat || c == _south || c == _north ? 90 : 180;
       final value = _num(c);
       if (value == null || !value.isFinite || value.abs() > bound) return false;
     }
-    final box = [_num(_south), _num(_west), _num(_north), _num(_east)];
-    final anyBox = box.any((v) => v != null);
-    final allBox = box.every((v) => v != null);
-    if (anyBox && !allBox) return false;
-    if (allBox && (box[0]! >= box[2]! || box[1]! >= box[3]!)) return false;
     final clat = _num(_clat);
     final clon = _num(_clon);
     if ((clat == null) != (clon == null)) return false;
-    if (allBox && clat != null && (clat < box[0]! || clat > box[2]! || clon! < box[1]! || clon > box[3]!)) return false;
+    final city = widget.city;
+    if (city.hasBox && clat != null) {
+      return clat >= city.south! && clat <= city.north! && clon! >= city.west! && clon <= city.east!;
+    }
     return true;
   }
 
@@ -369,10 +325,10 @@ class _CitySheetState extends State<_CitySheet> {
         active: _active,
         centerLat: _num(_clat),
         centerLon: _num(_clon),
-        south: _num(_south),
-        west: _num(_west),
-        north: _num(_north),
-        east: _num(_east),
+        south: widget.city.south,
+        west: widget.city.west,
+        north: widget.city.north,
+        east: widget.city.east,
       ));
       if (!mounted) return;
       if (widget.onSaved == null) {
@@ -421,16 +377,9 @@ class _CitySheetState extends State<_CitySheet> {
     );
     final centreLat = _field(z.ink, 'geo-f-clat', _clat, catText(context, 'centreLat'));
     final centreLon = _field(z.ink, 'geo-f-clon', _clon, catText(context, 'centreLon'));
-    final bounds = [
-      pair(_field(z.ink, 'geo-f-south', _south, s['geoSouth']), _field(z.ink, 'geo-f-north', _north, s['geoNorth'])),
-      pair(_field(z.ink, 'geo-f-west', _west, s['geoWest']), _field(z.ink, 'geo-f-east', _east, s['geoEast'])),
-      Text(
-        widget.city.hasBox ? '${s['geoBox']}: ${cityCoord(widget.city.south)} → ${cityCoord(widget.city.north)}, ${cityCoord(widget.city.west)} → ${cityCoord(widget.city.east)}' : s['geoNoBox'],
-        key: const Key('geo-city-box'),
-        style: ZV31Text.caption.copyWith(color: z.inkMuted),
-      ),
-      if (!_validCoordinates) Text(s['geoInvalidBox'], key: const Key('geo-invalid'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
-    ];
+    final invalid = _validCoordinates
+        ? null
+        : Text(s['geoCentreInvalid'], key: const Key('geo-invalid'), style: ZV31Text.caption.copyWith(color: z.dangerFg));
     final status = V31Toggle(
       label: catText(context, 'cityOpen'),
       value: _active,
@@ -462,8 +411,7 @@ class _CitySheetState extends State<_CitySheet> {
                   centreLat,
                   centreLon,
                   status,
-                  const SizedBox(height: 12),
-                  ...bounds,
+                  ?invalid,
                   ?error,
                 ],
               ),
@@ -479,7 +427,7 @@ class _CitySheetState extends State<_CitySheet> {
       name: widget.city.name(s.lang),
       names: names,
       status: status,
-      coordinates: [pair(centreLat, centreLon), ...bounds],
+      coordinates: [pair(centreLat, centreLon), ?invalid],
       error: error,
       save: save,
       onCancel: _busy ? null : () => Navigator.of(context).pop(false),

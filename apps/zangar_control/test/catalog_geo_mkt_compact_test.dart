@@ -61,11 +61,11 @@ void main() {
     expect(find.text('Service catalog'), findsOneWidget);
   });
 
-  testWidgets('compact geography and marketing: no duplicate title, subtitle not truncated, KPI tiles sized to the view', (t) async {
+  testWidgets('compact geography and marketing: no duplicate title, subtitle not truncated', (t) async {
     await _pump(t, GeographyScreen(api: FakeCatalog()));
     expect(_subtitleSingleLine(t), isFalse);
     expect(find.text('Geography'), findsNothing);
-    expect(t.getSize(find.byKey(const Key('kpi-geo-total'))).width, lessThan(180));
+    expect(find.byKey(const Key('geo-count')), findsOneWidget);
     expect(find.byKey(const Key('geo-city-almaty')), findsOneWidget);
 
     await _pump(t, MarketingScreen(api: FakeBanners()));
