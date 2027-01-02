@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../app.dart' show proDarkTheme, proLightTheme;
+import '../ui/pro_theme.dart';
 import '../ui/pro_navigation.dart' show proV31BackAppBar;
 
 /// The V3.1 work theme of Pro on a Beauty screen, including one drawn under the Beauty V2 theme of the shell.

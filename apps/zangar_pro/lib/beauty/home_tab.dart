@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart' hide ProNotice;
 import 'package:zangar_design/zangar_design.dart';
 
-import '../app.dart' show proDarkTheme, proLightTheme;
-import '../shell/pro_shell.dart' show ProHomeBrand;
+import '../ui/pro_theme.dart';
+import '../ui/pro_home_brand.dart';
 import '../ui/pro_v31.dart';
 import '../ui/slide_action.dart';
 import '../ui/strings.dart' show Strings, formatDayLong;
