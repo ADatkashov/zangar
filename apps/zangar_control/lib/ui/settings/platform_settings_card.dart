@@ -27,8 +27,7 @@ List<PlatformEntry> platformEntries(BuildContext context, PlatformSettingsApi ap
 }
 
 void _open(BuildContext context, Widget Function() screen) {
-  final page = SettingsChrome.around(context, screen());
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  SettingsChrome.push(context, screen());
 }
 
 /// A flat phone row that opens a pushed settings page over the shell.

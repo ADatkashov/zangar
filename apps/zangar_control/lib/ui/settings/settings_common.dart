@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../shell/control_phone_bar.dart';
 import '../../shell/control_phone_nav.dart';
 import '../../shell/header_brand.dart';
+import '../../shell/nested_body.dart';
 import '../../shell/shell_layout.dart';
 import '../../shell/unsaved_guard.dart';
 import '../localization/wire_strings.dart';
@@ -21,12 +22,22 @@ class SettingsChrome extends InheritedWidget {
 
   /// [screen] with the chrome of the shell around [context], or unchanged when there is no phone shell there.
   static Widget around(BuildContext context, Widget screen) {
+    // From a settings page the shell has no tabs to look at; the page already carries them.
+    final open = context.findAncestorWidgetOfExactType<SettingsChrome>();
+    if (open != null) return SettingsChrome(nav: open.nav, bell: open.bell, child: screen);
     final shell = context.findRootAncestorStateOfType<ScaffoldState>()?.widget;
     final nav = shell?.bottomNavigationBar;
     final bar = shell?.appBar;
     if (nav is! ControlPhoneNav) return screen;
     final bell = bar is AppBar ? bar.actions?.whereType<NotificationsBell>().firstOrNull : null;
     return SettingsChrome(nav: nav, bell: bell, child: screen);
+  }
+
+  /// Opens [screen] with that chrome; the route tells the shell to take its own tabs away.
+  static Future<void> push(BuildContext context, Widget screen) {
+    final page = around(context, screen);
+    final own = page is SettingsChrome ? const RouteSettings(name: ownTabsRoute) : null;
+    return Navigator.of(context).push(MaterialPageRoute<void>(settings: own, builder: (_) => page));
   }
 
   static SettingsChrome? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SettingsChrome>();
@@ -69,8 +80,6 @@ class SubpageScaffold extends StatelessWidget {
   Widget _view(BuildContext context) {
     final chrome = isShellCompact(context) ? SettingsChrome.maybeOf(context) : null;
     final bell = chrome?.bell;
-    // Pushed inside a section's navigator, the page already has the shell's tabs under it.
-    final underTabs = context.findAncestorStateOfType<ScaffoldState>()?.widget.bottomNavigationBar is ControlPhoneNav;
     return Scaffold(
       backgroundColor: ZV31.of(context).bg,
       appBar: chrome == null
@@ -82,7 +91,7 @@ class SubpageScaffold extends StatelessWidget {
               title: title,
               bell: bell == null ? null : NotificationsBell(key: bell.key, feed: bell.feed, onPressed: () => _leave(context, bell.onPressed)),
             ),
-      bottomNavigationBar: chrome == null || underTabs ? null : ControlPhoneNav(tabs: chrome.nav.tabs, onSelected: (i) => _leave(context, () => chrome.nav.onSelected(i))),
+      bottomNavigationBar: chrome == null ? null : ControlPhoneNav(tabs: chrome.nav.tabs, onSelected: (i) => _leave(context, () => chrome.nav.onSelected(i))),
       body: footer == null
           ? body
           : Column(

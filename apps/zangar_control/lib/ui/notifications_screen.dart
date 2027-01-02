@@ -188,8 +188,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             label: own['tabEvents'],
                             selected: false,
                             onTap: () {
-                              final page = SettingsChrome.around(context, EventsScreen(api: orders as EventsApi));
-                              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+                              SettingsChrome.push(context, EventsScreen(api: orders as EventsApi));
                             },
                           ),
                       ],
