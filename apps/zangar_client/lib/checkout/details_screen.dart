@@ -238,8 +238,10 @@ class _TimePicker extends StatelessWidget {
                       minHeight: 48,
                       onTap: sl.available ? () => c.pickSlot(sl.start) : null,
                       builder: (ink) => [
-                        Text(formatTime(sl.start), style: ZV31Text.bodyStrong.copyWith(color: ink, decoration: sl.available ? null : TextDecoration.lineThrough)),
-                        if (!sl.available) Text(s['coSlotBusy'], style: ZV31Text.micro.copyWith(color: ink)),
+                        // 127:103357 marks a busy slot by the stroke alone; a screen reader still hears the word.
+                        Text(formatTime(sl.start),
+                            semanticsLabel: sl.available ? null : '${formatTime(sl.start)}, ${s['coSlotBusy']}',
+                            style: ZV31Text.bodyStrong.copyWith(color: ink, decoration: sl.available ? null : TextDecoration.lineThrough)),
                       ],
                     ),
                 ]);

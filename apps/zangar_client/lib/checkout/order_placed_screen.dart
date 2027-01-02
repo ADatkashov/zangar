@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/models.dart';
@@ -63,15 +62,14 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
     final confirmed = status != BookingStatus.pending && status != BookingStatus.declined && status != BookingStatus.cancelled;
     final started = const {BookingStatus.enRoute, BookingStatus.arrived, BookingStatus.inProgress, BookingStatus.completed}.contains(status);
     final done = status == BookingStatus.completed;
-    final address = [r.draft.street.trim(), if (r.draft.apartment.trim().isNotEmpty) '${s['coApartment']} ${r.draft.apartment.trim()}'].join(', ');
     final muted = ZV31Text.body.copyWith(color: z.inkMuted);
     final steps = [
-      (s['coNext1'], s['coNext1Sub'], true),
-      (s['coNext2'], confirmed ? s['coNext2Done'] : s['coNext2Pending'], confirmed),
-      (s['coNext3'], s['coNext3Sub'], started),
-      (s['coNext4'], s['coNext4Sub'], done),
+      (s['coNext1'], true),
+      (confirmed ? s['coNext2Done'] : s['coNext2'], confirmed),
+      (s['coNext3'], started),
+      (s['coNext4'], done),
     ];
-    final current = steps.indexWhere((e) => !e.$3);
+    final current = steps.indexWhere((e) => !e.$2);
     return RealtimeRefresh(topics: const {RealtimeTopics.order}, bookingId: r.id, onRefresh: _live, child: PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -87,14 +85,10 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                 const SizedBox(height: 16),
                 Text(s['coCreatedTitle'], key: const Key('placed-title'), textAlign: TextAlign.center, style: ZV31Text.headline.copyWith(color: z.ink)),
                 const SizedBox(height: 12),
-                if (r.orderNumber != null) Text(s['coCreatedBody'].replaceAll('{n}', r.orderNumber!), key: const Key('placed-number'), textAlign: TextAlign.center, style: muted),
-                Text(s['coCreatedSub'], textAlign: TextAlign.center, style: muted),
+                Text([if (r.orderNumber != null) s['coCreatedBody'].replaceAll('{n}', r.orderNumber!), s['coCreatedSub']].join(' '), key: const Key('placed-number'), textAlign: TextAlign.center, style: muted),
                 const SizedBox(height: 16),
                 CheckoutSection(s['coWhatNext']),
-                for (final (i, step) in steps.indexed) _Step(title: step.$1, subtitle: step.$2, done: step.$3, current: i == current),
-                // Only with a real point: a confirmation screen is not the place to offer copying one's own address.
-                if (MapDestination.tryParse(r.draft.latitude, r.draft.longitude) != null)
-                  Padding(padding: const EdgeInsets.only(top: 16), child: Center(child: MapActionButtons(latitude: r.draft.latitude, longitude: r.draft.longitude, address: address))),
+                for (final (i, step) in steps.indexed) _Step(title: step.$1, now: i == (current < 0 ? steps.length : current) - 1 ? s['coNext1Sub'] : null, done: step.$2, current: i == current),
               ]),
             ),
             Padding(
@@ -114,9 +108,11 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
 
 /// One stage of "what happens next": done, current or still ahead.
 class _Step extends StatelessWidget {
-  const _Step({required this.title, required this.subtitle, required this.done, required this.current});
+  const _Step({required this.title, required this.now, required this.done, required this.current});
   final String title;
-  final String subtitle;
+
+  /// "Now", on the last stage reached.
+  final String? now;
   final bool done;
   final bool current;
 
@@ -140,12 +136,8 @@ class _Step extends StatelessWidget {
                   : (current ? Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: z.primary)) : null),
             ),
             const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: (current ? ZV31Text.bodyStrong : ZV31Text.body).copyWith(color: done || current ? z.ink : z.inkMuted)),
-                Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-              ]),
-            ),
+            Expanded(child: Text(title, style: (current ? ZV31Text.bodyStrong : ZV31Text.body).copyWith(color: done || current ? z.ink : z.inkMuted))),
+            if (now != null) ...[const SizedBox(width: 12), Text(now!, style: ZV31Text.caption.copyWith(color: z.inkMuted))],
           ]),
         ),
       ),

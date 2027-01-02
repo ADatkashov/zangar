@@ -54,7 +54,7 @@ void main() {
     await start(t);
     await openCheckout(t);
     await tapKey(t, 'checkout-time');
-    expect(find.text('Занято'), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Занято')), findsWidgets);
     await t.tap(find.byKey(const Key('slot-11:00')));
     await pause(t);
     expect(find.byKey(const Key('slot-11:00')), findsOneWidget, reason: 'sheet stays open when a busy slot is tapped');
@@ -113,7 +113,7 @@ void main() {
     expect(find.text('Заказ оформлен!'), findsOneWidget);
     expect(find.textContaining('Z-100001'), findsOneWidget);
     expect(find.text('Что дальше?'), findsOneWidget);
-    expect(find.text('Ждём подтверждения партнёра'), findsOneWidget, reason: 'not shown as accepted by a master while only created');
+    expect(find.text('Партнёр подтвердит заказ'), findsOneWidget, reason: 'not shown as confirmed while only created');
     expect(b.draftDeletes, greaterThanOrEqualTo(0));
 
     // Back does not return to the checkout (no resubmission); it goes Home.
