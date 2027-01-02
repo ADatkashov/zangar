@@ -305,7 +305,6 @@ void main() {
     await tapKey(t, 'wiz-next');
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
-    await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     expect(find.byKey(const Key('svc-type')), findsNothing); // not on BZ-V3-093
     // V3.1 (BZ-V3-093): add-ons are part of the details step.
     await tapKey(t, 'svc-addon-add');
@@ -338,7 +337,6 @@ void main() {
     await tapKey(t, 'wiz-next');
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
-    await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await tapKey(t, 'svc-addon-add');
     await t.enterText(find.byKey(const Key('svc-addon-title')), 'Опция');
     await t.tap(find.byKey(const Key('svc-addon-confirm')));

@@ -4,14 +4,12 @@ import 'service_v31.dart';
 import 'service_wizard_layout.dart';
 import 'strings.dart';
 
-/// Step 2 (BZ-V3-093): name, description, what is included and the add-ons. The master name is not on
-/// the frame, but `POST /partner/services` requires it, so it follows them.
+/// Step 2 (BZ-V3-093): name, description, what is included and the add-ons.
 class ServiceDetailsStep extends StatelessWidget {
   const ServiceDetailsStep({
     super.key,
     required this.title,
     required this.summary,
-    required this.master,
     required this.included,
     required this.invalid,
     required this.addons,
@@ -19,7 +17,6 @@ class ServiceDetailsStep extends StatelessWidget {
 
   final TextEditingController title;
   final TextEditingController summary;
-  final TextEditingController master;
   final TextEditingController included;
   final Set<String> invalid;
   final Widget addons;
@@ -51,11 +48,6 @@ class ServiceDetailsStep extends StatelessWidget {
           ),
         ),
         addons,
-        const SizedBox(height: 16),
-        ServiceField(
-          label: s['svcMaster'],
-          child: TextField(key: const Key('svc-master'), controller: master, maxLength: 120, decoration: InputDecoration(counterText: '', errorText: err('master', 'svcRequired'))),
-        ),
       ],
     );
   }

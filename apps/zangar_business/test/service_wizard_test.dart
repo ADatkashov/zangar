@@ -47,7 +47,6 @@ void main() {
         await next();
         await t.enterText(find.byKey(const Key('svc-title')), 'Очень длинное название услуги, которое не помещается в одну строку');
         await t.enterText(find.byKey(const Key('svc-summary')), 'Описание');
-        await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
         await next();
         await t.enterText(find.byKey(const Key('svc-price')), '5000');
         await next();
@@ -74,7 +73,6 @@ void main() {
     await tapKey('wiz-next');
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
-    await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await tapKey('wiz-next');
     await t.tap(find.byTooltip('Назад')); // V3.1: the app bar arrow steps back
     await t.pumpAndSettle();

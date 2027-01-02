@@ -20,7 +20,9 @@ def splash_and_offline(ui, package, number, shot):
         time.sleep(3)
         ui["adb"]("shell", "am", "force-stop", package)
         # A cleared task has no saved snapshot: without this Android first shows the last screen (run 53174239047).
-        ui["adb"]("shell", "am", "start", "-n", f"{package}/.MainActivity", "--activity-clear-task")
+        # Android 13+ leaves the icon off the splash of a launch from the shell unless asked to show it.
+        ui["adb"]("shell", "am", "start", "--splashscreen-show-icon",
+                  "-n", f"{package}/.MainActivity", "--activity-clear-task")
         # capture_png directly: `shot` waits two seconds first and the splash is gone by then. Several frames,
         # because the emulator's start time varies.
         first = ui["splash_output"]

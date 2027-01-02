@@ -20,13 +20,28 @@ public class PartnerProfileRepository {
         return jdbc.sql("""
                         SELECT coalesce(p.trade_name, a.trade_name), a.official_name, coalesce(p.city, a.city), a.sector,
                                coalesce(p.description, a.description), coalesce(p.address, a.address),
-                               coalesce(p.phone, a.phone), coalesce(p.whatsapp, a.whatsapp)
+                               coalesce(p.phone, a.phone), coalesce(p.whatsapp, a.whatsapp),
+                               coalesce(p.logo_key, a.logo_key) IS NOT NULL
                         FROM partner p
                         LEFT JOIN business_application a ON a.partner_id = p.id AND a.status = 'ACTIVE'
                         WHERE p.id = :p""")
                 .param("p", partnerId)
                 .query((rs, n) -> new PartnerProfileView(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), "ACTIVE")).optional();
+                        rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), "ACTIVE", rs.getBoolean(9))).optional();
+    }
+
+    /** Makes {@code key} the company logo and returns the key it replaces, or null. Locks the partner row. */
+    public String replaceLogo(UUID partnerId, String key) {
+        String previous = jdbc.sql("""
+                        SELECT coalesce(p.logo_key, a.logo_key)
+                        FROM partner p
+                        LEFT JOIN business_application a ON a.partner_id = p.id AND a.status = 'ACTIVE'
+                        WHERE p.id = :p FOR UPDATE OF p""")
+                .param("p", partnerId).query((rs, n) -> Optional.ofNullable(rs.getString(1))).single().orElse(null);
+        jdbc.sql("UPDATE partner SET logo_key = :k WHERE id = :p").param("k", key).param("p", partnerId).update();
+        jdbc.sql("UPDATE business_application SET logo_key = :k WHERE partner_id = :p AND status = 'ACTIVE'")
+                .param("k", key).param("p", partnerId).update();
+        return previous;
     }
 
     public boolean cityActive(String slug) {

@@ -41,7 +41,8 @@ public final class OfferDtos {
             @NotBlank @Size(max = 120) String title,
             @NotBlank @Size(max = 500) String summary,
             @NotNull @Min(0) @Max(100_000_000) Integer priceFrom,
-            @NotBlank @Size(max = 120) String masterName,
+            // Optional: a new service without a named master shows the company's name.
+            @Size(max = 120) String masterName,
             @Pattern(regexp = "^https://\\S{1,492}$") String masterPhotoUrl,
             // Accepted for older apps and ignored: ratings come only from published reviews of completed orders.
             @DecimalMin("0.0") @DecimalMax("5.0") BigDecimal rating,

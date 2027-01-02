@@ -92,7 +92,6 @@ void main() {
       await _tapKey(t, 'wiz-next');
       await t.enterText(find.byKey(const Key('svc-title')), 'Замена смесителя');
       await t.enterText(find.byKey(const Key('svc-summary')), 'Демонтаж старого смесителя, установка нового, подключение и проверка на протечки.');
-      await t.enterText(find.byKey(const Key('svc-master')), 'Ерлан');
       FocusManager.instance.primaryFocus?.unfocus();
       await t.pumpAndSettle();
       if (step == 1) return;

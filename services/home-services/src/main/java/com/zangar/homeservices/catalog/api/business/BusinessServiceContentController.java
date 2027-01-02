@@ -12,7 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-/** Content of the company's services: cover, gallery, texts and linked specialists. */
+/** Content of the company's services (cover, gallery, texts, linked specialists) and the company logo. */
 @RestController
 @RequestMapping("/api/v1")
 class BusinessServiceContentController {
@@ -104,6 +104,19 @@ class BusinessServiceContentController {
     @PreAuthorize("hasAuthority('ROLE_business')")
     ResponseEntity<Void> photoConfirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         service.confirmPhoto(jwt.getSubject(), id, spec);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/partner/profile/logo")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ImageUpload logoUpload(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ImageSpec spec) {
+        return service.logoUpload(jwt.getSubject(), spec);
+    }
+
+    @PostMapping("/partner/profile/logo/confirm")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<Void> logoConfirm(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ImageSpec spec) {
+        service.confirmLogo(jwt.getSubject(), spec);
         return ResponseEntity.noContent().build();
     }
 }

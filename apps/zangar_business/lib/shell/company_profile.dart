@@ -15,6 +15,7 @@ class CompanyProfile {
     this.status = '',
     this.citySlug,
     this.registration,
+    this.hasLogo,
   });
 
   final String? tradeName;
@@ -37,6 +38,9 @@ class CompanyProfile {
   /// Registration number of the approved application and the key of its label; read-only, never sent back.
   final ({String labelKey, String number})? registration;
 
+  /// Whether the server holds a logo; null when it offers no logo upload (older server).
+  final bool? hasLogo;
+
   static ({String labelKey, String number})? _registrationOf(Object? company) {
     if (company is! Map) return null;
     final number = _text(company['registrationNumber']);
@@ -56,6 +60,7 @@ class CompanyProfile {
     status: status,
     citySlug: citySlug,
     registration: _registrationOf(company),
+    hasLogo: hasLogo,
   );
 
   static String? _text(Object? value) {
@@ -112,6 +117,7 @@ class CompanyProfile {
       whatsapp: _text(data['whatsapp']),
       status: _text(data['status']) ?? '',
       citySlug: citySlug,
+      hasLogo: data['hasLogo'] as bool?,
     );
   }
 

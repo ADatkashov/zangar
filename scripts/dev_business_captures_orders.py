@@ -31,6 +31,8 @@ ACCEPT_SHEET = {"Accept without a master", "Принять без мастера
 DECLINE_SHEET = {"Specify the decline reason", "Укажите причину отказа", "Бас тарту себебін көрсетіңіз"}
 PICKER_BUTTON = {"Replace specialist", "Заменить мастера", "Шеберді ауыстыру"}  # the sheet's button, never pressed
 RESCHEDULE_SCREEN = {"New date", "Новая дата", "Жаңа күн"}
+SLOTS_NONE = {"На этот день нет свободного времени.", "Бұл күні бос уақыт жоқ.", "No free time on this day."}
+DAY_CHIP = re.compile(r"\A\D{2,4}\s+\d{1,2}\Z")  # «сб 3» in the reschedule date row
 ESTIMATE_SCREEN = {"Estimate history", "История сметы", "Смета тарихы"}
 COMPLETE_SCREEN = {"Check the result", "Проверьте результат", "Нәтижені тексеріңіз"}
 PHOTO_SCREEN = {"Before work", "До работ", "Жұмысқа дейін"}
@@ -138,7 +140,26 @@ def _reschedule(ui, package, shot):
     _press(ui, _wait(ui, package, RESCHEDULE, "the reschedule button"))
     _wait(ui, package, RESCHEDULE_SCREEN, "the reschedule screen")
     time.sleep(3)  # the free times load after the screen
+    _pick_free_day(ui, package)
     shot("order-reschedule")
+
+
+def _pick_free_day(ui, package):
+    """Today may have no free time left, and the frame shows the time grid: try the following days. Nothing is sent."""
+    for index in range(1, 6):
+        if ui["labelled"](ui["nodes"](package), SLOTS_NONE) is None:
+            return
+        days = [node for node in ui["nodes"](package) if DAY_CHIP.match(node.get("content-desc", ""))]
+        if index >= len(days):
+            return
+        _press(ui, days[index])
+        time.sleep(3)
+
+
+def _today(ui, package, shot):
+    ui["_tap_tab"](package, ui["BUSINESS_HOME_TAB"], None, "Business home")
+    time.sleep(3)  # the day's queue loads after the tab
+    shot("today")
 
 
 def _estimate_row(tree):
@@ -220,6 +241,7 @@ def _dispute(ui, package, shot):
 
 
 STEPS = (
+    ("today", _today),
     ("order-new", _order_new),
     ("order-accept-sheet", _accept_sheet),
     ("order-decline-sheet", _decline_sheet),

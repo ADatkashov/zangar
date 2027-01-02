@@ -31,4 +31,11 @@ class PhotoStorageNotConfiguredTest extends IntegrationBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         assertThat(j.id()).isNotNull();
     }
+
+    @Test void theCompanyLogoUploadIsRefusedToo() throws Exception {
+        JobFlow.Job j = new JobFlow(mvc).jobAtArrived(26);
+        mvc.perform(post("/api/v1/partner/profile/logo").with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":1000}"))
+                .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("storage_not_configured"));
+    }
 }

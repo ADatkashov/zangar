@@ -123,10 +123,13 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<bool> _openCompanyEdit(CompanyProfile profile) async {
+    var logoChanged = false;
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => CompanyEditScreen(api: widget.onboarding!, initial: profile)),
+      MaterialPageRoute<bool>(
+        builder: (_) => CompanyEditScreen(api: widget.onboarding!, initial: profile, onLogoChanged: () => logoChanged = true),
+      ),
     );
-    return changed ?? false;
+    return logoChanged || (changed ?? false);
   }
 
   Future<void> _openReviews() async {
