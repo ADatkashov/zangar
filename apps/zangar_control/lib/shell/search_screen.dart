@@ -108,17 +108,14 @@ class _SearchScreenState extends State<SearchScreen> {
     _search(query);
   }
 
-  bool _named(String query, Iterable<String?> names) =>
-      names.any((n) => n != null && n.toLowerCase().contains(query.toLowerCase()));
+  bool _named(String query, Iterable<String?> names) => names.any((n) => n != null && n.toLowerCase().contains(query.toLowerCase()));
 
   Future<List<_Hit>> _findOrders(String query) async {
     final api = widget.orders!;
     final paged = ControlBackends.maybeOf(context)?.ordersPage;
     final List<(ControlOrder, String?)> found = paged != null
         ? [for (final r in (await paged.page(query: query, size: _limit)).items) (r.toOrder(), r.clientName)]
-        : [
-            for (final o in (await api.list()).where((o) => orderMatchesQuery(o, query)).take(_limit)) (o, null),
-          ];
+        : [for (final o in (await api.list()).where((o) => orderMatchesQuery(o, query)).take(_limit)) (o, null)];
     if (!mounted) return const [];
     final s = Strings.of(context);
     return [
@@ -195,7 +192,9 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _openCompany(Partner p) => Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(builder: (_) => CompanyCardScreen(partner: p, partners: widget.partners)),
+    MaterialPageRoute<void>(
+      builder: (_) => CompanyCardScreen(partner: p, partners: widget.partners, orders: widget.orders),
+    ),
   );
 
   Future<void> _openSpecialist(GlobalSpecialist g) => openSpecialistProfile(context, widget.partners, widget.orders, g);
@@ -209,18 +208,8 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    const nothing = {
-      'searchClients': 'searchNoClients',
-      'searchOrders': 'searchNoOrders',
-      'searchPeople': 'searchNoPeople',
-    };
-    Widget row(_Hit hit) => ZV31ListRow(
-      key: Key(hit.id),
-      icon: hit.glyph,
-      title: hit.title,
-      subtitle: hit.subtitle,
-      onTap: hit.open,
-    );
+    const nothing = {'searchClients': 'searchNoClients', 'searchOrders': 'searchNoOrders', 'searchPeople': 'searchNoPeople'};
+    Widget row(_Hit hit) => ZV31ListRow(key: Key(hit.id), icon: hit.glyph, title: hit.title, subtitle: hit.subtitle, onTap: hit.open);
     return Material(
       color: Colors.transparent,
       child: ListView(
@@ -237,7 +226,11 @@ class _SearchScreenState extends State<SearchScreen> {
           if (_asked.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 24),
-              child: Text(s['searchStart'], textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              child: Text(
+                s['searchStart'],
+                textAlign: TextAlign.center,
+                style: ZV31Text.caption.copyWith(color: z.inkMuted),
+              ),
             ),
           for (final MapEntry(key: group, value: state) in _groups.entries) ...[
             Padding(

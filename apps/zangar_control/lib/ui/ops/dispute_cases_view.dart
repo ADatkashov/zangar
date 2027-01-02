@@ -7,6 +7,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../../disputes/dispute_cases_api.dart';
 import '../../disputes/disputes_api.dart';
 import '../../disputes/models.dart';
+import '../../partners/partners_api.dart';
 import '../../realtime/live.dart';
 import '../dispute_presentation.dart';
 import '../dispute_screen.dart';
@@ -32,13 +33,16 @@ const _statuses = ['open', 'resolved', 'rejected', 'cancelled'];
 /// its context and the closed ones as a table; on a phone a list. Counts, filters, order, export and pages come from the
 /// server. The amount is the order price. No client name or deadline: the row has none.
 class DisputeCasesView extends StatefulWidget {
-  const DisputeCasesView({super.key, required this.api, required this.onOpen, this.disputes});
+  const DisputeCasesView({super.key, required this.api, required this.onOpen, this.disputes, this.companies});
 
   final DisputeCasesApi api;
   final Future<void> Function(Dispute) onOpen;
 
   /// The thread and photo calls of the record shown beside the queue; without it there is no side-by-side layout.
   final DisputesApi? disputes;
+
+  /// Fills the company filter of the history table; without it there is no filter.
+  final PartnersApi? companies;
 
   @override
   State<DisputeCasesView> createState() => _DisputeCasesViewState();
@@ -62,15 +66,24 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
   bool _started = false;
   int _generation = 0;
   Dispute? _selected;
+  String? _partnerId;
+
+  /// Company names by id, read once the history table is first shown.
+  Map<String, String> _companies = const {};
+  bool _companiesAsked = false;
 
   /// The wide screen and the phone (Figma 127:245769) start on the open queue, oldest first; the table in between keeps
   /// the whole list, newest first.
   String? get _effectiveStatus => _statusChosen ? _status : (_wide || _compact ? 'open' : null);
-  bool get _effectiveOldest => _oldest ?? (_wide || _compact);
+
+  /// The desktop history table of one closed status: the frame (127:249290) draws its filters only, newest first.
+  bool get _history => _wide && _effectiveStatus != null && _effectiveStatus != 'open';
+  bool get _effectiveOldest => !_history && (_oldest ?? (_wide || _compact));
 
   Future<DisputeCasePage> _fetch() => widget.api.page(
     status: _effectiveStatus,
     reason: _reason,
+    partnerId: _history ? _partnerId : null,
     q: _q,
     from: _range?.start,
     to: _range?.end,
@@ -141,7 +154,25 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
   void _setStatus(String? v) => _query(() {
     _status = v;
     _statusChosen = true;
+    // The history table draws no search field: a text typed elsewhere would narrow it unseen.
+    if (_history) {
+      _q = '';
+      unawaited(_loadCompanies());
+    }
   });
+
+  Future<void> _loadCompanies() async {
+    final api = widget.companies;
+    if (api == null || _companiesAsked) return;
+    _companiesAsked = true;
+    try {
+      final partners = await api.partners();
+      if (mounted) setState(() => _companies = {for (final p in partners) p.id: p.tradeName ?? p.name});
+    } on Object {
+      // Without the directory there is no company filter.
+      _companiesAsked = false;
+    }
+  }
 
   Future<void> _open(DisputeCaseRow r) async {
     await widget.onOpen(disputeFromRow(r));
@@ -273,7 +304,7 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
           else ...[
             Padding(
               padding: EdgeInsets.symmetric(horizontal: table ? 0 : 16),
-              child: _bar(context, table),
+              child: table && _history ? _historyBar(context) : _bar(context, table),
             ),
             const SizedBox(height: 16),
           ],

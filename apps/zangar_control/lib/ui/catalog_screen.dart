@@ -194,7 +194,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           final body = _segment == 1 && !phone
               ? _categoriesTab(s, framed)
               : _segment == 2
-              ? _citiesTab(s, leading: framed ? _tabs(s) : null)
+              ? _citiesTab(s, leading: framed ? CoverageChips(onByCategory: () => setState(() => _segment = 1)) : null)
               : _servicesTab(s, framed);
           if (framed) {
             return Padding(

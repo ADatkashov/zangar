@@ -216,6 +216,7 @@ class HomeServicesRouter {
       key: const Key('section-disputes-support'),
       disputes: shell.api,
       support: shell.support,
+      partners: shell.partners,
       segment: disputesSegment,
       onSegment: onSegment,
       onGoHome: () => go(ControlSection.overview),

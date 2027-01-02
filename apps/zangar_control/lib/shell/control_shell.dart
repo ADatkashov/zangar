@@ -398,7 +398,18 @@ class _ControlShellState extends State<ControlShell> {
           // A pushed page brings its own bar and keeps the bottom tabs.
           appBar: _detail(_section).value != NestedPage.none
               ? null
-              : phoneShellBar(context, _subPages.of(_section).value, controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell())),
+              : phoneShellBar(
+                  context,
+                  phoneSectionPage(
+                    context,
+                    _subPages.of(_section).value,
+                    domain: _domain,
+                    section: _section,
+                    title: _title(s),
+                    onBack: () => _onBack(false, null),
+                  ),
+                  controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell()),
+                ),
           drawer: Drawer(
             width: drawerWidth,
             child: _sidebar(

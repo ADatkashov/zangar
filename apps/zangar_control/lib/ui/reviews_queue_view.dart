@@ -343,6 +343,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
               state: _unpublishedOnly ? null : (r.published ? ModStrings.of(context)['published'] : ModStrings.of(context)['notPublished']),
               onTap: () => _open(r),
             ),
+          ?_pager(),
         ],
       );
     }

@@ -43,6 +43,7 @@ class BusinessScreen extends StatefulWidget {
 class _BusinessScreenState extends State<BusinessScreen> {
   int _segment = 0; // 0 companies, 1 applications, 2 specialists
   String? _selected;
+  int? _waiting; // applications waiting for a decision; null when unknown
   List<Partner>? _items;
   Object? _error;
   bool _loading = true;
@@ -53,6 +54,18 @@ class _BusinessScreenState extends State<BusinessScreen> {
   void initState() {
     super.initState();
     _load();
+    _countWaiting();
+  }
+
+  /// The «Applications · N» of the frames. A full page may hide more, so no number is shown then.
+  Future<void> _countWaiting() async {
+    final api = widget.applications;
+    if (api == null) return;
+    const page = 50;
+    await silently(() => api.list(size: page), (items) {
+      final waiting = items.where((a) => a['status'] == 'SUBMITTED' || a['status'] == 'UNDER_REVIEW').length;
+      if (mounted) setState(() => _waiting = items.length < page ? waiting : null);
+    });
   }
 
   @override
@@ -91,20 +104,23 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   Future<void> _showFacts(Partner p) => Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
-      builder: (_) => CompanyCardScreen(partner: p, partners: widget.partners),
+      builder: (_) => CompanyCardScreen(partner: p, partners: widget.partners, orders: widget.orders),
     ),
   );
 
   bool _isNew(Partner p, DateTime now) => p.createdAt != null && !p.createdAt!.isBefore(now.subtract(const Duration(days: 7)));
 
-  Future<void> _refreshLive() => silently(widget.partners.partners, (items) {
-    if (!mounted) return;
-    setState(() {
-      _items = items;
-      _error = null;
-      _loading = false;
-    });
-  });
+  Future<void> _refreshLive() => Future.wait([
+    _countWaiting(),
+    silently(widget.partners.partners, (items) {
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _error = null;
+        _loading = false;
+      });
+    }),
+  ]);
 
   @override
   Widget build(BuildContext context) => RealtimeRefresh(
@@ -120,21 +136,17 @@ class _BusinessScreenState extends State<BusinessScreen> {
     final side = framed ? 24.0 : ZSpace.md;
     final manage = AccessScope.can(context, Perm.partnersManage);
     final applications = widget.applications != null && manage;
-    final segments = BusinessSegments(segment: _segment, showApplications: applications, onChanged: (v) => setState(() => _segment = v));
+    final segments = BusinessSegments(segment: _segment, showApplications: applications, waiting: _waiting, onChanged: (v) => setState(() => _segment = v));
     // The specialists frame (127:246568) keeps its switch beside the filters and draws no create button.
     final team = framed && _segment == 2;
     final Widget? create = !manage
         ? null
-        : MediaQuery.sizeOf(context).width < 700
-        ? IconButton.filled(key: const Key('biz-create-partner'), tooltip: s['bizCreate'], onPressed: _createPartner, icon: const Icon(Icons.add))
-        : IntrinsicWidth(
-            child: FilledButton.icon(
-              key: const Key('biz-create-partner'),
-              style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
-              onPressed: _createPartner,
-              icon: const Icon(Icons.add),
-              label: Text(PeopleStrings.of(context)['createCompany']),
-            ),
+        : FilledButton.icon(
+            key: const Key('biz-create-partner'),
+            style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+            onPressed: _createPartner,
+            icon: const Icon(Icons.add),
+            label: Text(PeopleStrings.of(context)['createCompany']),
           );
     final page = Scaffold(
       body: Column(
@@ -149,45 +161,26 @@ class _BusinessScreenState extends State<BusinessScreen> {
               child: Row(
                 children: [
                   Expanded(child: segments),
-                  if (create != null) ...[const SizedBox(width: 8), create],
+                  if (create != null) ...[const SizedBox(width: 8), IntrinsicWidth(child: create)],
                 ],
               ),
             )
           else ...[
-            Padding(
-              padding: EdgeInsets.fromLTRB(side, ZSpace.md, side, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!isShellCompact(context))
-                          Text(
-                            s['tabBusiness'],
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ZV31Text.title.copyWith(color: z.ink),
-                          ),
-                        Text(
-                          s['bizSubtitle'],
-                          key: const Key('biz-subtitle'),
-                          maxLines: sectionSubtitleLines(context),
-                          overflow: TextOverflow.ellipsis,
-                          style: ZV31Text.body.copyWith(color: z.inkMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (create != null) ...[const SizedBox(width: ZSpace.xs), create],
-                ],
+            if (!isShellCompact(context))
+              Padding(
+                padding: EdgeInsets.fromLTRB(side, ZSpace.md, side, 0),
+                child: Text(
+                  s['tabBusiness'],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ZV31Text.title.copyWith(color: z.ink),
+                ),
               ),
-            ),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: side, vertical: 4),
               child: segments,
             ),
+            if (create != null && _segment == 0) Padding(padding: EdgeInsets.fromLTRB(side, 4, side, 4), child: create),
           ],
           Expanded(
             child: switch (_segment) {
@@ -274,7 +267,13 @@ class _BusinessScreenState extends State<BusinessScreen> {
         Expanded(child: list),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 24, 24),
-          child: CompanySidePanel(key: ValueKey(selected.id), partner: selected, partners: widget.partners, onOpen: () => _showFacts(selected)),
+          child: CompanySidePanel(
+            key: ValueKey(selected.id),
+            partner: selected,
+            partners: widget.partners,
+            orders: widget.orders,
+            onOpen: () => _showFacts(selected),
+          ),
         ),
       ],
     );

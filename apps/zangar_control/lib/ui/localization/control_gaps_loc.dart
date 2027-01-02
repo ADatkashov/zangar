@@ -10,7 +10,7 @@ const controlGapsRu = <String, String>{
   'gapSearchCategory': 'Поиск категории…',
   'gapReach': 'Охват городов',
   'gapOf': 'из',
-  'gapCoverageNote': 'Число опубликованных услуг партнёров в загруженном списке. Услуга появляется в городе, когда партнёр публикует предложение; отдельного переключателя по городам на платформе нет.',
+  'gapCoverageNote': 'Число опубликованных услуг компаний в загруженном списке. Отдельного переключателя по городам на платформе нет.',
   'gapExportCsv': 'Экспорт CSV',
   'gapExported': 'CSV выгружен (на телефоне — скопирован в буфер обмена)',
 };
@@ -27,7 +27,7 @@ const controlGapsKk = <String, String>{
   'gapSearchCategory': 'Санатты іздеу…',
   'gapReach': 'Қалаларды қамту',
   'gapOf': '/',
-  'gapCoverageNote': 'Жүктелген тізімдегі серіктестердің жарияланған қызметтерінің саны. Серіктес ұсыныс жариялағанда қызмет қалада пайда болады; платформада қала бойынша бөлек ауыстырып-қосқыш жоқ.',
+  'gapCoverageNote': 'Жүктелген тізімдегі компаниялардың жарияланған қызметтерінің саны. Платформада қала бойынша бөлек ауыстырып-қосқыш жоқ.',
   'gapExportCsv': 'CSV экспорты',
   'gapExported': 'CSV шығарылды (телефонда — алмасу буферіне көшірілді)',
 };
@@ -44,8 +44,7 @@ const controlGapsEn = <String, String>{
   'gapSearchCategory': 'Search category…',
   'gapReach': 'City coverage',
   'gapOf': 'of',
-  'gapCoverageNote':
-      'Published partner services in the loaded list. A service appears in a city when a partner publishes an offer; the platform has no per-city switch.',
+  'gapCoverageNote': 'Number of published company services in the loaded list. The platform has no separate per-city switch.',
   'gapExportCsv': 'Export CSV',
   'gapExported': 'CSV exported (copied to the clipboard on phones)',
 };

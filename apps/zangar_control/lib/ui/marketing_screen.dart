@@ -411,8 +411,8 @@ class MarketingScreenState extends State<MarketingScreen> {
   Widget _table(Strings s, List<ControlBanner> items) {
     final w = WireStrings.of(context);
     final canWrite = _canWrite;
-    String sub(ControlBanner b) =>
-        [if (b.subtitle(s.lang).isNotEmpty) b.subtitle(s.lang), b.hasImage ? s['mktHasImage'].toLowerCase() : w['mktNoImage']].join(' · ');
+    // The second line of frame 127:250624 says only whether there is an image; the banner's subtitle is in its form.
+    String sub(ControlBanner b) => b.hasImage ? s['mktHasImage'].toLowerCase() : w['mktNoImage'];
     return Padding(
       key: const Key('mkt-table'),
       padding: const EdgeInsets.all(ZSpace.md),

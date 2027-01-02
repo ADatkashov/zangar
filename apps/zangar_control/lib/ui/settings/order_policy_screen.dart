@@ -104,12 +104,13 @@ class _OrderPolicyScreenState extends State<OrderPolicyScreen> {
         key: Key(key),
         controller: controller,
         enabled: manage && !_busy,
+        style: above ? ZV31Text.bodyStrong.copyWith(color: ZV31.of(context).ink) : null,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           labelText: above ? null : label,
-          helperText: '$hint $min–$max',
+          helperText: above ? null : '$hint $min–$max',
           helperMaxLines: 3,
           errorText: _within(controller.text, min, max) == null ? '${p['allowed']} $min–$max' : null,
         ),
@@ -121,6 +122,8 @@ class _OrderPolicyScreenState extends State<OrderPolicyScreen> {
           Text(label, style: ZV31Text.captionStrong.copyWith(color: ZV31.of(context).inkMuted)),
           const SizedBox(height: 6),
           Semantics(label: label, child: input),
+          // The phone frame sets the hint flush with the label; an error replaces it.
+          if (_within(controller.text, min, max) != null) ...[const SizedBox(height: 6), Text('$hint $min–$max', style: muted)],
         ],
       );
     }

@@ -6,6 +6,7 @@ import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
 import '../orders/orders_api.dart';
 import '../ui/settings/settings_common.dart';
+import '../ui/settings/v31_parts.dart';
 import '../ui/strings.dart';
 
 String _text(String lang, String ru, String kk, String en) => lang == 'ru'
@@ -102,7 +103,16 @@ class _MonitoringState extends State<MonitoringScreen> {
           };
           Widget group(String title, Map<String, String> entries) {
             final tiles = Column(
-              children: [for (final row in entries.entries) ListTile(contentPadding: EdgeInsets.zero, title: Text(row.key), subtitle: Text(row.value))],
+              children: [
+                for (final row in entries.entries)
+                  if (phone)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: V31ListRow(title: row.key, subtitle: row.value),
+                    )
+                  else
+                    ListTile(contentPadding: EdgeInsets.zero, title: Text(row.key), subtitle: Text(row.value)),
+              ],
             );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
