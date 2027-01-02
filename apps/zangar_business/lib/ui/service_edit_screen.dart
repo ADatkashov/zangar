@@ -4,9 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../services/services_api.dart';
 import 'service_deactivation.dart';
 import 'service_price_step.dart';
-import 'service_extras_card.dart';
 import 'service_photos.dart';
-import 'service_type_row.dart';
 import 'service_v31.dart';
 import 'service_wizard_layout.dart';
 import 'strings.dart';
@@ -39,16 +37,6 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
   late final _price = TextEditingController(
     text: widget.existing?.priceFrom.toString(),
   );
-  late final _master = TextEditingController(text: widget.existing?.masterName);
-  late final _included = TextEditingController(
-    text: widget.existing?.included.join('\n'),
-  );
-  late final _start = TextEditingController(
-    text: widget.existing?.workStart ?? '09:00',
-  );
-  late final _end = TextEditingController(
-    text: widget.existing?.workEnd ?? '20:00',
-  );
   late int _slot = widget.existing?.slotMinutes ?? 60;
   late bool _active = widget.existing?.active ?? true;
   late String? _category =
@@ -60,10 +48,6 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
 
   /// Visible photos of the gallery; null until the server answered.
   int? _photoCount;
-
-  late final _visit = TextEditingController(text: (widget.existing?.visitFee ?? 0) > 0 ? '${widget.existing!.visitFee}' : '');
-  late ServiceType _type = widget.existing?.serviceType ?? ServiceType.home;
-  late List<ServiceAddon> _addons = widget.existing?.addons ?? const [];
 
   @override
   void initState() {
@@ -122,53 +106,35 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
 
   @override
   void dispose() {
-    for (final c in [
-      _title,
-      _summary,
-      _price,
-      _master,
-      _included,
-      _start,
-      _end,
-      _visit,
-    ]) {
+    for (final c in [_title, _summary, _price]) {
       c.dispose();
     }
     super.dispose();
   }
 
   OfferInput? _validated() {
+    final e = widget.existing!;
     final bad = <String>{};
     final price = int.tryParse(_price.text.trim());
     if (_category == null) bad.add('category');
     if (_title.text.trim().isEmpty) bad.add('title');
     if (_summary.text.trim().isEmpty) bad.add('summary');
-    if (_master.text.trim().isEmpty) bad.add('master');
     if (price == null || price < 0 || price > 100000000) bad.add('price');
-    if (!_hhmm.hasMatch(_start.text.trim())) bad.add('start');
-    if (!_hhmm.hasMatch(_end.text.trim())) bad.add('end');
-    final visit = parseVisitFee(_visit.text);
-    if (visit == null) bad.add('visit');
-    final lines = [
-      for (final l in _included.text.split('\n'))
-        if (l.trim().isNotEmpty) l.trim(),
-    ];
-    final tooMany = lines.length > 12 || lines.any((l) => l.length > 120);
-    if (tooMany) bad.add('included');
     setState(() => _invalid = bad);
     if (bad.isNotEmpty) return null;
     return OfferInput(
       title: _title.text,
       summary: _summary.text,
       priceFrom: price!,
-      masterName: _master.text,
-      included: lines,
-      workStart: _start.text.trim(),
-      workEnd: _end.text.trim(),
+      // Not on the frame (BZ-V3-098): the stored values go back unchanged.
+      masterName: e.masterName,
+      included: e.included,
+      workStart: e.workStart,
+      workEnd: e.workEnd,
       slotMinutes: _slot,
       categoryId: _category,
-      serviceType: _type,
-      visitFee: visit!,
+      serviceType: e.serviceType,
+      visitFee: e.visitFee,
     );
   }
 
@@ -176,7 +142,6 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     if (_sending) return;
     final s = Strings.of(context);
     final nav = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final input = _validated();
     if (input == null) return;
     setState(() {
@@ -184,23 +149,8 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
       _error = null;
     });
     try {
-      final e = widget.existing;
-      OfferService? created;
-      if (e == null) {
-        created = await widget.api.create(input);
-      } else {
-        await widget.api.update(e.id, input);
-      }
-      final id = created?.id ?? e!.id;
-      if (_addons.isNotEmpty || (e?.addons.isNotEmpty ?? false)) {
-        try {
-          await widget.api.replaceAddons(id, _addons);
-        } catch (_) {
-          messenger.showSnackBar(SnackBar(content: Text(s['svcAddonsFailed'])));
-        }
-      }
-      // A freshly created service is handed back so the caller can confirm publication.
-      if (mounted) nav.pop(created);
+      await widget.api.update(widget.existing!.id, input);
+      if (mounted) nav.pop();
     } on ServicesApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -255,8 +205,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
 
   @override
   Widget build(BuildContext context) => UnsavedChangesGuard(
-    controllers: [_title, _summary, _price, _master, _included, _start, _end, _visit],
-    extraDirty: _type != (widget.existing?.serviceType ?? ServiceType.home) || _addons.length != (widget.existing?.addons.length ?? 0),
+    controllers: [_title, _summary, _price],
     child: ServicePage(
       title: Strings.of(context)[widget.existing == null ? 'svcAdd' : 'svcEditingTitle'],
       builder: _body,
@@ -336,25 +285,8 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
           ),
         ] else
           wizardInfo(context, s['svcPhotosAfterCreate']),
-        const SizedBox(height: 16),
-        // Not on the frame (BZ-V3-098): nothing else in the app changes these stored values.
-        text('svc-included', s['svcIncluded'], _included, 'included', errorKey: 'svcIncludedInvalid', maxLines: 6, keyboard: TextInputType.multiline),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: text('svc-start', s['svcHoursFrom'], _start, 'start', errorKey: 'svcTimeInvalid', keyboard: TextInputType.datetime)),
-            const SizedBox(width: 12),
-            Expanded(child: text('svc-end', s['svcHoursTo'], _end, 'end', errorKey: 'svcTimeInvalid', keyboard: TextInputType.datetime)),
-          ],
-        ),
-        KeyedSubtree(key: const Key('svc-type'), child: ServiceTypeRow(type: _type, onChanged: (t) => setState(() => _type = t))),
-        text('svc-master', s['svcMaster'], _master, 'master', max: 120),
-        ServiceVisitFee(visitFee: _visit, invalid: _invalid.contains('visit')),
-        const SizedBox(height: 8),
-        ServiceAddonsSection(addons: _addons, onAddons: (a) => setState(() => _addons = a)),
       ],
     );
   }
 }
 
-final _hhmm = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');

@@ -347,20 +347,17 @@ void main() {
     await tapKey(t, 'svc-addon-cancel');
   });
 
-  testWidgets('edit: type, visit fee and add-ons prefill from the server row and save together', (t) async {
+  testWidgets('edit: nothing below the switch (BZ-V3-098); saving keeps the stored type, fee and add-ons', (t) async {
     final existing = offer(type: ServiceType.both, visitFee: 700, addons: const [ServiceAddon(title: 'Срочно', price: 1500)]);
     final api = FakeServices([existing]);
     await pumpWidgetUnder(t, ServiceFormScreen(api: api, existing: existing), size: const Size(400, 1800));
-    expect(t.widget<TextField>(find.byKey(const Key('svc-visit-fee'))).controller!.text, '700');
-    expect(find.byKey(const Key('svc-addon-0')), findsOneWidget);
-    await tapKey(t, 'svc-type');
-    await t.tap(find.byKey(const Key('svc-type-home')).last);
-    await t.pumpAndSettle();
-    await tapKey(t, 'svc-addon-remove-0');
+    for (final key in ['svc-included', 'svc-start', 'svc-end', 'svc-type', 'svc-master', 'svc-visit-fee', 'svc-addon-0']) {
+      expect(find.byKey(Key(key)), findsNothing, reason: key);
+    }
     await tapKey(t, 'svc-save');
-    expect(api.lastInput!.serviceType, ServiceType.home);
+    expect(api.lastInput!.serviceType, ServiceType.both);
     expect(api.lastInput!.visitFee, 700);
-    expect(api.addonsSaved, isEmpty); // the removal is written as an empty replacement
+    expect(api.addonsSaved, isNull); // the add-ons are not rewritten
   });
 
   testWidgets('edit: 409 service_archived explains the archive instead of a generic failure', (t) async {

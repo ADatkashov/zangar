@@ -186,7 +186,7 @@ APPS = {
     "apps/zangar_business/lib/ui/payment_sheets.dart": [
         payment_reason, ui(9), F("payments/api/business/BusinessPaymentController.java", "ReturnInput.reason")],
     "apps/zangar_business/lib/ui/service_details_step.dart": [service_title, service_summary, master_name],
-    "apps/zangar_business/lib/ui/service_edit_screen.dart": [service_title, service_summary, master_name],
+    "apps/zangar_business/lib/ui/service_edit_screen.dart": [service_title, service_summary],
     "apps/zangar_business/lib/ui/service_extras_card.dart": [F(OFFER, "AddonsInput.items"), F(OFFER, "AddonInput.title")],
     "apps/zangar_business/lib/ui/service_photos.dart": [F("catalog/application/ImageUploads.java", "ImageSpec.sizeBytes")],
     "apps/zangar_business/lib/ui/service_wizard.dart": [ui(10)],
