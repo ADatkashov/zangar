@@ -67,8 +67,7 @@ were done against the frames; `AGENTS.md` asks for two, so a row with one round 
 | Edit profile, favorites, language, theme, notification settings, marketing, privacy, legal, delete account, security, payment history and methods, sign-out, guest profile | `127:104294`-`127:104621` | `shell/`, `account/`, `favorites/`, `security/`, `payments/`, `legal/`, `marketing/` | 2 |
 | Beauty appointment and final amount | `9037:173843`, `9037:173912`, `1280:216029`, `127:104955` | `beauty/appointment_screen.dart`, `beauty/final_price.dart` | 2 |
 
-Main deviations: checkout stays three steps (the frame draws one screen) and has no payment or promo row (no API
-input at that point); no category photos or 3D art that the data and assets do not provide; the chat screen is in
+Main deviations: no category photos or 3D art that the data and assets do not provide; the chat screen is in
 `packages/zangar_chat` (see "Order chat" below); the Beauty app follows the owner's rule (a visit completes without the
 client's confirmation), not the older frame text.
 
@@ -368,3 +367,8 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
 - Orders empty `127:104140`: the frame's illustration (`assets/orders/empty.png`, exported from the frame).
 - Phone sign-in `127:102767`: one plain field with a phone glyph, no country picker (another country is typed with
   its "+"); the Passkey button has the frame's lock glyph.
+- Checkout `127:103357` is one screen: the address page (`127:103507`) opens from its row and closes back to it, and
+  the confirmation step is gone. "Описание и фото" opens a page with the description and photo fields; that page has
+  no frame of its own. "Оплата после работы" only informs, so it has no chevron. No "Промокод" row: a promo code can
+  be applied only once the price is agreed, on the payment screen. The price bar has no information button. Host
+  capture, RU Light; no DEV capture.

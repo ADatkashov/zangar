@@ -212,9 +212,14 @@ void main() {
     await t.tap(find.byKey(const Key('slot-14:00')));
     await pause(t);
     await shotOf(t, key, '04-checkout-details');
+    await t.tap(find.byKey(const Key('checkout-description-row')));
+    await pause(t);
     await t.enterText(find.byKey(const Key('checkout-description')), 'Течёт смеситель на кухне. Нужна замена.');
     await pause(t);
     await t.tap(find.byKey(const Key('checkout-next')));
+    await pause(t);
+    await t.ensureVisible(find.byKey(const Key('checkout-address-row')));
+    await t.tap(find.byKey(const Key('checkout-address-row')));
     await pause(t);
     await t.tap(find.byKey(const Key('checkout-address-field')));
     await pause(t);
@@ -225,7 +230,7 @@ void main() {
     await shotOf(t, key, '05-checkout-address');
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
-    await shotOf(t, key, '32-checkout-confirm');
+    await shotOf(t, key, '32-checkout-filled');
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
     await shotOf(t, key, '06-order-placed');

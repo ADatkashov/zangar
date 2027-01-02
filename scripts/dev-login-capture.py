@@ -22,6 +22,7 @@ import dev_pro_order_states
 import dev_offline
 import dev_pro_job_tour
 import dev_pro_time_off
+import dev_pro_today
 import dev_pro_tour
 import dev_cross_app
 import dev_dispute_chain
@@ -204,7 +205,13 @@ def phone_is_entered(tree, expected):
     return digits in (full, full.removeprefix("7"))
 
 
+# Set by a sweep that must end before the job timeout, so that the screenshots it took are still uploaded.
+SWEEP_DEADLINE = None
+
+
 def wait_for(package, match, description, seconds=100):
+    if SWEEP_DEADLINE is not None and time.monotonic() > SWEEP_DEADLINE:
+        raise RuntimeError(f"Out of time before {description}")
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         tree = nodes(package)
@@ -1131,6 +1138,21 @@ def _optional_step(package, step, failure_shot):
             time.sleep(2)
 
 
+def capture_business_extra(package, output, minutes=18):
+    """The V3.1 screens beyond the main Business sweep, read only; each screenshot is optional on its own."""
+    global SWEEP_DEADLINE
+
+    def screen(name):
+        return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
+
+    SWEEP_DEADLINE = time.monotonic() + minutes * 60
+    try:
+        for extra in (dev_business_captures_orders, dev_business_captures_team, dev_business_captures_services):
+            extra.capture(globals(), package, screen)
+    finally:
+        SWEEP_DEADLINE = None
+
+
 def _business_flow(package, output):
     def screen(name, dark=False):
         base = output.stem.replace("-home", "-" + name)
@@ -1386,9 +1408,6 @@ def _business_flow(package, output):
         _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_HOME_ORDERS), "Business home")
         time.sleep(3)
         capture_png(screen("today"))
-    # Further V3.1 screens, read only; each screenshot is optional on its own.
-    for extra in (dev_business_captures_orders, dev_business_captures_team, dev_business_captures_services):
-        extra.capture(globals(), package, screen)
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
@@ -2282,7 +2301,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS, **dev_pro_finish.STEPS, **dev_client_states.STEPS, **dev_control_states.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS, **dev_pro_finish.STEPS, **dev_pro_today.STEPS, **dev_client_states.STEPS, **dev_control_states.STEPS}
 # Steps that sign in another synthetic account than the role's fixture.
 STEP_ACCOUNTS = {**dev_pro_accounts.ACCOUNTS, **dev_client_states.ACCOUNTS}
 
@@ -2479,6 +2498,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_pro_screens(package, output)
             return
 
+        if role == "business" and verify_new_screens:
+            capture_business_extra(package, output)
+            return
+
         if verify_business:
             capture_business_screens(package, output)
             return
@@ -2559,7 +2582,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile, order details and reviews in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
     parser.add_argument("--business-locale", choices=sorted(BUSINESS_LOCALES), help="Business role: switch the signed-in shell to this locale before capturing (default keeps the emulator locale)")
-    parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
+    parser.add_argument("--verify-new-screens", action="store_true", help="Client: search, favorites, security hub and dispute thread; Business: the further V3.1 screens")
     parser.add_argument("--verify-guest", action="store_true", help="Client role, no sign-in: guest home/catalog/details, order guard sheet, guest profile and sign-in form")
     parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
     parser.add_argument("--control-nested", action="store_true", help="Control role: capture cards, tabs and panels inside the sections (read only)")
@@ -2599,8 +2622,8 @@ if __name__ == "__main__":
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     if args.verify_guest and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_new_screens):
         parser.error("--verify-guest requires the Client role and a separate capture")
-    if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
-        parser.error("--verify-new-screens requires the Client role and a separate capture")
+    if args.verify_new_screens and (args.role not in ("client", "business") or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
+        parser.error("--verify-new-screens requires the Client or Business role and a separate capture")
     try:
         capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control, verify_control_sections=args.verify_control_sections, client_tour=args.client_tour, order_number=number, chain_step=args.chain_step, control_nested=args.control_nested)
     except RuntimeError as error:
