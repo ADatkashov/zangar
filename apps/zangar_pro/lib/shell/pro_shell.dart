@@ -246,27 +246,33 @@ class _HomeBrand extends StatelessWidget {
           Semantics(
             label: 'ZANGAR PRO',
             child: ExcludeSemantics(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'ZANGAR',
-                    style: TextStyle(
-                      fontFamily: zV31FontFamily,
-                      color: z.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 20,
-                      height: 1.2,
-                      letterSpacing: .4,
+              // With the mark the lockup is wider than a 320 dp header leaves: it shrinks instead of overflowing.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(width: 26, height: 22, child: CustomPaint(painter: ZangarMarkPainter(z.primary))),
+                    const SizedBox(width: 7),
+                    Text(
+                      'ZANGAR',
+                      style: TextStyle(
+                        fontFamily: zV31FontFamily,
+                        color: z.ink,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 20,
+                        height: 1.2,
+                        letterSpacing: .4,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                    decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(999)),
-                    child: Text('PRO', style: TextStyle(color: z.onPrimary, fontWeight: FontWeight.w800, fontSize: 12)),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                      decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(999)),
+                      child: Text('PRO', style: TextStyle(color: z.onPrimary, fontWeight: FontWeight.w800, fontSize: 12)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
