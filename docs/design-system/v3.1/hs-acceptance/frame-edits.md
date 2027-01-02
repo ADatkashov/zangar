@@ -22,6 +22,9 @@ Fixes made during the earlier V3.1 QA rounds are not listed here.
 | Control phone catalog, support queue, geography, settings | add-service button, filter chip, geography chips, two rows | ORCHESTRATOR (missing HS frames) |
 | Control «Ещё» menu and marketing list `9615:422269` | entries and chips | ORCHESTRATOR |
 | Client `127:103853` estimate, `127:103878` work results (also `127:104084`, `171:414733`) | text: a changed amount must be approved again; «Итоговая стоимость» to «Согласованная сумма» | follows the owner's final-amount decision 2026-12-31; texts are mine |
+| Control disputes queue `127:245697` | new queue item `9417:746020` (№Z-101069; Z-101071 for the conflict path). CT-HS-068 stays matched: it was compared with `127:245781` | owner decision A1 |
+| Pro Today in progress `127:202450` (link), «details (arr)», «request sent (arr)», Section 17 | prototype reactions to `9625:87162`; section widened. No visual change to the screens | missing HS frames (ORCHESTRATOR) |
+| Business «Команда» main frame (probably `127:142446`, not checked in Figma) | «Участники компании» row | ORCHESTRATOR (missing HS frames) |
 | Component `127:100835` chat bubble | property Solid/Soft; screens unchanged | my own decision |
 
 ## New frames
