@@ -191,17 +191,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('decline-reason-other')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('decline-comment')), 100, scrollable: find.byType(Scrollable).first);
-    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing); // the frame draws no comment
+    expect(find.text('Клиент получит уведомление.'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('decline-confirm')), 100, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('decline-confirm')));
     await t.pumpAndSettle();
-    expect(api.calls, isNot(contains(startsWith('decline:')))); // «Другая причина» requires a comment
-    expect(find.textContaining('Укажите комментарий'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('decline-comment')), 'Все заняты');
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('decline-confirm')));
-    await t.pumpAndSettle();
-    expect(api.calls, contains('decline:o1:other:Все заняты'));
+    expect(api.calls, contains('decline:o1:other'));
     expect(find.text('Отклонён'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();

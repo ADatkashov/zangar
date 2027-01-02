@@ -95,21 +95,6 @@ void registerServicesCaptures() {
     );
   });
 
-  testWidgets('capture service stats card', skip: !shotsEnabled, (t) async {
-    final svc = captureServicesApi();
-    final offer = (await svc.list()).first;
-    await captureScreen(
-      t,
-      'service_stats_card',
-      ServiceEditScreen(api: svc, existing: offer),
-      settle: (t) async {
-        await t.pumpAndSettle();
-        await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 120, scrollable: find.byType(Scrollable).first);
-        await t.pumpAndSettle();
-      },
-    );
-  });
-
   testWidgets('capture service status', skip: !shotsEnabled, (t) async {
     final svc = captureServicesApi();
     final offer = (await svc.list()).first;

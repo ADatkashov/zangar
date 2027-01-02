@@ -24,6 +24,7 @@ import 'package:zangar_business/ui/payments_screen.dart';
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
 import 'order_fixtures.dart' show FakeApi;
+import 'service_fixtures.dart';
 import 'support/order_fixture.dart';
 import 'support/payments_server.dart';
 import 'support/shot.dart';
@@ -32,7 +33,9 @@ import 'support/shot.dart';
 const _frame = Size(390, 844);
 
 class _HubApi extends FakeApi implements PaymentsProvider {
-  _HubApi() : super(const []);
+  _HubApi() : super([namedOrder(OrderStatus.completed, 'done1', 'Электрик')]) {
+    feedbackById['done1'] = OrderFeedback(review: OrderReview(rating: 5, comment: '', createdAt: DateTime(2026, 12, 9)));
+  }
   @override
   PaymentsApi get payments => PaymentsServer(amount: 418000).api;
 }
@@ -76,6 +79,7 @@ void main() {
               onSignOut: () {},
               companyLoader: (_) async => _company,
               onOpenPayments: () {},
+              services: FakeServices([offer(), offer(id: 'o2')]),
               onOpenServices: () {},
               onOpenReviews: () {},
               onOpenDisputes: () {},

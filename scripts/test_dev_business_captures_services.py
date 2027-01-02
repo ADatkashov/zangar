@@ -35,7 +35,11 @@ class MatcherTest(unittest.TestCase):
     def test_first_card_skips_what_is_above_the_search_field_and_the_next_button(self):
         tree = [node("Back", 0, clickable="true"), field(100), node("Next", 900, clickable="true"), node("Plumbing", 200, clickable="true")]
         self.assertEqual(services.first_card(UI, tree).get("content-desc"), "Plumbing")
-        self.assertIsNone(services.first_card(UI, [node("Plumbing", 200, clickable="true")]))
+
+    def test_first_card_works_without_a_search_field(self):
+        tree = [node("Back", 0, clickable="true"), node("Next", 900, clickable="true"), node("Plumbing", 200, clickable="true")]
+        self.assertEqual(services.first_card(UI, tree).get("content-desc"), "Plumbing")
+        self.assertIsNone(services.first_card(UI, [node("Back", 0, clickable="true"), node("Next", 900, clickable="true")]))
 
     def test_field_under_its_caption(self):
         tree = [field(0), node("Description", 100), field(300), field(160)]

@@ -6,6 +6,7 @@ import 'package:zangar_workspaces/zangar_workspaces.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../realtime/live_reload.dart';
+import '../services/services_api.dart';
 import '../ui/orders_scope.dart';
 import '../ui/price_format.dart';
 import '../ui/strings.dart';
@@ -18,6 +19,7 @@ import 'company_load_error.dart';
 import 'company_profile.dart';
 import 'company_screen.dart';
 import 'hub_figures.dart';
+import 'hub_reviews_row.dart';
 import 'workspace_switch_button.dart';
 
 /// V3.1 «Бизнес» (BZ-V3-110): the company, its money at a glance and the way to everything about it.
@@ -39,9 +41,13 @@ class ProfileScreen extends StatefulWidget {
     this.onOpenPayments,
     this.onOpenMarketing,
     this.onEditCompany,
+    this.services,
   });
   final AppSettings settings;
   final VoidCallback onSignOut;
+
+  /// Counts the active services under the row; null shows no count.
+  final ServicesApi? services;
 
   /// Opens services and prices; null hides the row.
   final VoidCallback? onOpenServices;
@@ -83,6 +89,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
   bool _covered = false;
   bool _requested = false;
   int _revision = 0;
+  int _reviewsRevision = 0;
 
   @override
   Set<String> get liveTopics => const {
@@ -115,6 +122,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
     // The figures are read again when a screen opened from the hub closes.
     final current = ModalRoute.of(context)?.isCurrent ?? true;
     if (!_requested || (current && _covered)) _loadFigures();
+    if (current && _covered) _reviewsRevision++;
     _requested = true;
     _covered = !current;
   }
@@ -123,7 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
     final api = OrdersScope.maybeOf(context);
     if (api == null) return;
     final revision = ++_revision;
-    final figures = await HubFigures.load(api, payments: PartnerAccessScope.of(context).canHandlePayments && widget.onOpenPayments != null, now: DateTime.now());
+    final figures = await HubFigures.load(api, payments: PartnerAccessScope.of(context).canHandlePayments && widget.onOpenPayments != null, now: DateTime.now(), services: widget.services);
     if (mounted && revision == _revision) setState(() => _figures = figures);
   }
 
@@ -169,6 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
             child: RefreshIndicator(
               onRefresh: () async {
                 _retry();
+                _reviewsRevision++;
                 await _loadFigures();
               },
               child: ListView(
@@ -282,8 +291,11 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
 
     add('open-payments', Icons.account_balance_wallet_outlined, s['payHubTitle'], widget.onOpenPayments);
     add('hub-team-stats', Icons.bar_chart, s['hubTeamAnalytics'], api == null ? null : () => _push(TeamStatsScreen(api: api)));
-    add('open-services', Icons.build_outlined, s['svcTitle'], widget.onOpenServices);
-    add('open-reviews', Icons.star_outline, s['hubReviews'], widget.onOpenReviews);
+    final active = _figures.activeServices;
+    add('open-services', Icons.build_outlined, s['svcTitle'], widget.onOpenServices,
+        active == null ? null : '$active ${pluralWord(s, 'hubActive', active)}');
+    final openReviews = widget.onOpenReviews;
+    if (openReviews != null) rows.add(HubReviewsRow(key: const Key('hub-reviews'), api: api, revision: _reviewsRevision, onTap: openReviews));
     add('open-disputes', Icons.verified_user_outlined, s['disputesTitle'], widget.onOpenDisputes,
         open > 0 ? '$open ${pluralWord(s, 'hubOpen', open)}' : null);
     add('open-company', Icons.apartment_outlined, s['companyTitle'], widget.companyLoader == null ? null : _openCompany);

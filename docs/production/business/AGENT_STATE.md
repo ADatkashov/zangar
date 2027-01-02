@@ -8,6 +8,12 @@ ZANGAR-ORCHESTRATOR.
 
 ## Current work
 
+2027-01-02 (third batch): run 53280816307 (27 frames) compared by ZANGAR-FIGMA; team, service, decline, reschedule and
+hub differences fixed (recapture pending). Kept although not drawn: «Имя мастера» (server requires it), the ZANGAR Pro
+invite switch on add-employee (only way to invite), the other edit-service fields (no other screen changes them). The
+decline notice drops «заказ будет передан другим компаниям»: the server does not do that. The hub's review figures cost
+one request per completed order; an aggregate endpoint would remove it. Open: company logo upload has no endpoint.
+
 2027-01-02 (later): merged #1549–#1583 (Today per frame, the further-screens capture sweep: `verify_new_screens` with
 role business). Run 53277751725 captured 047, 052, 053, 055, 056, 058 and 119; ZANGAR-FIGMA's differences on 047, 053,
 055, 056, 058 and 119 are fixed by removing what the frames do not draw (recapture pending). Kept deviations: 056 keeps

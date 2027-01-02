@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'biz_states.dart';
+import 'company_reviews.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
@@ -34,10 +35,8 @@ class ReviewsScreen extends StatefulWidget {
   State<ReviewsScreen> createState() => _ReviewsScreenState();
 }
 
-typedef _ReviewRow = ({Order order, OrderReview review});
-
 class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsScreen> {
-  List<_ReviewRow>? _rows;
+  List<ReviewRow>? _rows;
   Object? _error;
   bool _loading = true;
   /// Orders whose review could not be read: the list and the average then miss them.
@@ -67,26 +66,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
     // The last failure stays until a load succeeds, so a retry does not flash the empty state.
     setState(() => _loading = true);
     try {
-      final orders = await widget.api.list();
-      final completed = orders.where((o) => o.status == OrderStatus.completed).toList();
-      var unread = 0;
-      final fetched = await Future.wait(completed.map((order) async {
-        try {
-          final feedback = await widget.api.feedback(order.id);
-          final review = feedback.review;
-          return review == null ? null : (order: order, review: review);
-        } catch (_) {
-          unread++; // one unreadable order must not hide the others
-          return null;
-        }
-      }));
-      final rows = [for (final row in fetched) ?row]
-        ..sort((a, b) => b.review.createdAt.compareTo(a.review.createdAt));
+      final read = await readCompanyReviews(widget.api);
       if (!mounted || generation != _generation) return;
       setState(() {
         _error = null;
-        _rows = rows;
-        _unread = unread;
+        _rows = read.rows;
+        _unread = read.unread;
         _loading = false;
       });
     } catch (e) {
@@ -151,8 +136,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
         onAction: _load,
       );
     }
-    final total = rows.fold<int>(0, (sum, row) => sum + row.review.rating);
-    final average = (total / rows.length).toStringAsFixed(1);
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
@@ -162,7 +145,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
           V31Stat(
             key: const Key('reviews-average'),
             label: s['reviewsAverage'],
-            value: s.lang == 'en' ? average : average.replaceAll('.', ','),
+            value: averageRating(s.lang, rows),
             valueKey: const Key('reviews-average-value'),
             hint: '${rows.length} ${pluralWord(s, 'reviewsCountWord', rows.length)}',
           ),
@@ -183,7 +166,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
     );
   }
 
-  Widget _row(BuildContext context, Strings s, _ReviewRow row) {
+  Widget _row(BuildContext context, Strings s, ReviewRow row) {
     final review = row.review;
     final said = [?row.order.customerName, if (review.comment.isNotEmpty) review.comment].join(' · ');
     return Column(

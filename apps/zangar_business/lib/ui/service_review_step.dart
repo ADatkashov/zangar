@@ -23,7 +23,6 @@ class ServiceReviewStep extends StatelessWidget {
     required this.master,
     required this.photos,
     required this.onEdit,
-    required this.type,
     required this.visitFee,
     required this.addons,
     this.city,
@@ -42,7 +41,6 @@ class ServiceReviewStep extends StatelessWidget {
   final String master;
   final List<PickedServicePhoto> photos;
   final ValueChanged<int> onEdit;
-  final ServiceType type;
   final int visitFee;
   final List<ServiceAddon> addons;
   @override
@@ -60,7 +58,6 @@ class ServiceReviewStep extends StatelessWidget {
       ('hours', s['wizWorkHours'], '${start.trim()}–${end.trim()}', 2),
       if (city != null) ('city', s['svcCityLabel'], city!, 2),
       ('master', s['svcMaster'], master.trim(), 1),
-      ('type', s['svcType'], s[switch (type) { ServiceType.home => 'svcTypeHomeVisit', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], 1),
       if (visitFee > 0) ('visit', s['svcVisit'], '+${formatPrice(visitFee)}', 2),
       ('extras', s['svcAddonsTitle'], '${addons.length}', 1),
       ('photos', s['svcPhotosCountLabel'], '${photos.length}', 3),

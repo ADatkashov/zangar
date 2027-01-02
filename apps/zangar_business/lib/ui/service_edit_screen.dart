@@ -3,7 +3,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'service_deactivation.dart';
-import 'service_counters_card.dart';
 import 'service_price_step.dart';
 import 'service_extras_card.dart';
 import 'service_photos.dart';
@@ -286,7 +285,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     String? err(String k, String key) => _invalid.contains(k) ? s[key] : null;
-    Widget text(String key, String label, TextEditingController c, String field, {String errorKey = 'svcRequired', int? max, int maxLines = 1, TextInputType? keyboard, String? helper}) => ServiceField(
+    Widget text(String key, String label, TextEditingController c, String field, {String errorKey = 'svcRequired', int? max, int maxLines = 1, TextInputType? keyboard}) => ServiceField(
       label: label,
       child: TextField(
         key: Key(key),
@@ -295,7 +294,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
         minLines: 1,
         maxLines: maxLines,
         keyboardType: keyboard,
-        decoration: InputDecoration(counterText: '', helperText: helper, helperMaxLines: 2, errorText: err(field, errorKey), errorMaxLines: 2),
+        decoration: InputDecoration(counterText: '', errorText: err(field, errorKey), errorMaxLines: 2),
       ),
     );
     final category = _categories.where((c) => c.id == _category).firstOrNull;
@@ -338,9 +337,8 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
         ] else
           wizardInfo(context, s['svcPhotosAfterCreate']),
         const SizedBox(height: 16),
-        Text(s['svcMoreSection'], style: ZV31Text.section.copyWith(color: z.ink)),
-        const SizedBox(height: 12),
-        text('svc-included', s['svcIncluded'], _included, 'included', errorKey: 'svcIncludedInvalid', maxLines: 6, keyboard: TextInputType.multiline, helper: s['svcIncludedHelp']),
+        // Not on the frame (BZ-V3-098): nothing else in the app changes these stored values.
+        text('svc-included', s['svcIncluded'], _included, 'included', errorKey: 'svcIncludedInvalid', maxLines: 6, keyboard: TextInputType.multiline),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -354,8 +352,6 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
         ServiceVisitFee(visitFee: _visit, invalid: _invalid.contains('visit')),
         const SizedBox(height: 8),
         ServiceAddonsSection(addons: _addons, onAddons: (a) => setState(() => _addons = a)),
-        const SizedBox(height: 16),
-        if (widget.existing != null) ServiceCountersCard(api: widget.api, serviceId: widget.existing!.id),
       ],
     );
   }

@@ -316,7 +316,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
   Future<void> _decline() async {
     final choice = await showDeclineScreen(context, _order);
     if (choice == null || !mounted) return;
-    await _guard(() => widget.api.act(_order.id, OrderAction.decline, declineReason: choice.reason, declineComment: choice.comment));
+    await _guard(() => widget.api.act(_order.id, OrderAction.decline, declineReason: choice));
   }
 
   Future<void> _cancel() async {

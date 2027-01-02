@@ -9,11 +9,10 @@ import 'v31_work_theme.dart';
 /// A pushed team screen: back bar with a centred title, the content and the pinned actions.
 /// [builder] runs under the work theme, so it may read [ZV31].
 class TeamPage extends StatelessWidget {
-  const TeamPage({super.key, required this.title, required this.builder, this.bottom, this.trailing});
+  const TeamPage({super.key, required this.title, required this.builder, this.bottom});
   final String title;
   final WidgetBuilder builder;
   final WidgetBuilder? bottom;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => V31WorkTheme(
@@ -43,7 +42,7 @@ class TeamPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      trailing ?? const SizedBox(width: 48),
+                      const SizedBox(width: 48),
                     ],
                   ),
                 ),

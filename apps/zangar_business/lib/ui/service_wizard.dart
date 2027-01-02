@@ -40,9 +40,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   final _included = TextEditingController();
   final _start = TextEditingController(text: '09:00');
   final _end = TextEditingController(text: '20:00');
-  final _search = TextEditingController();
   final _visit = TextEditingController();
-  ServiceType _type = ServiceType.home;
   List<ServiceAddon> _addons = const [];
   int _slot = 60;
   int _step = 0;
@@ -112,7 +110,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _summary, _price, _master, _included, _start, _end, _search, _visit]) {
+    for (final c in [_title, _summary, _price, _master, _included, _start, _end, _visit]) {
       c.dispose();
     }
     super.dispose();
@@ -220,7 +218,6 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
           workEnd: _end.text.trim(),
           slotMinutes: _slot,
           categoryId: _category,
-          serviceType: _type,
           visitFee: parseVisitFee(_visit.text) ?? 0,
           city: _askCity ? _city?.slug : null,
         ),
@@ -298,13 +295,11 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
 
   Widget _stepBody(Strings s) => switch (_step) {
     0 => ServiceCategoryStep(
-      search: _search,
       categories: _categories,
       categoriesLoaded: _categoriesLoaded,
       onRetry: () => setState(_loadCategories),
       category: _category,
       invalid: _invalid,
-      onSearch: () => setState(() {}),
       onSelect: (id) => setState(() {
         _category = id;
         _invalid = {};
@@ -315,11 +310,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       summary: _summary,
       master: _master,
       included: _included,
-      categories: _categories,
-      category: _category,
       invalid: _invalid,
-      type: _type,
-      onType: (t) => setState(() => _type = t),
       addons: ServiceAddonsSection(addons: _addons, onAddons: (a) => setState(() => _addons = a)),
     ),
     2 => ServicePriceStep(
@@ -351,7 +342,6 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       master: _master.text,
       photos: _photos,
       onEdit: (step) => setState(() => _step = step),
-      type: _type,
       visitFee: parseVisitFee(_visit.text) ?? 0,
       addons: _addons,
       city: _askCity ? _city?.name : _companyCity,

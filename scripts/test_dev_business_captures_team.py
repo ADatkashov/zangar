@@ -26,7 +26,7 @@ class Device:
         "Add employee": ["New specialist"],
         "Ерлан Омаров\nPlumber\nAvailable": PROFILE,
         "Edit profile": ["Save changes"],
-        "Specialist orders": ["All (3)"],
+        "Specialist orders": ["All", "15:00\nPlumbing\nToday\nAssigned"],
         "Reviews": ["No reviews yet"],
         "Connect to ZANGAR Pro": ["Refresh status"],
         "Deactivate": ["Deactivate this specialist?"],
@@ -129,8 +129,13 @@ class TeamCapturesTest(unittest.TestCase):
         self.assertEqual(device.failed, ["employee-orders"])
         self.assertIn("company-members", device.shots)
 
-    def test_loading_chip_is_not_a_loaded_list(self):
-        self.assertIsNone(team._loaded(Device().ui(), [node("All (0)")], team.ORDERS_EMPTY))
+    def test_the_filter_chip_is_not_a_loaded_list(self):
+        self.assertIsNone(team._loaded(Device().ui(), [node("All")], team.ORDERS_EMPTY, team.ORDER_ROW))
+        self.assertIsNone(team._loaded(Device().ui(), [node("0 reviews")], team.REVIEWS_EMPTY, team.REVIEW_ROW))
+
+    def test_a_review_row_is_a_loaded_list(self):
+        for label in ("5 из 5 · Сантехника\nХорошо", "5-тен 4 · Сантехника", "3 of 5 · Plumbing"):
+            self.assertIsNotNone(team._loaded(Device().ui(), [node(label)], team.REVIEWS_EMPTY, team.REVIEW_ROW), label)
 
     def test_labels_match_the_app_localization(self):
         sources = "".join(path.read_text(encoding="utf-8") for path in LIB.rglob("*.dart"))

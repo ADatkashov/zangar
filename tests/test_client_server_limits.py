@@ -169,7 +169,6 @@ APPS = {
         F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.address")],
     "apps/zangar_business/lib/ui/complete_order_screen.dart": [
         F("booking/api/business/BusinessCompleteController.java", "BusinessComplete.reason")],
-    "apps/zangar_business/lib/ui/decline_screen.dart": [at_most(F(BOOKING, "DeclineRequest.comment"))],
     "apps/zangar_business/lib/ui/dispute_composer.dart": [thread_body],
     "apps/zangar_business/lib/ui/dispute_detail_screen.dart": [thread_photos, F(BOOKING, "RequestThreadPhoto.sizeBytes")],
     "apps/zangar_business/lib/ui/estimate_edit_screen.dart": [

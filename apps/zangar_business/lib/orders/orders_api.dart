@@ -13,12 +13,11 @@ part 'orders_time_off.dart';
 typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
 
 /// The partner's decline choice (B3): a reason code from the server taxonomy plus an optional comment.
-typedef DeclineChoice = ({String reason, String? comment});
 
 abstract class OrdersApi {
   Future<List<Order>> list();
   Future<List<Specialist>> specialists();
-  Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment});
+  Future<Order> act(String id, OrderAction action, {String? declineReason});
 
   /// Aggregates of one own specialist (completed/live orders, published reviews); 404 for another tenant's.
   Future<SpecialistStats> specialistStats(String specialistId);
@@ -263,14 +262,11 @@ class HttpOrdersApi extends _HttpParts implements OrdersApi {
         ..body = jsonEncode({'days': [for (final d in days) {'weekday': d.weekday, 'start': d.start, 'end': d.end}]})));
 
   @override
-  Future<Order> act(String id, OrderAction action, {String? declineReason, String? declineComment}) async {
+  Future<Order> act(String id, OrderAction action, {String? declineReason}) async {
     final req = _req('POST', '/api/v1/partner/booking-requests/$id/${action.name}');
-    if (action == OrderAction.decline && (declineReason != null || declineComment != null)) {
-      final payload = <String, String>{};
-      if (declineReason != null) payload['reason'] = declineReason;
-      if (declineComment != null) payload['comment'] = declineComment;
+    if (action == OrderAction.decline && declineReason != null) {
       req.headers['Content-Type'] = 'application/json';
-      req.body = jsonEncode(payload);
+      req.body = jsonEncode({'reason': declineReason});
     }
     final body = await _json(() => req);
     return _order(body as Map<String, dynamic>);
