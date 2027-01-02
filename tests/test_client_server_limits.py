@@ -268,19 +268,17 @@ APPS = {
         at_most(J("analytics/application/ReportTemplateService.java", r"n\.length\(\) > (\d+)"))],
     "apps/zangar_control/lib/ui/catalog_category_form.dart": [category_title] * 3,
     "apps/zangar_control/lib/ui/client_card/client_dialogs.dart": [
-        F("clients/api/control/ControlClientsController.java", "BlockRequest.reason"),
-        F("clients/api/control/ControlClientsController.java", "BlockRequest.partyNote")],
-    "apps/zangar_control/lib/ui/company_add_specialist.dart": [
-        F("specialists/application/SpecialistDtos.java", "CreateSpecialist.name"),
-        F("specialists/application/SpecialistDtos.java", "CreateSpecialist.memberSubject")],
+        F("clients/api/control/ControlClientsController.java", "BlockRequest.reason")],
     "apps/zangar_control/lib/ui/clients_screen.dart": [
         J("clients/api/control/ControlClientsController.java", r"raw\.length\(\) > (\d+)")],
     "apps/zangar_control/lib/ui/complaint_decision_dialog.dart": [
         F("reviews/application/ControlReviewDtos.java", "ComplaintDecision.resolution")],
     "apps/zangar_control/lib/ui/directory_screen.dart": [category_title] * 3,
     "apps/zangar_control/lib/ui/dispute_screen.dart": [dispute_resolution],
+    "apps/zangar_control/lib/ui/geo/city_sheet.dart": [
+        F("geo/application/control/CityAdminModels.java", "CityCreate.nameRu"),
+        lambda: java("geo/application/control/CityAdminModels.java", r"\[a-z-\]\{1,(\d+)\}") + 1],
     "apps/zangar_control/lib/ui/geo/zone_editor_screen.dart": [F("geo/application/control/ControlGeoDtos.java", "ZoneInput.name"), ui(7)],
-    "apps/zangar_control/lib/ui/geography_screen.dart": [F("geo/application/control/CityAdminModels.java", "CityInput.nameRu")],
     "apps/zangar_control/lib/ui/marketing/banner_form.dart": [
         F("catalog/application/ImageUploads.java", "ImageSpec.sizeBytes"),
         F(BANNER, "BannerInput.ctaRu"), F(BANNER, "BannerInput.titleRu"), F(BANNER, "BannerInput.subtitleRu")],

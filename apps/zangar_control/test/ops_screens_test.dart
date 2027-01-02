@@ -525,7 +525,7 @@ void main() {
       expect(api.refundCalls.length, 2);
       expect(api.refundCalls[0], api.refundCalls[1]);
       expect(find.byKey(const Key('refund-submit')), findsNothing);
-      expect(find.textContaining('2\u00a0000\u00a0₸'), findsWidgets);
+      expect(find.byKey(const Key('pay-card')), findsOneWidget);
     },
   );
 

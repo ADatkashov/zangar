@@ -7,14 +7,15 @@ import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../partners/partners_api.dart';
 import '../partners/performance.dart';
-import 'company_add_specialist.dart';
+import '../shell/shell_page.dart';
 import 'company_card_phone.dart';
 import 'company_member_audit.dart';
+import 'company_member_open.dart';
 import 'company_parts.dart';
+import 'onboarding_screen.dart';
 import 'localization/people_loc.dart';
 import 'paged_view.dart';
 import 'people_v31.dart';
-import 'specialist_open.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
@@ -41,11 +42,16 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
   };
 
   Future<void> _refreshLive() => silently(() => widget.partners.specialists(widget.partner.id), (team) {
-    if (mounted) setState(() { _team = SynchronousFuture(team); });
+    if (mounted) {
+      setState(() {
+        _team = SynchronousFuture(team);
+      });
+    }
   });
 
   Future<void> _add() async {
-    if (!await addSpecialist(context, widget.partners, widget.partner.id) || !mounted) return;
+    await addSpecialist(context, widget.partners, widget.partner.id);
+    if (!mounted) return;
     setState(() {
       _team = widget.partners.specialists(widget.partner.id);
     });
@@ -56,22 +62,7 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
     _metrics = _fetchMetrics();
   });
 
-  /// The team row knows a name and an id; the profile needs the specialist's record.
-  Future<void> _openMember(Specialist member) async {
-    final strings = Strings.of(context);
-    GlobalSpecialist? person;
-    try {
-      person = (await widget.partners.controlSpecialists()).where((g) => g.id == member.id).firstOrNull;
-    } on Object {
-      person = null;
-    }
-    if (!mounted) return;
-    if (person == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings['dirFailed'])));
-      return;
-    }
-    await openSpecialistProfile(context, widget.partners, null, person);
-  }
+  Future<void> _openMember(Specialist member) => openCompanyMember(context, widget.partners, member);
 
   @override
   Widget build(BuildContext context) => RealtimeRefresh(
@@ -96,14 +87,18 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
         ),
       );
     }
+    return ShellPage(title: widget.partner.name, builder: (context, inShell) => _wide(context, side, inShell));
+  }
+
+  Widget _wide(BuildContext context, double side, bool inShell) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: inShell ? null : AppBar(),
       body: LayoutBuilder(
         builder: (context, bounds) {
           final wide = bounds.maxWidth >= 860 && MediaQuery.textScalerOf(context).scale(16) <= 20;
           return ListView(
             key: const Key('company-card'),
-            padding: EdgeInsets.fromLTRB(side, 0, side, 24),
+            padding: EdgeInsets.fromLTRB(side, inShell ? 24 : 0, side, 24),
             children: [
               _header(context),
               const SizedBox(height: 16),
@@ -193,11 +188,7 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
             PKpi(label: p['orders30'], value: '${r.orders30}'),
             PKpi(label: p['completed30'], value: '${r.completed30}'),
             PKpi(label: p['doneShare'], value: completionShare(r)),
-            PKpi(
-              label: p['rating'],
-              value: r.rating == null ? '—' : ratingText(s.lang, r.rating!),
-              hint: p['ratingHint'],
-            ),
+            PKpi(label: p['rating'], value: r.rating == null ? '—' : ratingText(s.lang, r.rating!), hint: p['ratingHint']),
           ],
         );
       },
@@ -253,7 +244,9 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
           children: [
             Icon(Icons.star, size: 16, color: z.inkMuted, semanticLabel: '★'),
             const SizedBox(width: 4),
-            Expanded(child: Text('$star', style: ZV31Text.body.copyWith(color: z.inkMuted))),
+            Expanded(
+              child: Text('$star', style: ZV31Text.body.copyWith(color: z.inkMuted)),
+            ),
             Text('$count', style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
           ],
         ),

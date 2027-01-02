@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 import 'control_domain.dart';
+import 'shell_page.dart';
 
 /// The V3.1 desktop top bar (Figma `V3/Control/TopBar`, 127:101988): title, direction, events, account.
 ///
@@ -19,7 +20,12 @@ class ControlTopBar extends StatelessWidget {
     required this.onToggleTheme,
     this.subtitle,
     this.bell,
+    this.page,
   });
+
+  /// Set while an open page names the bar, replacing [title] and [subtitle]. The frames draw no arrow; without one the
+  /// page has no visible way out.
+  final ShellPageEntry? page;
 
   final String title;
   final String? subtitle;
@@ -39,6 +45,8 @@ class ControlTopBar extends StatelessWidget {
   );
 
   Widget _bar(BuildContext context) {
+    final onBack = page?.onBack;
+    final second = page == null ? subtitle : null;
     final s = Strings.of(context);
     final text = Theme.of(context).textTheme;
     final colors = ZV31.of(context);
@@ -52,21 +60,30 @@ class ControlTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (onBack != null) ...[
+            IconButton(
+              key: page?.backKey ?? const Key('shell-back'),
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              icon: const ZV31Icon(ZV31Glyph.arrowLeft),
+              onPressed: onBack,
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  page?.title ?? title,
                   key: const Key('shell-title'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleLarge?.copyWith(color: colors.ink, fontSize: 22, fontWeight: FontWeight.w700),
                 ),
-                if (subtitle != null)
+                if (second != null)
                   Text(
-                    subtitle!,
+                    second,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(color: colors.inkMuted),
@@ -106,10 +123,7 @@ class ControlTopBar extends StatelessWidget {
       child: Text(s[labelKey]),
     );
     return MenuAnchor(
-      menuChildren: [
-        item(null, 'home', 'domainHomeServices', Icons.handyman_outlined),
-        for (final d in domains) item(d, d.id, d.nameKey, d.icon),
-      ],
+      menuChildren: [item(null, 'home', 'domainHomeServices', Icons.handyman_outlined), for (final d in domains) item(d, d.id, d.nameKey, d.icon)],
       builder: (context, menu, _) => OutlinedButton(
         key: const Key('domain-switch'),
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),

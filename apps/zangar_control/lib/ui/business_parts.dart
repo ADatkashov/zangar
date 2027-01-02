@@ -12,13 +12,10 @@ String companyInitials(Partner p) {
   if (name.isEmpty) return '?';
   final parts = name.split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
   if (parts.isEmpty) return '?';
-  return (parts.first.substring(0, 1) +
-          (parts.length > 1 ? parts[1].substring(0, 1) : ''))
-      .toUpperCase();
+  return (parts.first.substring(0, 1) + (parts.length > 1 ? parts[1].substring(0, 1) : '')).toUpperCase();
 }
 
-(PTone, String) _status(Strings s, Partner p) =>
-    p.servicesCount > 0 ? (PTone.success, s['bizStActive']) : (PTone.neutral, s['bizStEmpty']);
+(PTone, String) _status(Strings s, Partner p) => p.servicesCount > 0 ? (PTone.success, s['bizStActive']) : (PTone.neutral, s['bizStEmpty']);
 
 /// Phone/narrow list of companies. The badge is derived from the services count (the contract has no partner status).
 class CompanyCards extends StatelessWidget {
@@ -106,7 +103,6 @@ class CompanyTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZV31.of(context);
     return ListView(
       key: const Key('companies-table'),
       padding: padding,
@@ -142,14 +138,6 @@ class CompanyTable extends StatelessWidget {
               ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(
-            '${s['ordersShown']}: ${items.length}',
-            key: const Key('companies-shown'),
-            style: ZV31Text.caption.copyWith(color: z.inkMuted),
-          ),
-        ),
       ],
     );
   }
@@ -157,12 +145,7 @@ class CompanyTable extends StatelessWidget {
 
 /// Companies / specialists / applications switch of the Business section.
 class BusinessSegments extends StatelessWidget {
-  const BusinessSegments({
-    super.key,
-    required this.segment,
-    required this.showApplications,
-    required this.onChanged,
-  });
+  const BusinessSegments({super.key, required this.segment, required this.showApplications, required this.onChanged});
 
   /// 0 companies, 1 applications, 2 specialists.
   final int segment;

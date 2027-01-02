@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../admin/access.dart';
 import '../../clients/client_directory_api.dart';
+import '../../shell/shell_page.dart';
 import '../localization/admin_strings.dart';
 import '../localization/people_loc.dart';
 import '../paged_view.dart';
@@ -267,13 +268,30 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
     final compact = MediaQuery.sizeOf(context).width < 700;
     final side = compact ? 12.0 : 24.0;
     final phone = MediaQuery.sizeOf(context).width < 600;
+    return ShellPage(
+      title: _name(a),
+      backKey: const Key('card-back'),
+      builder: (context, inShell) => _body(context, a, tabs, tab, inShell: inShell, side: side, phone: phone),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    AdminStrings a,
+    List<ClientCardTab> tabs,
+    ClientCardTab tab, {
+    required bool inShell,
+    required double side,
+    required bool phone,
+  }) {
     return Scaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(padding: EdgeInsets.fromLTRB(side - 8, 16, side, 0), child: phone ? _phoneHeader(context, a) : _header(context, a)),
-            Padding(padding: EdgeInsets.fromLTRB(side, 12, side, 0), child: phone ? _phoneTabs(a, tabs, tab) : _toolbar(context, a, tabs, tab)),
+            // 127:248958: the top bar carries the name, the page starts with the tabs.
+            if (!inShell) Padding(padding: EdgeInsets.fromLTRB(side - 8, 16, side, 0), child: phone ? _phoneHeader(context, a) : _header(context, a)),
+            Padding(padding: EdgeInsets.fromLTRB(side, inShell ? 24 : 12, side, 0), child: phone ? _phoneTabs(a, tabs, tab) : _toolbar(context, a, tabs, tab)),
             const SizedBox(height: 4),
             // PagedView pads its rows by 16.
             Expanded(

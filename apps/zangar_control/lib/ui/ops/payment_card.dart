@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../admin/access.dart';
 import '../../admin/access_scope.dart';
 import '../../finance/finance_api.dart';
+import '../../shell/shell_page.dart';
 import '../localization/loc.dart';
 import '../people_v31.dart';
 import 'payment_card_parts.dart';
@@ -18,11 +19,7 @@ import '../../realtime/live.dart';
 /// Payment card (slot 062, ref 031). No client name/phone, payment method, payment-system id, client IP or PDF receipt:
 /// the contract has none of them. The refund is shown only with FINANCE_WRITE and a refundable remainder.
 class PaymentCardScreen extends StatefulWidget {
-  const PaymentCardScreen({
-    super.key,
-    required this.api,
-    required this.intentId,
-  });
+  const PaymentCardScreen({super.key, required this.api, required this.intentId});
   final FinanceApi api;
   final String intentId;
 
@@ -57,13 +54,8 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
     final done = await showDialog<FinancePaymentDetail>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => RefundDialog(
-        api: widget.api,
-        intentId: widget.intentId,
-        refundable: d.refundableTenge,
-        attempt: _pending,
-        direct: d.payment.mode == 'direct',
-      ),
+      builder: (_) =>
+          RefundDialog(api: widget.api, intentId: widget.intentId, refundable: d.refundableTenge, attempt: _pending, direct: d.payment.mode == 'direct'),
     );
     if (!mounted) return;
     if (done == null) {
@@ -71,9 +63,7 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
       return;
     }
     setState(() => _detail = done);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(Loc.of(context)[d.payment.mode == 'direct' ? 'pay.refundDone' : 'op.refundDone'])));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Loc.of(context)[d.payment.mode == 'direct' ? 'pay.refundDone' : 'op.refundDone'])));
   }
 
   Future<void> _closeReturn(PaymentReturn item, bool confirm) async {
@@ -92,8 +82,7 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
 
   /// Only a settled direct payment can be asked back; online refunds follow the provider's remainder.
   bool _canRefund(FinancePaymentDetail d) =>
-      d.refundableTenge > 0 &&
-      (d.payment.mode != 'direct' || d.payment.status == 'succeeded' || d.payment.status == 'partially_refunded');
+      d.refundableTenge > 0 && (d.payment.mode != 'direct' || d.payment.status == 'succeeded' || d.payment.status == 'partially_refunded');
 
   Future<void> _refreshLive() => silently(() => widget.api.payment(widget.intentId), (detail) {
     if (!mounted) return;
@@ -104,32 +93,37 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
   });
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context));
+  Widget build(BuildContext context) => RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context));
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final l = Loc.of(context);
     final d = _detail;
     final error = _error;
-    return OpsPage(
+    final content = error != null && d == null
+        ? ZStateView(
+            key: const Key('pay-error'),
+            icon: Icons.error_outline,
+            title: l['op.failed'],
+            message: failureText(l, error),
+            actionLabel: l['retry'],
+            onAction: _load,
+          )
+        : d == null
+        ? const Padding(padding: EdgeInsets.all(ZSpace.md), child: ZSkeleton(height: 160))
+        : PeopleTheme(builder: (context) => _card(context, d));
+    // 127:252950: the desktop top bar names the page.
+    return ShellPage(
       title: s['finDetails'],
-      maxWidth: 1184,
-      child: error != null && d == null
-          ? ZStateView(
-              key: const Key('pay-error'),
-              icon: Icons.error_outline,
-              title: l['op.failed'],
-              message: failureText(l, error),
-              actionLabel: l['retry'],
-              onAction: _load,
+      backKey: const Key('ops-back'),
+      builder: (context, inShell) => inShell
+          ? Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1184), child: content),
+              ),
             )
-          : d == null
-          ? const Padding(
-              padding: EdgeInsets.all(ZSpace.md),
-              child: ZSkeleton(height: 160),
-            )
-          : PeopleTheme(builder: (context) => _card(context, d)),
+          : OpsPage(title: s['finDetails'], maxWidth: 1184, child: content),
     );
   }
 
@@ -149,7 +143,6 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
         ),
     ];
     final transaction = PaymentTransactionCard(detail: d);
-    final history = PaymentHistoryCard(detail: d);
     return LayoutBuilder(
       builder: (context, bounds) {
         final split = side.isNotEmpty && bounds.maxWidth >= 760 && MediaQuery.textScalerOf(context).scale(16) <= 20;
@@ -161,22 +154,24 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(flex: 3, child: _stack([transaction, history])),
+                      Expanded(flex: 3, child: transaction),
                       const SizedBox(width: 16),
                       Expanded(flex: 2, child: _stack(side)),
                     ],
                   ),
                 ]
-              : [_stack([transaction, ...side, history])],
+              : [
+                  _stack([transaction, ...side]),
+                ],
         );
       },
     );
   }
 
   static Widget _stack(List<Widget> children) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, child) in children.indexed) ...[if (i > 0) const SizedBox(height: 16), child],
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, child) in children.indexed) ...[if (i > 0) const SizedBox(height: 16), child],
+    ],
+  );
 }
