@@ -7,6 +7,8 @@ import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
 import 'estimate_detail_screen.dart';
 import 'order_history_steps.dart';
+import 'order_problem_photos.dart';
+import 'order_rows.dart';
 import 'order_photos_screen.dart';
 import 'order_v31.dart';
 import 'price_format.dart' show formatPrice;
@@ -117,7 +119,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with LiveReload
         title: s['historyCommentsRow'],
         subtitle: note.isEmpty ? '0' : '1',
         leading: const OrderIconTile(Icons.chat_bubble_outline),
-        onTap: () => _dialog(const Key('history-comments-dialog'), s['historyCommentsRow'], note.isEmpty ? s['historyNoComments'] : note),
+        // The customer's problem photos open with the comment: BZ-V3-035 has no row of its own for them.
+        onTap: () => order.problemPhotoCount == 0
+            ? _dialog(const Key('history-comments-dialog'), s['historyCommentsRow'], note.isEmpty ? s['historyNoComments'] : note)
+            : Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _CustomerRequest(widget.api, order))),
       ),
       if (_photoCount != null)
         ZV31ListRow(
@@ -165,4 +170,19 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with LiveReload
       ],
     );
   }
+}
+
+class _CustomerRequest extends StatelessWidget {
+  const _CustomerRequest(this.api, this.order);
+  final OrdersApi api;
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) => OrderFlowScaffold(
+    body: ListView(
+      key: const Key('order-customer-request'),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      children: [OrderNote(order.note), OrderProblemPhotos(api: api, order: order, plain: true)],
+    ),
+  );
 }

@@ -1,9 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../access/partner_access.dart';
-import '../orders/models.dart';
-import '../orders/orders_api.dart';
-import 'order_problem_photos.dart';
 import 'order_rows.dart';
 import 'order_v31.dart';
 import 'order_work_blocks.dart';
@@ -54,32 +51,4 @@ class _OrderWorkScreen extends StatelessWidget {
       children: [OrderWorkBlock.stages(work, writable), OrderWorkBlock.comment(work, writable)],
     ),
   );
-}
-
-/// The customer's comment and problem photos of an order under way. BZ-V3-035 draws neither, so one row keeps them
-/// reachable; absent when the customer left nothing.
-class OrderClientRequestRow extends StatelessWidget {
-  const OrderClientRequestRow({super.key, required this.order, required this.api});
-  final Order order;
-  final OrdersApi api;
-
-  @override
-  Widget build(BuildContext context) {
-    if ((order.note?.trim() ?? '').isEmpty && order.problemPhotoCount == 0) return const SizedBox.shrink();
-    return OrderRow(
-      rowKey: const Key('order-client-request'),
-      leading: const OrderIconTile(Icons.chat_bubble_outline),
-      title: Strings.of(context)['clientRequestRow'],
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => OrderFlowScaffold(
-            body: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              children: [OrderNote(order.note), OrderProblemPhotos(api: api, order: order, plain: true)],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
