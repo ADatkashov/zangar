@@ -83,7 +83,9 @@ void main() {
     Map<String, dynamic> notice(int id, String action, String status) =>
         {'id': id, 'appointmentId': 'a1', 'appointmentNumber': 'BK-101', 'serviceTitle': 'Женская стрижка', 'action': action, 'status': status, 'at': '2026-12-03T0$id:00:00+05:00', 'read': false, 'detail': null};
     final key = await prepare(t);
-    final beauty = FakeBeauty()..notices = [notice(7, 'confirm', 'confirmed'), notice(6, 'price_propose', 'completed')];
+    final beauty = FakeBeauty()
+      ..appointments = [appointment()]
+      ..notices = [notice(7, 'confirm', 'confirmed'), notice(6, 'price_propose', 'completed')];
     await start(t, beauty, size: _size, wrap: boundary(key));
     await tapKey(t, 'open-notifications');
     await shotOf(t, key, 'beauty-notifications');

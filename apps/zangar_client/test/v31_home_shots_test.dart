@@ -144,6 +144,12 @@ void main() {
       await pause(t);
       await _directionArt(t);
       await shotOf(t, key, name);
+      if (both) {
+        await t.tap(find.byKey(const Key('tab-catalog')));
+        await pause(t);
+        await _directionArt(t);
+        await shotOf(t, key, 'services-two-directions');
+      }
     });
   }
 

@@ -18,12 +18,20 @@ class FinalPriceNotice extends StatelessWidget {
   static bool shown(Appointment visit) =>
       visit.finalPrice != null && (visit.finalPriceWaiting || (visit.finalPriceStatus == 'declined' && !Appointment.closed.contains(visit.status)));
 
+  /// The sentence under the title (V3.1 9037:173843, 9037:173912).
+  static String body(Strings s, Appointment visit) {
+    final booked = formatPrice(visit.payable);
+    final done = visit.status == 'completed' ? s['beFpVisitDone'] : null;
+    return visit.finalPriceWaiting
+        ? [?done, s['beFpBody'].replaceAll('{b}', booked)].join(' ')
+        : [s['beFpDeclinedBody'].replaceAll('{b}', booked), ?done, s['beFpDeclinedRaise']].join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final waiting = visit.finalPriceWaiting;
     if (!shown(visit)) return const SizedBox.shrink();
     final s = Strings.of(context);
-    final booked = formatPrice(visit.payable);
     return AccountTheme(builder: (context) {
       final z = ZV31.of(context);
       return Card(
@@ -36,7 +44,7 @@ class FinalPriceNotice extends StatelessWidget {
               const SizedBox(height: 10),
               Semantics(header: true, child: Text(s[waiting ? 'beFpTitle' : 'beFpDeclinedTitle'], style: ZV31Text.headline.copyWith(color: z.ink))),
               const SizedBox(height: 8),
-              Text(s[waiting ? 'beFpBody' : 'beFpDeclinedBody'].replaceAll('{b}', booked), style: ZV31Text.body.copyWith(color: z.inkMuted)),
+              Text(body(s, visit), style: ZV31Text.body.copyWith(color: z.inkMuted)),
             ]),
           ),
         );

@@ -81,7 +81,7 @@ class ServicesHub extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        HomeDirections(controller: verticals, onOpen: onOpenVertical, singleHeight: 80),
+                        HomeDirections(controller: verticals, onOpen: onOpenVertical, singleHeight: 80, pairHeight: 112),
                         if (categories.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           V31SectionHeader(title: s['homeCategories']),

@@ -1,7 +1,7 @@
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay, formatPrice, formatTime, weekdayShort;
+import '../ui/strings_booking.dart' show formatDayShort, formatPrice, formatTime, weekdayShort;
 
 String statusLabelOf(Strings s, String status) => s[switch (status) {
       'pending' => 'beStPending',
@@ -41,9 +41,8 @@ bool showsFrom(Appointment a) => a.priceFrom && a.agreedPrice == null && a.statu
 
 String minutesText(Strings s, int minutes) => s['beMin'].replaceAll('{n}', '$minutes');
 
-/// "Вс, 27 дек, 14:00".
-String visitTimeText(Strings s, DateTime at) =>
-    '${weekdayShort(s.lang, at)}, ${formatDay(s.lang, DateTime(at.year, at.month, at.day))}, ${formatTime(at)}';
+/// "Вс 27 дек., 14:00".
+String visitTimeText(Strings s, DateTime at) => '${weekdayShort(s.lang, at)} ${formatDayShort(s.lang, at)}, ${formatTime(at)}';
 
 String errorText(Strings s, BeautyException e) => s[e.offline
     ? 'beOffline'

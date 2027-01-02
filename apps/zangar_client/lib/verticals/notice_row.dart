@@ -14,7 +14,7 @@ class NoticeRow extends StatelessWidget {
         key: Key('notification-${notice.id}'),
         icon: notice.icon,
         label: notice.title,
-        value: '${notice.body} · ${formatTime(notice.at)}',
+        value: notice.showTime ? '${notice.body} · ${formatTime(notice.at)}' : notice.body,
         onTap: () => notice.open(context),
       );
 }

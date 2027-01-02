@@ -3,7 +3,6 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay;
 import 'beauty_text.dart';
 import 'beauty_ui.dart';
 
@@ -149,17 +148,20 @@ class SalonReviewList extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        BeautyCard(
+        DecoratedBox(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(z.radiusCard), boxShadow: ZV31.cardShadow),
+          child: BeautyCard(
+          padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
             for (final r in data.items)
               MergeSemantics(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${r.specialistName ?? r.serviceTitle} · ${s['beOutOf'].replaceAll('{n}', '${r.rating}')}', style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                  if ((r.comment ?? '').isNotEmpty) Text(r.comment!, style: ZV31Text.body.copyWith(color: z.inkMuted)),
-                  Text([if (r.specialistName != null) r.serviceTitle, formatDay(s.lang, r.createdOn)].join(' · '), style: muted),
+                  if ((r.comment ?? '').isNotEmpty) Text(r.comment!, style: muted),
                 ]),
               ),
           ]),
+        ),
         ),
         if (onMore != null) Center(child: TextButton(key: const Key('reviews-more'), onPressed: onMore, child: Text(s['beMoreReviews']))),
       ]),
