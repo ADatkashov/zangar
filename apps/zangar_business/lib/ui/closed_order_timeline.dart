@@ -44,15 +44,12 @@ class ClosedOrderTimeline extends StatelessWidget {
     if (list.isEmpty) return [Text(s['historyEmpty'], key: const Key('history-empty'), style: ZV31Text.body.copyWith(color: z.inkMuted))];
     final closing = closingEvent(list, order.status);
     final terminal = closing == null ? -1 : list.indexOf(closing);
-    // The current specialist name belongs to the latest assignment only.
-    final assigned = list.lastIndexWhere((e) => e.action == 'assign');
     return [
       for (var i = 0; i < list.length; i++)
         OrderStepRow(
           key: Key('history-timeline-$i'),
           mark: OrderStepMark.done,
-          title: i == terminal && order.status == OrderStatus.cancelled ? s['closedPillCancelled'] : historyEventTitle(s, list[i]),
-          caption: (i == assigned ? order.specialistName : null) ?? actorLabel(s, list[i].actorRole),
+          title: i == terminal && order.status == OrderStatus.cancelled ? cancelledByLabel(s, order) : historyEventTitle(s, list[i]),
           time: formatDayTime(s, list[i].at),
         ),
     ];

@@ -166,7 +166,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> with LiveRe
             OrderHeading(title),
             for (final l in lines.where((l) => l.kind == kind)) _line(z, '${l.title} × ${l.qty}', l.lineTotalTenge),
           ],
-        if (lines.isEmpty) _line(z, _estimate.title, _estimate.amountTenge),
+        if (lines.isEmpty) ...[OrderHeading(s['estimateWorks']), _line(z, _estimate.title, _estimate.amountTenge)],
         Divider(color: z.divider),
         Padding(
           key: const Key('estimate-detail-total'),

@@ -13,6 +13,7 @@ import 'dispute_composer.dart';
 import 'dispute_message.dart';
 import 'dispute_photos.dart';
 import 'dispute_summary.dart';
+import 'order_presentation.dart' show priceText;
 import 'service_photos.dart';
 import 'strings.dart';
 import 'v31_company_kit.dart';
@@ -124,6 +125,15 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
     _load();
     // The partner-wide list does not say who opened a dispute; the order's own list does.
     if (widget.openedBy == null) _loadDispute().ignore();
+    if (widget.priceLabel == null) _loadPrice().ignore();
+  }
+
+  Order? _order;
+
+  /// The partner-wide list carries no amount; the order itself does.
+  Future<void> _loadPrice() async {
+    final order = (await widget.api.list()).where((o) => o.id == widget.bookingId).firstOrNull;
+    if (mounted && order != null) setState(() => _order = order);
   }
 
   @override
@@ -363,7 +373,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
       );
     }
     if (messages == null) return const ZSkeleton(height: 96);
-    if (messages.isEmpty) return V31Note(s['disputeNoMessages']);
+    if (messages.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -412,7 +422,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
           DisputeSummary(
             status: _status,
             serviceTitle: widget.serviceTitle,
-            priceLabel: widget.priceLabel,
+            priceLabel: widget.priceLabel ?? (_order == null ? null : priceText(s, _order!)),
             reason: widget.reason,
             description: widget.description,
             createdAt: widget.createdAt,
