@@ -4,15 +4,18 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
+import '../specialists/specialist_profile_api.dart';
+import 'company_parts.dart' show ratingText;
+import 'control_order_map.dart';
 import 'localization/orders_v31_loc.dart';
 import 'localization/wire_strings.dart';
 import 'order_presentation.dart';
 import 'order_v31.dart';
 import 'strings.dart';
 
-/// Performer tab (Figma 127:248576): the company and the assigned specialist, with the live position while it is shared.
-class OrderSpecialistTab extends StatelessWidget {
-  const OrderSpecialistTab({super.key, required this.order, this.extras, this.masterLocation});
+/// Performer tab (Figma 127:248576): the company and the assigned specialist beside where the specialist is.
+class OrderSpecialistTab extends StatefulWidget {
+  const OrderSpecialistTab({super.key, required this.order, this.extras, this.masterLocation, this.profiles});
 
   final ControlOrder order;
 
@@ -20,42 +23,69 @@ class OrderSpecialistTab extends StatelessWidget {
   final OrderExtras? extras;
   final Widget? masterLocation;
 
+  /// Gives the city and the completed orders of the specialist; rows without it are left out.
+  final SpecialistProfileApi? profiles;
+
+  @override
+  State<OrderSpecialistTab> createState() => _OrderSpecialistTabState();
+}
+
+class _OrderSpecialistTabState extends State<OrderSpecialistTab> {
+  SpecialistProfile? _profile;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = widget.profiles;
+    final id = widget.order.specialistId;
+    if (api == null || id == null) return;
+    try {
+      final p = await api.profile(id);
+      if (mounted) setState(() => _profile = p);
+    } on Object {
+      // the card then shows what the order itself says
+    }
+  }
+
   @override
   Widget build(BuildContext context) => OrderV31Theme(builder: _tab);
 
   Widget _tab(BuildContext context) {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
-    final o = order;
-    final rating = extras?.specialistRating;
-    return OrderTabBody31(
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: OrderCard31(
-            key: const Key('detail-specialist'),
-            title: s['odTabSpecialist'],
-            children: [
-              OrderTileRow31(glyph: ZV31Glyph.store, title: o.partnerName, subtitle: s['odCompany']),
-              OrderTileRow31(
-                glyph: ZV31Glyph.user,
-                title: o.specialistName ?? s['noSpecialist'],
-                subtitle: s['odAssignedSpec'],
-              ),
-              if (rating != null)
-                OrderTileRow31(
-                  glyph: ZV31Glyph.star,
-                  title: rating.toStringAsFixed(1),
-                  subtitle: w.count('odReviews', extras!.specialistReviews),
-                ),
-              OrderLine31(s['ordersThStatus'], orderStatusLabel(s, o.status)),
-              ?masterLocation,
-            ],
-          ),
+    final z = ZV31.of(context);
+    final o = widget.order;
+    final rating = widget.extras?.specialistRating;
+    final city = _profile?.city;
+    final people = OrderCard31(
+      key: const Key('detail-specialist'),
+      title: s['odTabSpecialist'],
+      children: [
+        OrderTileRow31(
+          glyph: ZV31Glyph.store,
+          title: o.partnerName,
+          subtitle: city == null ? s['odCompany'] : '${s['odCompany']} · $city',
         ),
-      ),
+        OrderTileRow31(glyph: ZV31Glyph.user, title: o.specialistName ?? s['noSpecialist'], subtitle: s['odAssignedSpec']),
+        if (rating != null) OrderLine31(w['spfSpecialistRating'], ratingText(s.lang, rating), shortValue: true),
+        if (_profile != null) OrderLine31(w['spfCompletedOrders'], '${_profile!.completed}', shortValue: true),
+      ],
     );
+    final where = OrderCard31(
+      key: const Key('detail-where'),
+      title: w['spfWhere'],
+      children: [
+        if (o.hasMapPoint) ControlOrderMap(order: o),
+        ?widget.masterLocation,
+        if (!o.hasMapPoint && widget.masterLocation == null)
+          Text(w['spfNoPosition'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
+      ],
+    );
+    return OrderTabBody31(child: OrderColumns31(start: [people], end: [where]));
   }
 }
 
@@ -145,13 +175,16 @@ class _OrderPhotosTabState extends State<OrderPhotosTab> {
   }
 }
 
-/// Statuses tab (Figma 127:248676): the audit trail of the order.
+/// Statuses tab (Figma 127:248676): what happened with who did it, then the steps still ahead.
 class OrderStatusesTab extends StatelessWidget {
-  const OrderStatusesTab({super.key, required this.events, required this.failed, required this.onRetry});
+  const OrderStatusesTab({super.key, required this.order, required this.events, required this.failed, required this.onRetry});
 
+  final ControlOrder order;
   final List<AuditEvent>? events;
   final bool failed;
   final VoidCallback onRetry;
+
+  static const _ahead = ['assigned', 'accepted', 'en_route', 'arrived', 'in_progress', 'completed'];
 
   @override
   Widget build(BuildContext context) => OrderV31Theme(builder: _tab);
@@ -174,25 +207,35 @@ class OrderStatusesTab extends StatelessWidget {
     if (events == null) {
       return const OrderTabBody31(child: ZSkeleton(key: Key('history-loading'), height: 96));
     }
+    // Events that change no status (estimates, notes) belong to the communications tab.
+    final changes = [for (final e in events) if (e.fromStatus != e.toStatus || e.action == 'assign') e];
+    final status = order.status == 'confirmed' ? 'pending' : order.status;
+    final open = status == 'pending' || _ahead.contains(status) && status != 'completed';
+    final ahead = open ? _ahead.sublist(_ahead.indexOf(status) + 1) : const <String>[];
+    String who(AuditEvent e) => e.actorRole == 'pro' ? order.specialistName ?? s['role_pro'] : s['role_${e.actorRole}'];
     return OrderTabBody31(
       listKey: const Key('detail-statuses'),
-      child: OrderCard31(
-        title: orderV31Text(context, 'history'),
-        children: [
-          for (var i = 0; i < events.length; i++)
-            OrderHistoryLine31(
-              key: Key('event-$i'),
-              done: true,
-              current: i == events.length - 1,
-              title:
-                  '${s['act_${events[i].action}'] == 'act_${events[i].action}' ? events[i].action : s['act_${events[i].action}']} · ${orderStatusLabel(s, events[i].toStatus)}',
-              note: [
-                s['role_${events[i].actorRole}'],
-                if ((events[i].detail ?? '').isNotEmpty) events[i].detail!,
-              ].join(' · '),
-              time: orderWhen31(events[i].at),
-            ),
-        ],
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: OrderCard31(
+            title: orderV31Text(context, 'history'),
+            children: [
+              for (final (i, e) in changes.indexed)
+                OrderHistoryLine31(
+                  key: Key('event-$i'),
+                  done: true,
+                  current: i == changes.length - 1 && status != 'completed',
+                  title: '${e.fromStatus == null && e.toStatus == 'pending' ? s['odCreated'] : orderStatusLabel(s, e.toStatus)} · ${who(e)}',
+                  note: (e.detail ?? '').isEmpty ? null : e.detail,
+                  time: orderWhen31(e.at),
+                ),
+              for (final next in ahead)
+                OrderHistoryLine31(key: Key('ahead-$next'), done: false, current: false, title: orderStatusLabel(s, next)),
+            ],
+          ),
+        ),
       ),
     );
   }

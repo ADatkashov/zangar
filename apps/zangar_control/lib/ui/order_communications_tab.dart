@@ -129,6 +129,7 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
       );
     }
     final feed = _feed;
+    // The private chat opens from a dispute or support row only (frame 127:248646); every read is audited.
     final chat = AccessScope.can(context, Perm.chatReview) && widget.api is OrderChatReviewApi;
     final Widget? note = !AccessScope.can(context, Perm.disputesResolve)
         ? null
@@ -170,20 +171,13 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
         else if (feed.items.isEmpty)
           Text(s['commEmpty'], key: const Key('comm-empty'), style: ZV31Text.body.copyWith(color: z.ink))
         else ...[
-          for (final i in feed.items)
-            OrderTileRow31(
-              glyph: _glyph(i.kind),
-              title: _kindLabel(s, i.kind),
-              subtitle: formatWhen(s.lang, i.at),
-              body: (i.text ?? '').isNotEmpty ? i.text! : i.action,
-            ),
+          for (final (n, i) in feed.items.indexed) _row(context, i, n, chat),
           if (feed.truncated) Text(s['commTruncated'], style: muted),
         ],
         const SizedBox(height: 8),
         Text(s['commNoChat'], key: const Key('comm-no-chat'), style: muted),
       ],
     );
-    final review = !chat ? null : OrderChatReviewCard(orderId: widget.orderId, api: widget.api as OrderChatReviewApi);
     return LayoutBuilder(
       builder: (context, bounds) {
         final wide = bounds.maxWidth >= 900;
@@ -191,10 +185,46 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
         return OrderTabBody31(
           listKey: const Key('order-communications'),
           child: wide
-              ? OrderColumns31(endWidth: 340, start: [list, ?review], end: [?note])
-              : OrderColumns31(start: [?review, ?note, list], end: const []),
+              ? OrderColumns31(endWidth: 340, start: [list], end: [?note])
+              : OrderColumns31(start: [?note, list], end: const []),
         );
       },
+    );
+  }
+
+  Widget _row(BuildContext context, CommunicationItem i, int n, bool chat) {
+    final s = Strings.of(context);
+    final text = i.text ?? '';
+    final note = i.kind == 'internal_note';
+    final code = 'act_${i.action}';
+    // A code without a translation is not shown to the operator.
+    final what = note ? '' : (text.isNotEmpty ? text : (s[code] == code ? '' : s[code]));
+    final opens = chat && (i.kind.contains('dispute') || i.kind.contains('support'));
+    final row = OrderTileRow31(
+      glyph: _glyph(i.kind),
+      title: what.isEmpty ? _kindLabel(s, i.kind) : '${_kindLabel(s, i.kind)} · $what',
+      subtitle: note && text.isNotEmpty ? '${formatWhen(s.lang, i.at)} — $text' : formatWhen(s.lang, i.at),
+    );
+    if (!opens) return row;
+    return InkWell(
+      key: Key('comm-chat-$n'),
+      onTap: () => _openChat(context),
+      child: Row(children: [Expanded(child: row), const Icon(Icons.chevron_right, size: 20)]),
+    );
+  }
+
+  Future<void> _openChat(BuildContext context) {
+    final s = Strings.of(context);
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(s['chatTitle'])),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [OrderChatReviewCard(orderId: widget.orderId, api: widget.api as OrderChatReviewApi)],
+          ),
+        ),
+      ),
     );
   }
 

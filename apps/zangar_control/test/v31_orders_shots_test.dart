@@ -256,7 +256,7 @@ void main() {
     ('comms', _desk, ThemeMode.light, ['tab-messages']),
     ('statuses', _desk, ThemeMode.light, ['tab-statuses']),
     ('payment', _desk, ThemeMode.light, ['tab-payment']),
-    ('payment-phone', _phone, ThemeMode.light, ['tab-payment']),
+    ('payment-phone', _phone, ThemeMode.light, ['tab-rest', 'tab-payment']),
     ('cancel', _desk, ThemeMode.light, ['order-cancel']),
     ('resched', _desk, ThemeMode.light, ['order-reschedule']),
     ('cancel-phone', _phone, ThemeMode.light, ['order-cancel']),

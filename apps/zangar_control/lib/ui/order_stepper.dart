@@ -11,7 +11,10 @@ const _steps = ['pending', 'assigned', 'accepted', 'en_route', 'arrived', 'in_pr
 /// The vertical progress of an order (Figma 127:248460), derived from the status and the audit events. A time appears
 /// only where the event exists. A cancelled or declined order has no current step.
 class OrderStepper extends StatelessWidget {
-  const OrderStepper({super.key, required this.order, required this.events});
+  const OrderStepper({super.key, required this.order, required this.events, this.nearOnly = false});
+
+  /// Only the previous, the current and the next step (the phone overview).
+  final bool nearOnly;
 
   final ControlOrder order;
   final List<AuditEvent> events;
@@ -33,6 +36,7 @@ class OrderStepper extends StatelessWidget {
     return Column(
       children: [
         for (var i = 0; i < _steps.length; i++)
+          if (!nearOnly || current < 0 || (i - current).abs() <= 1)
           OrderHistoryLine31(
             key: Key('step-${_steps[i]}'),
             done: i < current || at(i) != null || (i == current && o.status == 'completed'),
