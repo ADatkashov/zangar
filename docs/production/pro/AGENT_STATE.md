@@ -291,3 +291,11 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 - 026/027 (127:202836): «Маршрут» opens the route screen; its button offers the navigators.
 - «Сегодня» domain chip stays: it is frame 127:204103 and shows only for an account with two domains.
 - 029: before sharing is switched on the card carries the consent text, longer than the frame's «on» state.
+
+## DEV captures (2027-01-02, later)
+
+- 53286324708 008, 53286652649 009, 53286918030 007; 53287280690 059 and 041 (matched by ZANGAR-FIGMA).
+- 53292783025 (APK 09136d4e): 026/027 (matched), photo source sheet, upload error dialog.
+- 53293775414 `pro-solo` (Home Services only master, Z-100271): 010, 029, 031, 033, 086, 001 splash.
+- Photo upload failed (127:203228): the dialog is removed, the failed row says it in place. Kept deviation: the row keeps «Повторить» and «Убрать», because nothing resends by itself.
+- Open: 050 (uploading, on a slowed network) and 051 after this change; 014 (new assignment on «Сегодня»); 013.

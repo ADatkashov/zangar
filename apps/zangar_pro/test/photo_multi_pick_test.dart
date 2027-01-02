@@ -97,14 +97,17 @@ void main() {
     expect(position(t), 'Photo 1 of 2');
   });
 
-  testWidgets('a failing batch opens one error dialog and keeps every row', (t) async {
+  testWidgets('a failing batch keeps every row, each with its own retry', (t) async {
     final api = FakeApi([]);
     final up = _AlwaysOffline();
     await pickFromGallery(t, api, _ManyPicker(good), up);
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
     expect(up.tries, 3);
-    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    for (var i = 0; i < 3; i++) {
+      expect(find.byKey(Key('upload-retry-$i')), findsOneWidget);
+    }
   });
 }
 

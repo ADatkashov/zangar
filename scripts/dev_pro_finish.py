@@ -82,9 +82,6 @@ def upload(walker, package, screen):
         _on_site_job(walker, package, (("Фото до и после", "Фото работ"),))
         for _ in range(3):  # a tap while the photo screen still loads is lost
             tour._step(walker, package, "Снять")
-            for node in walker.nodes(package):  # run 53287280690: the taps opened no sheet
-                if "Снять" in node.get("content-desc", "") + node.get("text", ""):
-                    print(f"Pro finish: upload tile {node.get('bounds')} clickable={node.get('clickable')}", flush=True)
             if walker.labelled(walker.nodes(package), {"Выбрать из галереи", "Галерея"}) is not None:
                 break
         walker.capture_png(screen("photo-source"))
@@ -92,10 +89,12 @@ def upload(walker, package, screen):
         gallery._pick(walker)
         states._confirm_pick(walker)
         send = walker.wait_for(package, tour._first(("Отправить фото",)), "the upload preview", 30)
-        dev_offline._network(ui, "disable")
+        walker.adb("emu", "network", "speed", "gsm")  # slow enough for the picture to still be on its way
+        walker.adb("emu", "network", "delay", "gprs")
         walker.tap(send)
         time.sleep(1)
         walker.capture_png(screen("photo-uploading"))
+        dev_offline._network(ui, "disable")
         time.sleep(60)
         walker.capture_png(screen("photo-upload-failed"))
     except walker.PRO_OPTIONAL_ERRORS:
@@ -104,6 +103,8 @@ def upload(walker, package, screen):
     finally:
         walker.adb("shell", "am", "force-stop", package)  # the queued photo goes with the process
         dev_offline._network(ui, "enable")
+        walker.adb("emu", "network", "speed", "full")
+        walker.adb("emu", "network", "delay", "none")
         walker.adb("shell", "rm", "-f", gallery.PICTURE)
 
 
