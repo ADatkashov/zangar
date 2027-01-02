@@ -78,7 +78,9 @@ void main() {
     addTearDown(() => PushService.active = null);
     await shell(t, FakeApi([]));
     await openSettings(t);
-    await t.ensureVisible(find.byKey(const Key('settings-marketing')));
+    expect(find.byKey(const Key('settings-marketing')), findsNothing); // not drawn by 127:203942
+    await tab(t, 'settings-notifications');
+    await t.scrollUntilVisible(find.byKey(const Key('settings-marketing')), 200, scrollable: find.byType(Scrollable).last);
     await tab(t, 'settings-marketing');
     expect(t.widget<SwitchListTile>(find.byKey(const Key('marketing-push-switch'))).value, isFalse);
   });

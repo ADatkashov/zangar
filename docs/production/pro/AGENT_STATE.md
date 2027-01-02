@@ -223,7 +223,8 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
   recaptured. This replaces the «kept on purpose» entries below for reschedule/problem on an assigned job and the FAQ.
 - Effects of the removals: the biometric lock can be turned off only by signing out; a remembered navigator cannot be
   changed in settings; no chat, reschedule or problem report before accepting a job; no calendar export.
-- Accepted deviation: 070 keeps the marketing consent row (consent withdrawal, `docs/marketing/MARKETING_SECURITY.md`).
+- 070 (ZANGAR-ORCHESTRATOR, 2027-01-02): the marketing consent row is off Settings. It is a row of the screen
+  «Уведомления» opens (consent withdrawal, `docs/marketing/MARKETING_SECURITY.md`); that row is in no Pro frame.
 - Salon code (ZANGAR-ORCHESTRATOR, 2027-01-02): the settings row is removed (not in 127:203942). Screen 127:204295
   stays; a specialist linked to a Home Services company has no entry to it. The only entry left is the
   waiting-for-link screen and the Beauty profile row «Подключить салон по коду» (127:204283), which salon members see.
