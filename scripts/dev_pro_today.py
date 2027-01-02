@@ -46,7 +46,7 @@ def schedule(walker, package, screen):
 
 def route_map(walker, package, screen):
     states._open(walker, package, MAP_ORDER)
-    tour._step(walker, package, tour.ADDRESS)
+    tour._step(walker, package, "Маршрут")
     walker.capture_png(screen("job-map"))
 
 

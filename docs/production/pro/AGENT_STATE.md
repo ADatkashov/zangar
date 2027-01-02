@@ -287,3 +287,7 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 - 53277055586 `pro-today`: 010/029/031 (Z-100242 departed and arrived), 040, 026, 057. Estimate preview and the photo upload states were not captured.
 - 53278062334 006, 53278341587 008, 53278651698 009 — before the fix above; 006 showed the tab bar after a second reload.
 - 007 not captured: +77019990007 answers with the «waiting» state.
+- 007 (127:203822): «waiting» and «not linked» are one server answer (403 `not_a_specialist`), so «not linked» shows after «Проверить снова» found no company.
+- 026/027 (127:202836): «Маршрут» opens the route screen; its button offers the navigators.
+- «Сегодня» domain chip stays: it is frame 127:204103 and shows only for an account with two domains.
+- 029: before sharing is switched on the card carries the consent text, longer than the frame's «on» state.
