@@ -27,11 +27,16 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('compact: cards, no overflow, invite is an icon button', (t) async {
+  testWidgets('phone: flat operator rows only, the row opens the actions', (t) async {
     await open(t, size: const Size(390, 800));
     expect(find.byKey(const Key('operators-table')), findsNothing);
-    expect(find.byKey(const Key('op-s-2')), findsOneWidget);
-    expect(find.byKey(const Key('admin-invite')), findsOneWidget);
+    expect(find.byKey(const Key('admin-invite')), findsNothing);
+    expect(find.byKey(const Key('admin-search')), findsNothing);
+    expect(find.byKey(const Key('admin-tab-audit')), findsNothing);
+    await t.tap(find.byKey(const Key('op-s-2')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('op-role-s-2')), findsOneWidget);
+    expect(find.byKey(const Key('op-toggle-s-2')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -245,7 +250,7 @@ void main() {
   });
 
   testWidgets('audit log on compact width uses cards', (t) async {
-    await open(t, size: const Size(390, 800));
+    await open(t, size: const Size(620, 800));
     await t.tap(find.byKey(const Key('admin-tab-audit')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('audit-table')), findsNothing);

@@ -1,16 +1,20 @@
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+
 import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
 import '../orders/orders_api.dart';
+import '../ui/settings/settings_common.dart';
 import '../ui/strings.dart';
 
-String _text(String lang, String ru, String kk, String en) =>
-    lang == 'ru' ? ru : lang == 'kk' ? kk : en;
+String _text(String lang, String ru, String kk, String en) => lang == 'ru'
+    ? ru
+    : lang == 'kk'
+    ? kk
+    : en;
 
-String monitoringTitle(String lang) =>
-    _text(lang, 'Мониторинг системы', 'Жүйе мониторингі', 'System monitoring');
+String monitoringTitle(String lang) => _text(lang, 'Мониторинг системы', 'Жүйе мониторингі', 'System monitoring');
 
 class MonitoringScreen extends StatefulWidget {
   const MonitoringScreen({super.key, required this.api});
@@ -26,16 +30,17 @@ class _MonitoringState extends State<MonitoringScreen> {
   Future<Object?> load() => controlJson(
     widget.api.send,
     ControlTimeouts.standard,
-    () => http.Request('GET', Uri.parse('${widget.api.baseUrl}/api/v1/control/monitoring'))
-      ..headers['Accept'] = 'application/json',
+    () => http.Request('GET', Uri.parse('${widget.api.baseUrl}/api/v1/control/monitoring'))..headers['Accept'] = 'application/json',
   );
 
   @override
   Widget build(BuildContext context) {
     final lang = Strings.of(context).lang;
     String tr(String ru, String kk, String en) => _text(lang, ru, kk, en);
-    return Scaffold(
-      appBar: AppBar(title: Text(monitoringTitle(lang))),
+    final phone = settingsPhone(context);
+    return SubpageScaffold(
+      title: monitoringTitle(lang),
+      back: true,
       body: FutureBuilder<Object?>(
         future: snapshot,
         builder: (context, result) {
@@ -44,16 +49,13 @@ class _MonitoringState extends State<MonitoringScreen> {
           }
           final data = result.data as Map<String, dynamic>?;
           final values = data?['values'] as Map<String, dynamic>? ?? {};
-          final missing = data?['configured'] == false
-              ? tr('Не настроено', 'Бапталмаған', 'Not configured')
-              : tr('Нет данных', 'Дерек жоқ', 'Unknown');
+          final missing = data?['configured'] == false ? tr('Не настроено', 'Бапталмаған', 'Not configured') : tr('Нет данных', 'Дерек жоқ', 'Unknown');
           String status(String key) => switch (values[key]) {
             1 => tr('Работает', 'Жұмыс істейді', 'Healthy'),
             0 => tr('Недоступно', 'Қолжетімсіз', 'Unavailable'),
             _ => missing,
           };
-          String number(String key, int decimals, String unit) =>
-              values[key] is num ? '${(values[key] as num).toStringAsFixed(decimals)}$unit' : missing;
+          String number(String key, int decimals, String unit) => values[key] is num ? '${(values[key] as num).toStringAsFixed(decimals)}$unit' : missing;
           String overview() {
             if ((values['critical'] as num? ?? 0) > 0) {
               return tr('Критическое состояние', 'Критикалық күй', 'Critical');
@@ -65,10 +67,9 @@ class _MonitoringState extends State<MonitoringScreen> {
             if (sources.any((key) => values[key] == 0)) {
               return tr('Есть отклонения', 'Ауытқулар бар', 'Degraded');
             }
-            return sources.every((key) => values[key] == 1) &&
-                values['critical'] == 0 && values['warning'] == 0
-                ? status('home') : missing;
+            return sources.every((key) => values[key] == 1) && values['critical'] == 0 && values['warning'] == 0 ? status('home') : missing;
           }
+
           final rows = {
             tr('Состояние источников', 'Көздердің күйі', 'Source health'): overview(),
             'Home Services': status('home'),
@@ -86,6 +87,7 @@ class _MonitoringState extends State<MonitoringScreen> {
                 : tr('бюджет ошибок исчерпан', 'қате бюджеті таусылды', 'error budget spent');
             return '${availability.toStringAsFixed(3)}% · $left';
           }
+
           final operations = {
             'API p95 · 5 min': number('p95', 3, ' s'),
             'WebSocket · ${tr('соединения', 'қосылымдар', 'connections')}': number('sessions', 0, ''),
@@ -98,19 +100,24 @@ class _MonitoringState extends State<MonitoringScreen> {
             tr('Активные оповещения', 'Белсенді ескертулер', 'Firing alerts'): number('alerts', 0, ''),
             tr('Доступность метрик Home за сутки', 'Home метрикаларының тәуліктік қолжетімділігі', 'Home scrape availability · 24 h'): number('day', 2, '%'),
           };
-          Widget group(String title, Map<String, String> entries) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: ZSpace.md),
-              ZCard(child: Column(children: [
-                for (final row in entries.entries)
-                  ListTile(contentPadding: EdgeInsets.zero, title: Text(row.key), subtitle: Text(row.value)),
-              ])),
-              const SizedBox(height: ZSpace.md),
-            ],
-          );
-          return ListView(
+          Widget group(String title, Map<String, String> entries) {
+            final tiles = Column(
+              children: [for (final row in entries.entries) ListTile(contentPadding: EdgeInsets.zero, title: Text(row.key), subtitle: Text(row.value))],
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: ZSpace.md),
+                // The phone frame 9647:597301 draws the rows without a card.
+                phone ? tiles : ZCard(child: tiles),
+                const SizedBox(height: ZSpace.md),
+              ],
+            );
+          }
+
+          final list = ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(ZSpace.md),
             children: [
               group(tr('Доступность источников метрик', 'Метрика көздерінің қолжетімділігі', 'Metric source availability'), rows),
@@ -123,15 +130,29 @@ class _MonitoringState extends State<MonitoringScreen> {
                 'Platform Core': slo('core'),
               }),
               group(tr('Сбои приложений за 15 мин', '15 минуттағы қолданба ақаулары', 'App crashes · 15 min'), {
-                for (final app in ['client', 'business', 'pro', 'control'])
-                  'ZANGAR ${app[0].toUpperCase()}${app.substring(1)}': number(app, 0, ''),
+                for (final app in ['client', 'business', 'pro', 'control']) 'ZANGAR ${app[0].toUpperCase()}${app.substring(1)}': number(app, 0, ''),
               }),
-              TextButton.icon(
-                onPressed: () => setState(() { snapshot = load(); }),
-                icon: const Icon(Icons.refresh),
-                label: Text(tr('Обновить', 'Жаңарту', 'Refresh')),
-              ),
+              // A phone refreshes by pulling down.
+              if (!phone)
+                TextButton.icon(
+                  onPressed: () => setState(() {
+                    snapshot = load();
+                  }),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(tr('Обновить', 'Жаңарту', 'Refresh')),
+                ),
             ],
+          );
+          if (!phone) return list;
+          return RefreshIndicator(
+            onRefresh: () async {
+              final next = load();
+              setState(() {
+                snapshot = next;
+              });
+              await next;
+            },
+            child: list,
           );
         },
       ),

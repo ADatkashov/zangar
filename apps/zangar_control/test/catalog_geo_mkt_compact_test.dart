@@ -63,7 +63,8 @@ void main() {
 
   testWidgets('compact geography and marketing: no duplicate title, subtitle not truncated', (t) async {
     await _pump(t, GeographyScreen(api: FakeCatalog()));
-    expect(_subtitleSingleLine(t), isFalse);
+    // The phone frame 9615:422243 draws no line under the title.
+    expect(find.byKey(const Key('section-subtitle')), findsNothing);
     expect(find.text('Geography'), findsNothing);
     expect(find.byKey(const Key('geo-count')), findsOneWidget);
     expect(find.byKey(const Key('geo-city-almaty')), findsOneWidget);

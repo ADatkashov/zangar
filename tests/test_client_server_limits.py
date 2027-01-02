@@ -355,8 +355,7 @@ APPS = {
         lambda: java(EDITOR, r"\[a-z0-9_\]\{1,(\d+)\}") + 1,
         F(EDITOR, "AttributeInput.value")],
     "apps/zangar_control/lib/ui/service_editor/service_editor_screen.dart": [
-        F(EDITOR, "ServiceInput.title"), F(EDITOR, "ServiceInput.summary"), F(EDITOR, "ServiceInput.titleKk"),
-        F(EDITOR, "ServiceInput.titleEn"), F(EDITOR, "ServiceInput.summaryKk"), F(EDITOR, "ServiceInput.summaryEn")],
+        F(EDITOR, "ServiceInput.title"), F(EDITOR, "ServiceInput.summary")],
     "apps/zangar_control/lib/ui/settings/maintenance_screen.dart": [
         J("settings/application/MaintenanceService.java", r"m\.length\(\) > (\d+)")],
     # Digits typed into a number field; the value ranges are checked by the screen and by the server.

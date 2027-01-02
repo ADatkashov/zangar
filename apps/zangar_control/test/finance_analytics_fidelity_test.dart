@@ -117,11 +117,8 @@ void main() {
     expect(_kpi('kpi-rep-gmv', '17\u00a0000\u00a0₸'), findsOneWidget);
     expect(_kpi('kpi-rep-payable', '14\u00a0250\u00a0₸'), findsOneWidget);
     expect(find.byKey(const Key('fin-rep-chart')), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('fin-rep-total')), 200, scrollable: find.byType(Scrollable).last);
-    expect(
-      find.descendant(of: find.byKey(const Key('fin-rep-total')), matching: find.text('17\u00a0000\u00a0₸')),
-      findsOneWidget,
-    );
+    // The frame 127:250529 ends the table with the days: no total row.
+    expect(find.byKey(const Key('fin-rep-total')), findsNothing);
     expect(find.byKey(const Key('fin-rep-note')), findsOneWidget);
   });
 

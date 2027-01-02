@@ -52,8 +52,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
       );
     }
     final counts = (data['counts'] as Map? ?? const {}).cast<String, dynamic>();
-    final items = (data['items'] as List? ?? const [])
-        .cast<Map<String, dynamic>>();
+    final items = (data['items'] as List? ?? const []).cast<Map<String, dynamic>>();
     String name(Map<String, dynamic> i) => p.wire('int', '${i['key']}');
     String purpose(Map<String, dynamic> i) {
       final key = 'purpose.${i['key']}';
@@ -79,17 +78,10 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
             SettingsRow(
               key: Key('int-${i['key']}'),
               title: name(i),
-              // The frame shows the provider alone; the other server facts follow it so none is lost.
-              lines: [
-                if (i['provider'] != null) '${i['provider']}',
-                if (purpose(i) != '—') purpose(i),
-                if (i['note'] != null) '${i['note']}',
-                if (i['todayCount'] != null) '${p['today']}: ${i['todayCount']}',
-                if (i['lastActivityAt'] != null) '${p['lastActivity']}: ${serverStamp(i['lastActivityAt'])}',
-              ],
+              // The frame 9615:422295 shows the provider alone.
+              lines: [if (i['provider'] != null) '${i['provider']}'],
               value: p.wire('st', '${i['status']}'),
             ),
-          SettingsCaption(p['intReadOnly']),
         ],
       );
     }
@@ -102,12 +94,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
           children: [
             for (final e in counts.entries)
               if ((e.value as num) > 0)
-                ZV31StatusTag(
-                  '${p.wire('st', e.key)}: ${e.value}',
-                  key: Key('int-count-${e.key}'),
-                  tone: v31IntegrationTone(e.key),
-                  showIcon: false,
-                ),
+                ZV31StatusTag('${p.wire('st', e.key)}: ${e.value}', key: Key('int-count-${e.key}'), tone: v31IntegrationTone(e.key), showIcon: false),
           ],
         ),
         LayoutBuilder(
@@ -124,7 +111,10 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
-                            children: [Text(name(i)), for (final f in facts(i)) Text(f, style: muted)],
+                            children: [
+                              Text(name(i)),
+                              for (final f in facts(i)) Text(f, style: muted),
+                            ],
                           ),
                           Text(purpose(i)),
                           tag(i),

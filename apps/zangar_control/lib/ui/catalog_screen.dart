@@ -206,7 +206,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           final body = _segment == 1
               ? _categoriesTab(s, framed)
               : _segment == 2
-              ? _citiesTab(s)
+              ? _citiesTab(s, leading: framed ? _tabs(s) : null)
               : _servicesTab(s, framed);
           if (framed) {
             return Padding(
@@ -214,8 +214,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _frameHeader(s),
-                  const SizedBox(height: 12),
+                  // By city, the chips share their row with the matrix search.
+                  if (_segment != 2) ...[_frameHeader(s), const SizedBox(height: 12)],
                   Expanded(child: body),
                 ],
               ),
@@ -398,7 +398,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
     await showServiceFacts(context, c, categoryTitle: (id) => _categoryTitle(id, Strings.of(context).lang), money: catalogMoney);
   }
 
-  Widget _citiesTab(Strings s) => CatalogCitiesTab(
+  Widget _citiesTab(Strings s, {Widget? leading}) => CatalogCitiesTab(
+    leading: leading,
     future: _citiesFuture ??= widget.catalog.cities(s.lang),
     categories: _categories,
     services: _services ?? const [],

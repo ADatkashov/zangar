@@ -147,7 +147,10 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, ['get:s1']);
     expect(find.byKey(const Key('se-partner-name')), findsOneWidget);
-    expect(find.byKey(const Key('se-image-count')), findsOneWidget);
+    // Frame 127:250774 draws no counters, warranty, translations or discard button.
+    for (final key in ['se-image-count', 'se-warranty', 'se-translations', 'se-cancel']) {
+      expect(find.byKey(Key(key)), findsNothing);
+    }
     expect(find.byKey(const Key('se-delete-note')), findsOneWidget);
     expect(find.byKey(const Key('se-attr-code-0')), findsOneWidget);
     await _type(t, 'se-price', '20000');
@@ -157,6 +160,11 @@ void main() {
     expect(api.calls, ['get:s1', 'update:s1']); // attributes unchanged -> not rewritten
     expect(api.lastDraft!.partnerId, isNull);
     expect(api.lastDraft!.priceFrom, 20000);
+    // What the form no longer shows is sent back unchanged.
+    final stored = api.detail('s1');
+    expect(api.lastDraft!.titleKk, stored.titleKk);
+    expect(api.lastDraft!.summaryEn, stored.summaryEn);
+    expect(api.lastDraft!.warrantyMonths, stored.warrantyMonths);
   });
 
   testWidgets('schedule_locked conflict is explained and the form stays open', (t) async {

@@ -140,8 +140,7 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
   @override
   Widget build(BuildContext context) => V31Surface(
     child: Builder(
-      builder: (context) =>
-          RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context)),
+      builder: (context) => RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context)),
     ),
   );
 
@@ -154,8 +153,8 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
         if (_inSegment(p) && _matches(p)) p,
     ];
     final compact = isCompactWidth(context);
-    // On a desktop window the payments and reports tabs keep the actions beside their own filters.
-    final inTab = !compact && _finance != null && (_topTab == 0 || _topTab == 2);
+    // The payments and reports tabs keep their export beside their own filters (frames 127:286180, 127:250529).
+    final inTab = _finance != null && (_topTab == 0 || _topTab == 2);
     final actions = <Widget>[
       if (_finance != null)
         _exportButton(context, _finance)
@@ -171,31 +170,25 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
         IconButton(
           key: const Key('fin-refresh'),
           tooltip: s['refresh'],
-          onPressed: _loading && _topTab != 1
-              ? null
-              : () => _topTab == 1 ? setState(() => _payoutsFuture = null) : _load(),
+          onPressed: _loading && _topTab != 1 ? null : () => _topTab == 1 ? setState(() => _payoutsFuture = null) : _load(),
           icon: const Icon(Icons.refresh),
         ),
     ];
-    // Frame 127:253062 (direct payment) draws no actions on the accruals tab: there is nothing to export.
-    if (_direct && _topTab == 1) actions.clear();
+    // Frame 127:253062 (direct payment) draws no actions on the accruals tab: there is nothing to export. The returns
+    // frame 127:250413 draws none either.
+    if ((_direct && _topTab == 1) || _topTab == 3 || _topTab == 4) actions.clear();
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The shell's top bar carries the title; a phone keeps the line under it with the actions.
-          if (compact)
-            SectionHeader(
-              title: s['tabFinance'],
-              subtitle: _direct ? l['pay.subtitle'] : s['finSubtitle'],
-              actions: actions,
-            ),
+          // The shell's top bar carries the title and the frames draw no line under it; only the list without a finance
+          // server (fakes) still keeps its actions there.
+          if (compact && _finance == null) SectionHeader(title: s['tabFinance'], subtitle: _direct ? l['pay.subtitle'] : s['finSubtitle'], actions: actions),
           V31Chips(
-            trailing: compact || inTab ? const [] : actions,
+            trailing: inTab || (compact && _finance == null) ? const [] : actions,
             chips: [
               _tabChip('fin-tab-payments', s['finTabPayments'], _topTab == 0, () => _select(0)),
-              if (_finance != null && !_direct)
-                _tabChip('fin-tab-refunds', l['op.tabRefunds'], _topTab == 3, () => _select(3)),
+              if (_finance != null && !_direct) _tabChip('fin-tab-refunds', l['op.tabRefunds'], _topTab == 3, () => _select(3)),
               ..._returnTabs(l, _topTab, _select),
               // Without a finance server there are three tabs and payouts stays second; the frames put it after the mode.
               if (_finance == null) _payoutsChip(s),
@@ -207,9 +200,7 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
                   'fin-rules',
                   commercialTitle(context),
                   false,
-                  () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => CommercialPage(api: widget.api as HttpControlOrdersApi)),
-                  ),
+                  () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CommercialPage(api: widget.api as HttpControlOrdersApi))),
                 ),
             ],
           ),
@@ -234,20 +225,17 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
         },
       ),
     );
-    if (isCompactWidth(context)) {
-      return IconButton(
-        key: const Key('fin-export'),
-        tooltip: label,
-        onPressed: open,
-        icon: const Icon(Icons.download_outlined),
-      );
+    final compact = isCompactWidth(context);
+    // The chip row of the tabs without their own filter row has room for the icon only.
+    if (compact && _topTab != 0 && _topTab != 2) {
+      return IconButton(key: const Key('fin-export'), tooltip: label, onPressed: open, icon: const Icon(Icons.download_outlined));
     }
     return OutlinedButton.icon(
       key: const Key('fin-export'),
       style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48))),
       onPressed: open,
       icon: const Icon(Icons.download_outlined),
-      label: Text(label),
+      label: Text(compact && _topTab == 0 ? 'CSV' : label),
     );
   }
 
@@ -307,13 +295,7 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
     if (e is ControlApiException && e.forbidden) {
       return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
-    return ZErrorState(
-      key: const Key('fin-error'),
-      title: s['dirFailed'],
-      message: s['dirFailed'],
-      retryLabel: s['retry'],
-      onRetry: _load,
-    );
+    return ZErrorState(key: const Key('fin-error'), title: s['dirFailed'], message: s['dirFailed'], retryLabel: s['retry'], onRetry: _load);
   }
 
   Widget _chip(String key, String label, bool selected, VoidCallback onTap) {
@@ -358,11 +340,7 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
               key: const Key('fin-search'),
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: s['finSearchHint'],
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-              ),
+              decoration: InputDecoration(hintText: s['finSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
             ),
           ),
           SingleChildScrollView(

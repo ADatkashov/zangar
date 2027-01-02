@@ -6,10 +6,10 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../catalog/catalog_api.dart';
 import '../../geo/geo_api.dart';
 import '../localization/loc.dart';
+import '../catalog/catalog_v31.dart';
+import '../finance_v31.dart' show V31Kpi, V31KpiRow;
 import '../orders_pager.dart';
-import '../section_layout.dart';
 import '../wired/failure.dart';
-import '../control_palette.dart';
 
 /// Coverage of services by district (slot 101). Every number is computed by the server
 /// (`GET /control/geo/coverage`); nothing is derived or invented here.
@@ -84,7 +84,16 @@ class _GeoCoverageViewState extends State<GeoCoverageView> {
     final l = Loc.of(context);
     final data = _data;
     if (_loading && data == null) {
-      return ListView(padding: const EdgeInsets.all(ZSpace.md), children: [for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64))]);
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          for (var i = 0; i < 3; i++)
+            const Padding(
+              padding: EdgeInsets.only(bottom: ZSpace.md),
+              child: ZSkeleton(height: 64),
+            ),
+        ],
+      );
     }
     if (_error != null && data == null) {
       return ZErrorState(key: const Key('gc-error'), title: l['gzLoadFailed'], message: failureText(l, _error!), retryLabel: l['retry'], onRetry: _load);
@@ -92,41 +101,46 @@ class _GeoCoverageViewState extends State<GeoCoverageView> {
     final d = data!;
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    const violet = controlViolet;
     return ListView(
       key: const Key('gc-scroll'),
       padding: const EdgeInsets.all(ZSpace.md),
       children: [
-        Text(l['gzCoverageTitle'], style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: ZSpace.sm),
+        Text(l['gzCoverageTitle'], style: ZV31Text.title.copyWith(color: ZV31.of(context).ink)),
+        const SizedBox(height: ZSpace.md),
+        // City over the periods, then plain tiles two to a row (frame 9649:443643).
+        V31Labelled(
+          l['gzCity'],
+          child: DropdownButtonFormField<String>(
+            key: const Key('gc-city'),
+            initialValue: _city,
+            isExpanded: true,
+            items: [
+              for (final c in widget.cities)
+                DropdownMenuItem(
+                  value: c.slug,
+                  child: Text(c.name(l.lang), overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (v) => v == null ? null : _refilter(() => _city = v),
+          ),
+        ),
         Wrap(
-          spacing: ZSpace.sm,
-          runSpacing: ZSpace.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: ZSpace.xs,
+          runSpacing: ZSpace.xs,
           children: [
-            SizedBox(
-              width: 220,
-              child: DropdownButtonFormField<String>(
-                key: const Key('gc-city'),
-                initialValue: _city,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l['gzCity'], isDense: true),
-                items: [for (final c in widget.cities) DropdownMenuItem(value: c.slug, child: Text(c.name(l.lang), overflow: TextOverflow.ellipsis))],
-                onChanged: (v) => v == null ? null : _refilter(() => _city = v),
-              ),
-            ),
-            for (final n in [7, 30, 90])
-              ChoiceChip(key: Key('gc-days-$n'), label: Text(l['gzDays$n']), selected: _days == n, onSelected: (_) => _refilter(() => _days = n)),
+            for (final n in [7, 30, 90]) V31Chip(key: Key('gc-days-$n'), label: l['gzDays$n'], selected: _days == n, onTap: () => _refilter(() => _days = n)),
           ],
         ),
         const SizedBox(height: ZSpace.sm),
-        KpiStrip(children: [
-          zKpiTile(context, 'gc-kpi-districts', l['gzKpiDistricts'], '${d.districts}', Icons.layers_outlined, violet),
-          zKpiTile(context, 'gc-kpi-services', l['gzKpiServices'], '${d.services}', Icons.grid_view_outlined, violet),
-          zKpiTile(context, 'gc-kpi-avg', l['gzKpiAvg'], _pct(d.averageCoveragePercent), Icons.check_circle_outline, controlGreen),
-          zKpiTile(context, 'gc-kpi-specialists', l['gzKpiSpecialists'], '${d.specialists}', Icons.groups_outlined, violet),
-          zKpiTile(context, 'gc-kpi-companies', l['gzKpiCompanies'], '${d.companies}', Icons.business_center_outlined, controlAmber),
-        ]),
+        V31KpiRow(
+          children: [
+            V31Kpi(key: const Key('gc-kpi-districts'), label: l['gzKpiDistricts'], value: '${d.districts}'),
+            V31Kpi(key: const Key('gc-kpi-services'), label: l['gzKpiServices'], value: '${d.services}'),
+            V31Kpi(key: const Key('gc-kpi-avg'), label: l['gzKpiAvg'], value: _pct(d.averageCoveragePercent)),
+            V31Kpi(key: const Key('gc-kpi-specialists'), label: l['gzKpiSpecialists'], value: '${d.specialists}'),
+            V31Kpi(key: const Key('gc-kpi-companies'), label: l['gzKpiCompanies'], value: '${d.companies}'),
+          ],
+        ),
         const SizedBox(height: ZSpace.sm),
         TextField(
           key: const Key('gc-search'),
@@ -137,14 +151,35 @@ class _GeoCoverageViewState extends State<GeoCoverageView> {
           },
         ),
         const SizedBox(height: ZSpace.sm),
-        Wrap(spacing: ZSpace.xs, children: [
-          ChoiceChip(key: const Key('gc-cov-all'), label: Text(l['gzCovAll']), selected: _covered == null, onSelected: (_) => _refilter(() => _covered = null)),
-          ChoiceChip(key: const Key('gc-cov-yes'), label: Text(l['gzCovCovered']), selected: _covered == true, onSelected: (_) => _refilter(() => _covered = true)),
-          ChoiceChip(key: const Key('gc-cov-no'), label: Text(l['gzCovUncovered']), selected: _covered == false, onSelected: (_) => _refilter(() => _covered = false)),
-        ]),
+        Wrap(
+          spacing: ZSpace.xs,
+          children: [
+            ChoiceChip(
+              key: const Key('gc-cov-all'),
+              label: Text(l['gzCovAll']),
+              selected: _covered == null,
+              onSelected: (_) => _refilter(() => _covered = null),
+            ),
+            ChoiceChip(
+              key: const Key('gc-cov-yes'),
+              label: Text(l['gzCovCovered']),
+              selected: _covered == true,
+              onSelected: (_) => _refilter(() => _covered = true),
+            ),
+            ChoiceChip(
+              key: const Key('gc-cov-no'),
+              label: Text(l['gzCovUncovered']),
+              selected: _covered == false,
+              onSelected: (_) => _refilter(() => _covered = false),
+            ),
+          ],
+        ),
         const SizedBox(height: ZSpace.sm),
         if (d.rows.isEmpty)
-          SizedBox(height: 200, child: ZEmptyState(key: const Key('gc-empty'), title: l['gzCoverageEmpty']))
+          SizedBox(
+            height: 200,
+            child: ZEmptyState(key: const Key('gc-empty'), title: l['gzCoverageEmpty']),
+          )
         else
           for (final r in d.rows)
             Padding(
@@ -154,10 +189,14 @@ class _GeoCoverageViewState extends State<GeoCoverageView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(children: [
-                      Expanded(child: Text(r.nameRu, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                      Text(_pct(r.coveragePercent), key: Key('gc-pct-${r.districtId}'), style: t.titleSmall),
-                    ]),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(r.nameRu, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                        Text(_pct(r.coveragePercent), key: Key('gc-pct-${r.districtId}'), style: t.titleSmall),
+                      ],
+                    ),
                     const SizedBox(height: 6),
                     LinearProgressIndicator(value: (r.coveragePercent / 100).clamp(0, 1), minHeight: 6, borderRadius: BorderRadius.circular(3)),
                     const SizedBox(height: 6),
@@ -176,12 +215,21 @@ class _GeoCoverageViewState extends State<GeoCoverageView> {
                 ),
               ),
             ),
-        OrdersPager(total: d.total, page: _page, size: _size, onPage: (p) {
-          setState(() => _page = p);
-          _load();
-        }, onSize: (n) => _refilter(() => _size = n)),
-        Text(l['gzCoverageNote'], key: const Key('gc-note'), style: t.bodySmall?.copyWith(color: z.muted)),
-        Text(l['gzExportAbsent'], style: t.bodySmall?.copyWith(color: z.muted)),
+        OrdersPager(
+          total: d.total,
+          page: _page,
+          size: _size,
+          onPage: (p) {
+            setState(() => _page = p);
+            _load();
+          },
+          onSize: (n) => _refilter(() => _size = n),
+        ),
+        Text(
+          l['gzCoverageNote'],
+          key: const Key('gc-note'),
+          style: t.bodySmall?.copyWith(color: z.muted),
+        ),
       ],
     );
   }
