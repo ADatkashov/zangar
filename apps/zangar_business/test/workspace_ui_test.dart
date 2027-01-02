@@ -38,6 +38,17 @@ void main() {
     expect(find.text('Всё под контролем'), findsOneWidget);
   });
 
+  testWidgets('Today rows name the street, not the price', (t) async {
+    final api = FakeApi([
+      Order(id: 'today', status: OrderStatus.confirmed, serviceTitle: 'Монтаж люстры', slot: CityTime.now(), street: 'Абая 10', apartment: '25', note: '', version: 1, priceType: 'fixed', priceFrom: 8000),
+    ]);
+    await pump(t, api, openQueue: false);
+    final row = find.byKey(const Key('order-today'));
+    await t.scrollUntilVisible(row, 100);
+    expect(find.descendant(of: row, matching: find.textContaining(api.orders.single.street)), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.textContaining('₸')), findsNothing);
+  });
+
   testWidgets('home: the request is accepted on the card; search lists matches with a count and clears', (t) async {
     final api = FakeApi([order(OrderStatus.pending, id: 'new', title: 'Замена смесителя', number: 'Z-100001')]);
     await pump(t, api, openQueue: false);
