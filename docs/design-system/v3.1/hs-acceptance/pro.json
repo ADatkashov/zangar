@@ -1,5 +1,8 @@
 {
  "runs_used": [
+  "53286324708",
+  "53286652649",
+  "53286918030",
   "53277055586",
   "53278062334",
   "53278341587",
@@ -60,7 +63,7 @@
   },
   "PR-HS-005": {
    "status": "differs",
-   "run": "53261822161",
+   "run": "53286918030",
    "note": "3D lock art and buttons now match 127:203775. One extra action remains, \"У меня есть код салона\", not drawn in the frame (Beauty build only, per ZANGAR-FIGMA)."
   },
   "PR-HS-006": {
@@ -69,19 +72,19 @@
    "note": "Connected: check icon instead of the 3D art, and app header and bottom bar that frame 127:203803 does not draw."
   },
   "PR-HS-007": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Run 53254135882 shows the \"waiting for connection\" state (PR-HS-005), not \"account not linked\"."
+   "status": "differs",
+   "run": "53286918030",
+   "note": "Not linked (after \"Проверить снова\") matches 127:203822 except the extra \"У меня есть код салона\" action, not drawn in the frame (Beauty build only, per ZANGAR-FIGMA)."
   },
   "PR-HS-008": {
-   "status": "differs",
-   "run": "53278341587",
-   "note": "Restricted: lock icon instead of the 3D art; extra \"Что делать?\" box and \"Повторить\" not in frame 127:203842."
+   "status": "match",
+   "run": "53286324708",
+   "note": "Restricted matches 127:203842 (3D art; extra box and retry removed)."
   },
   "PR-HS-009": {
-   "status": "differs",
-   "run": "53278651698",
-   "note": "Deactivated: building icon instead of the 3D art of frame 127:203862."
+   "status": "match",
+   "run": "53286652649",
+   "note": "Deactivated matches 127:203862 (3D art)."
   },
   "PR-HS-010": {
    "status": "differs",
@@ -487,10 +490,10 @@
  },
  "totals": {
   "screens": 89,
-  "match": 57,
-  "differs": 13,
+  "match": 59,
+  "differs": 12,
   "pending_frame_acceptance": 0,
-  "not_captured": 10,
+  "not_captured": 9,
   "unmapped": 9
  }
 }
