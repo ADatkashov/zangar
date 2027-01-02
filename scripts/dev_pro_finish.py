@@ -54,7 +54,6 @@ def _on_site_job(walker, package, steps):
 
 def estimate(walker, package, screen):
     _on_site_job(walker, package, (tour.PRICE, tour.PROPOSE))
-    _type(walker, package, 0, "Extra%swork")
     tour._step(walker, package, "Добавить позицию")
     title, quantity, price = LINE
     _type(walker, package, 0, title)
@@ -67,7 +66,9 @@ def estimate(walker, package, screen):
     walker.capture_png(screen("estimate-edit-line"))
     walker.adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
+    walker.hide_keyboard()  # it can come back with the title field and cover the link
     tour._step(walker, package, "Предварительный просмотр")
+    walker.wait_for(package, tour._first(("Отправить на согласование",)), "the estimate preview", 30)
     walker.capture_png(screen("estimate-preview"))
 
 
@@ -91,6 +92,9 @@ def upload(walker, package, screen):
         walker.capture_png(screen("photo-uploading"))
         time.sleep(60)
         walker.capture_png(screen("photo-upload-failed"))
+    except walker.PRO_OPTIONAL_ERRORS:
+        walker.capture_png(screen("photo-upload-blocked"))  # where the pick stopped
+        raise
     finally:
         walker.adb("shell", "am", "force-stop", package)  # the queued photo goes with the process
         dev_offline._network(ui, "enable")
