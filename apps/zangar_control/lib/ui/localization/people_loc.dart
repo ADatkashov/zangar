@@ -14,6 +14,10 @@ class PeopleStrings {
 
   static const _t = <String, Map<String, String>>{
     'ru': {
+      'rowActive': 'Активен',
+      'rowInactive': 'Неактивен',
+      'rowOrders': 'Заказов',
+      'rowLast': 'последний',
       'searchClient': 'Имя или ID клиента',
       'searchCompany': 'Компания или город',
       'colLast': 'Последний',
@@ -97,6 +101,10 @@ class PeopleStrings {
       'selectSpecialist': 'Выберите специалиста в таблице.',
     },
     'kk': {
+      'rowActive': 'Белсенді',
+      'rowInactive': 'Белсенді емес',
+      'rowOrders': 'Тапсырыс',
+      'rowLast': 'соңғысы',
       'searchClient': 'Клиенттің аты немесе ID',
       'searchCompany': 'Компания немесе қала',
       'colLast': 'Соңғысы',
@@ -180,6 +188,10 @@ class PeopleStrings {
       'selectSpecialist': 'Кестеден маманды таңдаңыз.',
     },
     'en': {
+      'rowActive': 'Active',
+      'rowInactive': 'Inactive',
+      'rowOrders': 'Orders',
+      'rowLast': 'last',
       'searchClient': 'Client name or ID',
       'searchCompany': 'Company or city',
       'colLast': 'Last',

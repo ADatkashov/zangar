@@ -12,10 +12,10 @@ extension _ReviewsQueuePhone on _ReviewsQueueViewState {
         children: [
           QueueChip(
             key: const Key('reviews-filter-pending'),
-            label: pq(context, 'unpublished').replaceFirst(
-              '{n}',
-              _pending == null ? '—' : (_pending! >= ServerCaps.reviews ? '${ServerCaps.reviews}+' : '$_pending'),
-            ),
+            label: pq(
+              context,
+              'unpublished',
+            ).replaceFirst('{n}', _pending == null ? '—' : (_pending! >= ServerCaps.reviews ? '${ServerCaps.reviews}+' : '$_pending')),
             selected: _filter == false,
             onTap: () => _setFilter(false),
           ),

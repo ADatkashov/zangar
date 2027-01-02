@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_control/admin/access.dart';
 import 'package:zangar_control/catalog/catalog_api.dart';
 import 'package:zangar_control/partners/partners_api.dart';
 import 'package:zangar_control/shell/control_destination.dart';
@@ -11,7 +10,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'clients_test.dart' show FakeClients;
 import 'companies_test.dart' show FakeCompanies;
-import 'support/admin_fakes.dart';
 
 Future<void> _pump(WidgetTester t, Widget home) async {
   t.view.physicalSize = const Size(360 * 3, 780 * 3);
@@ -31,24 +29,13 @@ Future<void> _pump(WidgetTester t, Widget home) async {
 }
 
 void main() {
-  testWidgets('clients phone: four KPI tiles inside the viewport, blocked count from the server', (t) async {
-    final access = ControlAccess(
-      admin: FakeAdmin(perms: {'CLIENTS_READ'}),
-      directory: FakeDirectory()..blockedSubjects = {'x', 'y'},
-    );
-    await access.load();
+  testWidgets('clients phone: the «Все» chip over flat rows, no search, filters or totals (9615:422191)', (t) async {
     final api = FakeClients()
       ..items = [const ClientRow(subject: 'u1', displayName: 'A', orders: 1, firstOrderAt: null, lastOrderAt: null)];
-    await _pump(t, ClientsScreen(api: api, access: access));
-    await t.tap(find.byKey(const Key('clients-filters-toggle')));
-    await t.pumpAndSettle();
-    for (final k in ['total', 'active', 'new']) {
-      final r = t.getRect(find.byKey(Key('kpi-clients-$k')));
-      expect(r.left, greaterThanOrEqualTo(0), reason: k);
-      expect(r.right, lessThanOrEqualTo(360), reason: k);
-    }
-    // Frame 127:246337 draws three figures: no blocked tile, no sort, no refresh.
-    for (final k in ['kpi-clients-blocked', 'clients-sort', 'clients-refresh']) {
+    await _pump(t, ClientsScreen(api: api));
+    expect(find.byKey(const Key('clients-all')), findsOneWidget);
+    expect(find.byKey(const Key('client-u1')), findsOneWidget);
+    for (final k in ['clients-search', 'clients-filters-toggle', 'kpi-clients-total', 'clients-shown']) {
       expect(find.byKey(Key(k)), findsNothing, reason: k);
     }
     expect(t.takeException(), isNull);

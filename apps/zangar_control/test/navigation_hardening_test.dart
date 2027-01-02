@@ -257,15 +257,15 @@ void main() {
       expect(exited(), isFalse);
     });
 
-    testWidgets('compact: switching sections keeps the typed filter of the one left behind', variant: _android, (t) async {
+    testWidgets('compact: switching sections keeps the chip of the one left behind', variant: _android, (t) async {
       await shell(t, withCatalog: true);
       await tab(t, 'tab-catalog');
-      await t.enterText(find.byKey(const Key('cat-search')), 'Электрик');
+      await t.tap(find.byKey(const Key('cat-seg-cities')));
       await t.pumpAndSettle();
       await tab(t, 'tab-overview');
-      expect(find.byKey(const Key('cat-search')), findsNothing);
+      expect(find.byKey(const Key('cat-seg-cities')), findsNothing);
       await tab(t, 'tab-catalog');
-      expect(t.widget<TextField>(find.byKey(const Key('cat-search'))).controller?.text, 'Электрик');
+      expect(find.byKey(const Key('cat-coverage-c1')), findsOneWidget);
     });
 
     testWidgets('Back from a nested screen of a non-home section never exits (two Backs: list, then Home)', variant: _android, (t) async {

@@ -44,62 +44,48 @@ class DisputesSupportSection extends StatelessWidget {
     final s = Strings.of(context);
     // Every support endpoint needs DISPUTES_RESOLVE; the queue itself is readable without it.
     final canSupport = AccessScope.can(context, Perm.disputesResolve);
-    Widget chip(String key, String label, int value) => ChoiceChip(
-      key: Key(key),
-      label: Text(s[label]),
-      selected: (canSupport ? segment : 0) == value,
-      onSelected: (_) => onSegment(value),
-    );
+    Widget chip(String key, String label, int value) =>
+        ChoiceChip(key: Key(key), label: Text(s[label]), selected: (canSupport ? segment : 0) == value, onSelected: (_) => onSegment(value));
     final showSupport = segment != 0 && canSupport;
-    // On a phone the queues draw their own chip row (Figma 127:245769, 127:251977), so the switch sits in their sheet.
-    final inRow =
-        phoneQueue(context) &&
-        (showSupport ? supportSlaOf(support) != null : (cases ?? deriveDisputeCases(disputes)) != null);
-    final switcher = !inRow || !canSupport
+    // On a phone the queues draw their own chip row (Figma 127:245769, 127:251977). The disputes frame has no switch
+    // (support opens from Today); the support sheet keeps the way back.
+    final inRow = phoneQueue(context) && (showSupport ? supportSlaOf(support) != null : (cases ?? deriveDisputeCases(disputes)) != null);
+    final switcher = !inRow || !showSupport
         ? null
         : Builder(
             builder: (sheet) => V31Pill(
-              key: Key(showSupport ? 'seg-disputes' : 'seg-support'),
-              label: pq(context, showSupport ? 'toDisputes' : 'toSupport'),
+              key: const Key('seg-disputes'),
+              label: pq(context, 'toDisputes'),
               onTap: () {
                 Navigator.of(sheet).pop(); // the switch sits in the queue's sheet
-                onSegment(showSupport ? 0 : 1);
+                onSegment(0);
               },
             ),
           );
     return Column(
       children: [
-        if (!inRow) SafeArea(
-          bottom: false,
-          child: SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg, vertical: ZSpace.xs),
-              children: [
-                Padding(padding: const EdgeInsets.only(right: ZSpace.xs), child: chip('seg-disputes', 'tabQueue', 0)),
-                if (canSupport) chip('seg-support', 'tabSupport', 1),
-              ],
+        if (!inRow)
+          SafeArea(
+            bottom: false,
+            child: SizedBox(
+              height: 52,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg, vertical: ZSpace.xs),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: ZSpace.xs),
+                    child: chip('seg-disputes', 'tabQueue', 0),
+                  ),
+                  if (canSupport) chip('seg-support', 'tabSupport', 1),
+                ],
+              ),
             ),
           ),
-        ),
         Expanded(
           child: !showSupport
-              ? QueueScreen(
-                  key: const Key('tab-body-queue'),
-                  api: disputes,
-                  cases: cases,
-                  switcher: switcher,
-                  onGoHome: onGoHome,
-                  onGoSettings: onGoSettings,
-                )
-              : SupportQueueScreen(
-                  key: const Key('tab-body-support'),
-                  api: support,
-                  switcher: switcher,
-                  onGoHome: onGoHome,
-                  onGoSettings: onGoSettings,
-                ),
+              ? QueueScreen(key: const Key('tab-body-queue'), api: disputes, cases: cases, onGoHome: onGoHome, onGoSettings: onGoSettings)
+              : SupportQueueScreen(key: const Key('tab-body-support'), api: support, switcher: switcher, onGoHome: onGoHome, onGoSettings: onGoSettings),
         ),
       ],
     );

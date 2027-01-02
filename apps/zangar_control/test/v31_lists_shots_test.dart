@@ -225,7 +225,6 @@ void main() {
     'companies': (() => _moderation('Компании'), []),
     'specialists': (() => _framed('Специалисты', SpecialistModerationView(api: _Requests(), tabs: const [])), []),
     'reviews': (() => _framed('Отзывы', ReviewsScreen(api: _reviews())), []),
-    'disputes_sheet': (() => _section(0), ['queue-more']),
     'support_sheet': (() => _section(1), ['queue-more']),
   };
   for (final entry in shots.entries) {

@@ -124,7 +124,7 @@ class FakeCatalog implements CatalogApi {
 
 void main() {
   testWidgets('directory: services switch, category add/edit, clients without contact data', (t) async {
-    t.view.physicalSize = const Size(800, 1600);
+    t.view.physicalSize = const Size(1500, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];

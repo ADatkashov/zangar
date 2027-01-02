@@ -1,5 +1,7 @@
 const analyticsRu = <String, String>{
   'anaSubtitle': 'Показатели по загруженным спискам заказов и платежей',
+  'anaPhoneNote': 'Метрики по загруженным заказам и платежам',
+  'anaPhoneLost': 'Отменены или отклонены',
   'anaOrders': 'Заказы (выборка)',
   'anaDoneShare': 'Выполнено',
   'anaGmv': 'GMV · все оплаты',
@@ -50,8 +52,7 @@ const analyticsRu = <String, String>{
   'perfPublished': 'Опубликованные отзывы',
   'dashTotal': 'всего',
   'dashDynamics': 'Динамика заказов',
-  'dashCap':
-      'Графики и счётчики заказов учитывают только последние 200 заказов.',
+  'dashCap': 'Графики и счётчики заказов учитывают только последние 200 заказов.',
   'dashStatuses': 'Статусы заказов',
   'dashLatest': 'Последние заказы',
   'dashNeedsAttention': 'Требуют внимания',
@@ -147,6 +148,8 @@ const analyticsRu = <String, String>{
 
 const analyticsKk = <String, String>{
   'anaSubtitle': 'Жүктелген тапсырыс және төлем тізімдері бойынша көрсеткіштер',
+  'anaPhoneNote': 'Жүктелген тапсырыстар мен төлемдер бойынша метрикалар',
+  'anaPhoneLost': 'Бас тартылған немесе қабылданбаған',
   'anaOrders': 'Тапсырыстар (таңдау)',
   'anaDoneShare': 'Орындалды',
   'anaGmv': 'GMV · барлық төлемдер',
@@ -293,6 +296,8 @@ const analyticsKk = <String, String>{
 
 const analyticsEn = <String, String>{
   'anaSubtitle': 'Metrics over the loaded orders and payments lists',
+  'anaPhoneNote': 'Metrics over the loaded orders and payments',
+  'anaPhoneLost': 'Cancelled or declined',
   'anaOrders': 'Orders (sample)',
   'anaDoneShare': 'Completed',
   'anaGmv': 'GMV · all captures',

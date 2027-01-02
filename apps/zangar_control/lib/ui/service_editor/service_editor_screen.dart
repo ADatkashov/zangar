@@ -7,6 +7,7 @@ import '../../partners/partners_api.dart';
 import '../catalog/catalog_v31.dart';
 import '../localization/loc.dart';
 import '../people_v31.dart';
+import '../phone_queue.dart' show phoneQueue;
 import '../wired/failure.dart';
 import 'service_attributes.dart';
 import 'service_header.dart';
@@ -203,7 +204,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
 
   Widget _title2(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Text(text, style: ZV31Text.subtitle.copyWith(color: _z.ink)),
+    child: Text(text, style: (phoneQueue(context) ? ZV31Text.title : ZV31Text.subtitle).copyWith(color: _z.ink)),
   );
 
   Widget _text(
@@ -272,6 +273,9 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     ),
   );
 
+  /// A card on wider screens; the phone frame draws the fields straight on the page.
+  Widget _section({Key? key, required Widget child}) => phoneQueue(context) ? KeyedSubtree(key: key, child: child) : PCard(key: key, child: child);
+
   Widget _basic(Loc l) {
     final context = _themed!;
     final cats = {for (final c in _categories) c.id: c.title(l.lang)};
@@ -319,7 +323,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     } else {
       partner = const SizedBox.shrink();
     }
-    return PCard(
+    return _section(
       key: const Key('se-basic'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -361,7 +365,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
   Widget _side(Loc l, Widget actions) {
     final context = _themed!;
     final muted = ZV31Text.caption.copyWith(color: _z.inkMuted);
-    return PCard(
+    return _section(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -475,7 +479,11 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
           child: LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 900;
-              final padding = wide ? 24.0 : ZSpace.md;
+              final padding = wide
+                  ? 24.0
+                  : phoneQueue(context)
+                  ? 20.0
+                  : ZSpace.md;
               return SingleChildScrollView(
                 key: const Key('se-scroll'),
                 padding: EdgeInsets.all(padding),

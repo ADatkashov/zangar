@@ -36,19 +36,13 @@ void main() {
     await _tap(t, 'seg-menu');
     expect(find.textContaining('Все споры (14)'), findsOneWidget);
     await _tap(t, 'seg-all');
-    // Export, order and refresh sit in the sheet behind the last chip.
-    await _tap(t, 'queue-more');
-    await _tap(t, 'disputes-export');
-    expect(cases.exports.single, (null, null, ''));
-    await t.tapAt(const Offset(10, 10));
-    await t.pumpAndSettle();
+    // The frame draws the two chips alone: no sheet with search, period, order or export.
+    expect(find.byKey(const Key('queue-more')), findsNothing);
     await _tap(t, 'seg-menu');
     await _tap(t, 'seg-resolved');
     await _tap(t, 'disputes-reason-menu');
     await _tap(t, 'disputes-reason-quality');
-    await _tap(t, 'queue-more');
-    await _tap(t, 'disputes-sort');
-    expect(cases.queries.last, ('resolved', 'quality', false));
+    expect(cases.queries.last, ('resolved', 'quality', true));
     expect(t.takeException(), isNull);
   });
 }

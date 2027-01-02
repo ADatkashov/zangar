@@ -7,20 +7,13 @@ import '../../disputes/models.dart' show ControlApiException;
 import '../../marketing/marketing_center_api.dart';
 import '../localization/loc.dart';
 import '../orders_pager.dart';
-import '../phone_queue.dart' show showQueueSheet;
-import '../strings.dart';
 import '../v31_tabs.dart' show v31PhoneWidth;
 import '../wired/failure.dart';
 import 'marketing_format.dart';
 import 'phone/phone_list.dart';
 import 'phone/phone_parts.dart';
 
-typedef MktFetch<T> = Future<({MktPage<T> page, Widget? summary})> Function(
-  String status,
-  String query,
-  int offset,
-  int limit,
-);
+typedef MktFetch<T> = Future<({MktPage<T> page, Widget? summary})> Function(String status, String query, int offset, int limit);
 
 /// Server-paged list with status chips built from the server's own counts, search and pager. Used by promo codes,
 /// campaigns and mailings (slots 085, 082, 087).
@@ -143,9 +136,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
   }
 
   static (String, String) _failure(Loc l, Object error) =>
-      error is ControlApiException && error.code == 'feature_disabled'
-      ? (l['mcOff'], l['mcOffHint'])
-      : (l['mcLoadFailed'], failureText(l, error));
+      error is ControlApiException && error.code == 'feature_disabled' ? (l['mcOff'], l['mcOffHint']) : (l['mcLoadFailed'], failureText(l, error));
 
   Widget _search(Loc l) => ZV31Search(
     key: Key('${widget.keyPrefix}-search'),
@@ -169,12 +160,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
     return Wrap(
       spacing: 8,
       children: [
-        ZV31Chip(
-          key: Key('${widget.keyPrefix}-st-all'),
-          label: l['mcAllStatuses'],
-          selected: _status.isEmpty,
-          onTap: () => pick(''),
-        ),
+        ZV31Chip(key: Key('${widget.keyPrefix}-st-all'), label: l['mcAllStatuses'], selected: _status.isEmpty, onTap: () => pick('')),
         for (final e in page.counts.entries)
           ZV31Chip(
             key: Key('${widget.keyPrefix}-st-${e.key}'),
@@ -198,25 +184,10 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
     onSize: (n) => _refilter(() => _size = n),
   );
 
-  /// Search, filters, totals and the note, which the phone frames have no place for.
-  Future<void> _sheet(Loc l) => showQueueSheet(
-    context,
-    (sheet, rebuild) => [
-      _search(l),
-      ...?widget.phone!.filters?.call(rebuild),
-      _statusChips(l, _data!.page, rebuild),
-      if (_data!.summary != null) ...[const SizedBox(height: 8), _data!.summary!],
-      if (widget.note != null) ...[const SizedBox(height: 8), PhoneNote(widget.note!, key: Key('${widget.keyPrefix}-note'))],
-      const SizedBox(height: 8),
-      PhoneButton(Strings.of(context)['refresh'], buttonKey: const Key('mkt-refresh'), primary: false, onPressed: () => _load().then((_) => rebuild())),
-    ],
-  );
-
   Widget _phone(BuildContext context, MktPhoneList<T> phone) {
     final l = Loc.of(context);
     final p = widget.keyPrefix;
     final page = _data!.page;
-    final filtered = _status.isNotEmpty || _query.isNotEmpty || phone.filtered;
     final empty = page.items.isEmpty;
     return RefreshIndicator(
       onRefresh: _load,
@@ -225,13 +196,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 16),
         children: [
-          if (widget.bare ? !empty && phone.createButton != null : !empty || filtered)
-            PhoneListHead(
-              create: empty ? null : phone.createButton,
-              moreKey: Key('$p-more'),
-              active: filtered,
-              onMore: widget.bare ? null : () => _sheet(l),
-            ),
+          if (phone.createButton case final create? when !empty) PhoneListHead(create: create),
           if (empty)
             PhoneState(key: Key('$p-empty'), title: l['mcEmpty'], action: phone.createButton)
           else
@@ -271,13 +236,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
           ),
         );
       }
-      return ZErrorState(
-        key: Key('$p-error'),
-        title: title,
-        message: message,
-        retryLabel: l['retry'],
-        onRetry: _load,
-      );
+      return ZErrorState(key: Key('$p-error'), title: title, message: message, retryLabel: l['retry'], onRetry: _load);
     }
     if (phone != null) return _phone(context, phone);
     final page = d!.page;

@@ -181,9 +181,9 @@ void main() {
           dark: dark,
           lang: lang,
         );
-        expect(find.byKey(const Key('ana-dynamics')), findsOneWidget);
+        expect(find.byKey(const Key('kpi-ana-orders')), findsOneWidget);
         await t.scrollUntilVisible(
-          find.byKey(const Key('ana-top-partners')),
+          find.byKey(const Key('kpi-ana-cancelled')),
           300,
           scrollable: find.byType(Scrollable).last,
         );
@@ -213,6 +213,7 @@ void main() {
         catalog: FakeCatalog(),
         partners: FakePartners(),
       ),
+      size: const Size(1600, 3200),
     );
     for (final d in [7, 30, 90]) {
       expect(find.byKey(Key('ana-period-$d')), findsOneWidget);

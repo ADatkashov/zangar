@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../catalog/catalog_api.dart';
@@ -20,6 +21,8 @@ import 'service_editor/service_editor_route.dart';
 import 'wired/derive.dart';
 import '../shell/unsaved_guard.dart';
 import 'section_layout.dart';
+import 'phone_queue.dart' show phoneQueue;
+import '../shell/shell_layout.dart';
 import 'strings.dart';
 
 /// Catalog section (slots 049-053, 058), frames 127:246659/246747/250814: services
@@ -67,7 +70,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
   late final ServiceEditorApi? _editor = widget.editor ?? deriveServiceEditor(widget.catalog);
 
   Future<void> _openEditor(String? serviceId) async {
-    final saved = await openServiceEditor(context, api: _editor!, catalog: widget.catalog, partners: widget.partners ?? derivePartners(widget.catalog), serviceId: serviceId, editable: ControlAccess.canEditCatalog(widget.access));
+    final saved = await openServiceEditor(
+      context,
+      api: _editor!,
+      catalog: widget.catalog,
+      partners: widget.partners ?? derivePartners(widget.catalog),
+      serviceId: serviceId,
+      editable: ControlAccess.canEditCatalog(widget.access),
+    );
     if (saved == true && mounted) _load();
   }
 
@@ -203,7 +213,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
         builder: (context, bounds) {
           _themed = context;
           final framed = isFramed(context, bounds.maxWidth);
-          final body = _segment == 1
+          // The phone frame (9615:422230) has no categories chip.
+          final phone = !framed && phoneQueue(context);
+          final body = _segment == 1 && !phone
               ? _categoriesTab(s, framed)
               : _segment == 2
               ? _citiesTab(s, leading: framed ? _tabs(s) : null)
@@ -221,6 +233,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             );
           }
+          if (phone) return _phonePage(s, body);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -236,6 +249,41 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ),
     );
   }
+
+  /// Chips, the add button and flat rows. The shell names the section.
+  Widget _phonePage(Strings s, Widget body) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (!ShellTitle.above(context)) SectionHeader(title: s['catTitle'], subtitle: s['catSubtitle']),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+        child: Wrap(
+          spacing: 8,
+          children: [
+            V31Chip(key: const Key('cat-seg-services'), label: s['dirServices'], selected: _segment != 2, onTap: () => setState(() => _segment = 0)),
+            V31Chip(
+              key: const Key('cat-seg-cities'),
+              label: catText(_themed!, 'citiesTab'),
+              selected: _segment == 2,
+              onTap: () => setState(() => _segment = 2),
+            ),
+          ],
+        ),
+      ),
+      if (_segment != 2 && _editor != null && ControlAccess.canEditCatalog(widget.access))
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          child: FilledButton.icon(
+            key: const Key('cat-add-service'),
+            style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+            onPressed: () => _openEditor(null),
+            icon: const Icon(Icons.add),
+            label: Text(Loc.of(context)['seAdd']),
+          ),
+        ),
+      Expanded(child: body),
+    ],
+  );
 
   Widget _tabs(Strings s) => Wrap(
     spacing: 8,
@@ -315,7 +363,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
         child: ZV31State.error(key: const Key('cat-failed'), title: s['dirFailed'], action: s['retry'], onAction: _load),
       );
     }
-    final items = [for (final c in all ?? const <CatalogService>[]) if (_matches(s, c)) c];
+    final items = [
+      for (final c in all ?? const <CatalogService>[])
+        if (_matches(s, c)) c,
+    ];
     final empty = SingleChildScrollView(
       child: ZV31State.empty(key: const Key('cat-services-empty'), title: s['dirServicesEmpty']),
     );
@@ -343,6 +394,27 @@ class _CatalogScreenState extends State<CatalogScreen> {
         onOpen: _showService,
         onToggleActive: _toggleActive,
         onToggleFeatured: _toggleFeatured,
+      );
+    }
+    if (phoneQueue(context)) {
+      if (items.isEmpty) return empty;
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          key: const Key('cat-services-list'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 16),
+          children: [
+            for (final c in items)
+              CatalogServiceRow(
+                key: Key('service-${c.id}'),
+                service: c,
+                under: '${s['catFrom']} ${catalogMoney(c.priceFrom)} ₸ · ${c.partnerName} · ${_cityName(c.city, s.lang)}',
+                status: c.active ? s['catStPublished'] : s['catStHidden'],
+                onTap: () => _showService(c),
+              ),
+          ],
+        ),
       );
     }
     return Column(
@@ -386,12 +458,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _searchField(Strings s) => PSearch(
-    key: const Key('cat-search'),
-    controller: _search,
-    hint: s['catSearchHint'],
-    onChanged: (v) => setState(() => _query = v),
-  );
+  Widget _searchField(Strings s) =>
+      PSearch(key: const Key('cat-search'), controller: _search, hint: s['catSearchHint'], onChanged: (v) => setState(() => _query = v));
 
   Future<void> _showService(CatalogService c) async {
     if (_editor != null) return _openEditor(c.id);
@@ -427,9 +495,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ? ZV31State.empty(key: const Key('cat-categories-empty'), title: s['dirCategoriesEmpty'])
         : null;
     if (framed) {
-      final selected = _editing == ''
-          ? null
-          : _categories.where((c) => c.id == _editing).firstOrNull ?? _categories.firstOrNull;
+      final selected = _editing == '' ? null : _categories.where((c) => c.id == _editing).firstOrNull ?? _categories.firstOrNull;
       final panel = editable && (selected != null || _editing == '');
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -439,7 +505,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
               key: const Key('categories-list'),
               children: [
                 states ??
-                    CatalogCategoriesTable(categories: _categories, selectedId: editable ? selected?.id : null, onTap: editable ? (c) => _selectCategory(c.id) : null),
+                    CatalogCategoriesTable(
+                      categories: _categories,
+                      selectedId: editable ? selected?.id : null,
+                      onTap: editable ? (c) => _selectCategory(c.id) : null,
+                    ),
               ],
             ),
           ),
@@ -462,10 +532,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
         const SizedBox(height: ZSpace.sm),
-        if (states != null)
-          states
-        else
-          for (final c in _categories) CatalogCategoryCard(category: c, onTap: editable ? () => _editCategory(c) : null),
+        if (states != null) states else for (final c in _categories) CatalogCategoryCard(category: c, onTap: editable ? () => _editCategory(c) : null),
       ],
     );
   }

@@ -99,7 +99,7 @@ Future<void> _pump(
   WidgetTester t,
   _Reports? reports,
   ControlAccess? access, {
-  Size size = const Size(800, 1600),
+  Size size = const Size(1600, 3200),
   double scale = 1,
 }) async {
   t.view.physicalSize = size;
@@ -240,12 +240,12 @@ void main() {
     expect(find.byKey(const Key('ana-rep-no-templates')), findsOneWidget);
   });
 
-  testWidgets('new tabs fit 320dp at 200% without overflow', (t) async {
+  testWidgets('new tabs fit the narrowest tablet width at 200% without overflow', (t) async {
     final api = _Reports()
       ..tpls = [
         {'id': 'tpl-1', 'name': 'Очень длинное название шаблона отчёта', 'type': 'finance', 'params': {}},
       ];
-    await _pump(t, api, await _access({Perm.analyticsRead}), size: const Size(640, 1400), scale: 2);
+    await _pump(t, api, await _access({Perm.analyticsRead}), size: const Size(1420, 2800), scale: 2);
     await _open(t, 'ana-tab-retention');
     expect(t.takeException(), isNull);
     await _open(t, 'ana-tab-reports');

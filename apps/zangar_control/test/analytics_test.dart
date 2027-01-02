@@ -9,8 +9,8 @@ import 'catalog_test.dart' show FakeCatalog;
 import 'onboarding_test.dart' show FakePartners;
 import 'orders_test.dart' show FakeOrders;
 
-Future<void> _pump(WidgetTester t, FakeOrders api) async {
-  t.view.physicalSize = const Size(800, 1600);
+Future<void> _pump(WidgetTester t, FakeOrders api, {Size size = const Size(1600, 3200)}) async {
+  t.view.physicalSize = size;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   t.platformDispatcher.localesTestValue = [const Locale('ru')];
@@ -47,6 +47,17 @@ void main() {
       find.descendant(of: find.byKey(const Key('ana-incomplete')), matching: find.textContaining('платежи.')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('phone: the overview chip alone and four figures (9615:422217)', (t) async {
+    await _pump(t, FakeOrders(), size: const Size(780, 1688));
+    for (final key in ['orders', 'done', 'average', 'cancelled']) {
+      expect(find.byKey(Key('kpi-ana-$key')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('ana-tab-overview')), findsOneWidget);
+    for (final key in ['ana-tab-clients', 'ana-period-30', 'ana-dynamics']) {
+      expect(find.byKey(Key(key)), findsNothing);
+    }
   });
 
   testWidgets('complete data shows no partial-data note', (t) async {

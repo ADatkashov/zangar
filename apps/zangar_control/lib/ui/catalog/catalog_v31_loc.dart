@@ -2,6 +2,7 @@
 const catalogV31 = <String, Map<String, String>>{
   'ru': {
     'city': 'Город',
+    'citiesTab': 'Города',
     'company': 'Компания',
     'category': 'Категория',
     'status': 'Статус',
@@ -42,6 +43,7 @@ const catalogV31 = <String, Map<String, String>>{
   },
   'kk': {
     'city': 'Қала',
+    'citiesTab': 'Қалалар',
     'company': 'Компания',
     'category': 'Санат',
     'status': 'Күйі',
@@ -82,6 +84,7 @@ const catalogV31 = <String, Map<String, String>>{
   },
   'en': {
     'city': 'City',
+    'citiesTab': 'Cities',
     'company': 'Company',
     'category': 'Category',
     'status': 'Status',
