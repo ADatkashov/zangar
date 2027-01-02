@@ -358,3 +358,5 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
   `127:103357`: a busy slot is only struck through (the word stays for screen readers).
   The map buttons on the order-placed screen are removed (not in the frame). The day strip covers the server's
   60 days, so the calendar link is gone. Address `127:103507`: the frame's title and button, no chevron.
+- Reschedule `127:103830` and cancel `127:103813`: the frame's button, hint and warning texts; no character counter
+  (the 500-character limit stays).
