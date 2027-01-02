@@ -201,18 +201,6 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     _load();
   }
 
-  Widget _refreshButton(Strings s) => IconButton(
-    key: const Key('reviews-refresh'),
-    onPressed: _loading || _busyId != null
-        ? null
-        : () {
-            _loadSummary();
-            _load();
-          },
-    icon: const Icon(Icons.refresh),
-    tooltip: s['refresh'],
-  );
-
   Widget _toolbar({bool wide = false, List<Widget> leading = const [], String? periodLabel}) => ReviewToolbar(
     controller: _search,
     onSearch: _applySearch,

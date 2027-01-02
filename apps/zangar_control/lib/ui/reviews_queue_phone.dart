@@ -2,6 +2,18 @@ part of 'reviews_queue_view.dart';
 
 /// The phone composition of the queue, and the rating summary of the narrow non-phone layout.
 extension _ReviewsQueuePhone on _ReviewsQueueViewState {
+  Widget _refreshButton(Strings s) => IconButton(
+    key: const Key('reviews-refresh'),
+    onPressed: _loading || _busyId != null
+        ? null
+        : () {
+            _loadSummary();
+            _load();
+          },
+    icon: const Icon(Icons.refresh),
+    tooltip: s['refresh'],
+  );
+
   /// `Не опубликованы · N` and complaints over flat rows, as the frame has them; the published reviews stay beside
   /// them, as the contract has no separate hidden state for the frame's third chip.
   Widget _phoneQueue(Strings s) => Column(

@@ -43,11 +43,7 @@ class HomeServicesRouter {
     required this.disputesSegment,
     required this.onSegment,
     required this.homeDraft,
-    this.accountElsewhere = false,
   });
-
-  /// The security section is on this direction's menu.
-  final bool accountElsewhere;
 
   final HomeServicesBackends shell;
   final ValueChanged<ControlSection> go;
@@ -280,7 +276,8 @@ class HomeServicesRouter {
         ? AdminsScreen(key: const Key('section-admins'), access: shell.access!)
         : _blocked(s, ControlSection.admins, Icons.admin_panel_settings_outlined, 'blockedAdmins'),
     ControlSection.settings => ProfileScreen(
-      accountElsewhere: accountElsewhere,
+      // The security section holds the account rows when it is on the menu.
+      accountElsewhere: shell.accountSecurity != null,
       settings: shell.settings,
       onSignOut: shell.onSignOut,
       catalog: shell.catalog,

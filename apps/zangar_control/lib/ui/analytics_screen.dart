@@ -185,18 +185,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 : (_error != null && orders == null)
                 ? _errorBody(s)
                 : tab == 0
-                ? RefreshIndicator(
-                    onRefresh: () => _load(s.lang),
-                    child: phone
-                        ? AnalyticsOverviewPhone(sample: _sample, orders: orders ?? const [])
-                        : AnalyticsOverviewTab(
-                            sample: _sample,
-                            orders: orders ?? const [],
-                            days: _days,
-                            onDays: (d) => setState(() => _days = d),
-                            csv: _hasReports ? _ordersCsv : null,
-                          ),
-                  )
+                ? RefreshIndicator(onRefresh: () => _load(s.lang), child: _overview(phone, orders ?? const []))
                 : _tabBody(s, orders ?? const [], tab),
           ),
         ],
@@ -234,6 +223,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       ],
     );
   }
+
+  Widget _overview(bool phone, List<ControlOrder> orders) => phone
+      ? AnalyticsOverviewPhone(sample: _sample, orders: orders)
+      : AnalyticsOverviewTab(sample: _sample, orders: orders, days: _days, onDays: (d) => setState(() => _days = d), csv: _hasReports ? _ordersCsv : null);
 
   Widget _errorBody(Strings s) {
     final e = _error;

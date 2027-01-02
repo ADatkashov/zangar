@@ -22,7 +22,7 @@ import 'wired/derive.dart';
 import '../shell/unsaved_guard.dart';
 import 'section_layout.dart';
 import 'phone_queue.dart' show phoneQueue;
-import '../shell/shell_layout.dart';
+import 'catalog_phone_page.dart';
 import 'strings.dart';
 
 /// Catalog section (slots 049-053, 058), frames 127:246659/246747/250814: services
@@ -233,7 +233,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             );
           }
-          if (phone) return _phonePage(s, body);
+          if (phone) {
+            return CatalogPhonePage(
+              body: body,
+              cities: _segment == 2,
+              citiesLabel: catText(_themed!, 'citiesTab'),
+              onSegment: (v) => setState(() => _segment = v),
+              onAdd: _segment != 2 && _editor != null && ControlAccess.canEditCatalog(widget.access) ? () => _openEditor(null) : null,
+            );
+          }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -249,41 +257,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ),
     );
   }
-
-  /// Chips, the add button and flat rows. The shell names the section.
-  Widget _phonePage(Strings s, Widget body) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (!ShellTitle.above(context)) SectionHeader(title: s['catTitle'], subtitle: s['catSubtitle']),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-        child: Wrap(
-          spacing: 8,
-          children: [
-            V31Chip(key: const Key('cat-seg-services'), label: s['dirServices'], selected: _segment != 2, onTap: () => setState(() => _segment = 0)),
-            V31Chip(
-              key: const Key('cat-seg-cities'),
-              label: catText(_themed!, 'citiesTab'),
-              selected: _segment == 2,
-              onTap: () => setState(() => _segment = 2),
-            ),
-          ],
-        ),
-      ),
-      if (_segment != 2 && _editor != null && ControlAccess.canEditCatalog(widget.access))
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-          child: FilledButton.icon(
-            key: const Key('cat-add-service'),
-            style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
-            onPressed: () => _openEditor(null),
-            icon: const Icon(Icons.add),
-            label: Text(Loc.of(context)['seAdd']),
-          ),
-        ),
-      Expanded(child: body),
-    ],
-  );
 
   Widget _tabs(Strings s) => Wrap(
     spacing: 8,

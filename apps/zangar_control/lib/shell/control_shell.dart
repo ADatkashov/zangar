@@ -267,7 +267,6 @@ class _ControlShellState extends State<ControlShell> {
       disputesSegment: _disputesSegment,
       onSegment: (v) => setState(() => _disputesSegment = v),
       homeDraft: _homeDraft,
-      accountElsewhere: domain == null && widget.accountSecurity != null,
     ).build(s, section);
   }
 
