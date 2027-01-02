@@ -7,6 +7,8 @@ import re
 import time
 
 TEAM_TAB = {"Команда", "Team"}  # the Kazakh label is the Russian one
+# A filter chip over the list: the add button below the rows is off screen in a long team.
+TEAM_READY = {"Неактивные", "Белсенді емес", "Inactive"}
 # The synthetic DEV specialist with orders and a linked Pro account (dev_device_fixtures.py).
 SPECIALIST = "Ерлан"
 
@@ -37,7 +39,7 @@ MEMBER_CARD = "· ID "  # "Joined 01.02.2027 · ID 1a2b3c4d"
 
 
 def _open_team(ui, package):
-    ui["_tap_tab"](package, TEAM_TAB, lambda tree: ui["labelled"](tree, ADD_BUTTON), "Business team")
+    ui["_tap_tab"](package, TEAM_TAB, lambda tree: ui["labelled"](tree, TEAM_READY), "Business team")
     time.sleep(3)
 
 
