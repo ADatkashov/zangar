@@ -1372,6 +1372,15 @@ def _business_flow(package, output):
         back()
     except RuntimeError as error:
         print(f"Business order history step skipped: {error}", flush=True)
+    # The Today tab (BZ-V3-020), read only.
+    for _ in range(3):
+        if labelled(nodes(package), BUSINESS_PROFILE) is not None:
+            break
+        back()
+    with _optional_step(package, "today", screen("today-failure")):
+        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_HOME_ORDERS), "Business home")
+        time.sleep(3)
+        capture_png(screen("today"))
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
