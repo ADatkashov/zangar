@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../admin/access.dart';
+import '../../catalog/catalog_api.dart';
 import '../../clients/client_directory_api.dart';
+import '../../shell/control_backends.dart';
 import '../../shell/shell_page.dart';
 import '../localization/admin_strings.dart';
 import '../localization/people_loc.dart';
@@ -18,17 +20,30 @@ import '../../realtime/live.dart';
 enum ClientCardTab { overview, orders, addresses, reviews, disputes }
 
 /// Opens the card above the section (full page with Back, as the other detail pages).
-Future<void> openClientCard(BuildContext context, ControlAccess access, String subject, String? displayName, {ClientCardTab tab = ClientCardTab.overview}) =>
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ClientCardScreen(access: access, subject: subject, displayName: displayName, initialTab: tab),
-      ),
-    );
+Future<void> openClientCard(
+  BuildContext context,
+  ControlAccess access,
+  String subject,
+  String? displayName, {
+  ClientCardTab tab = ClientCardTab.overview,
+  CatalogApi? catalog,
+}) {
+  // Read here: a route on the root navigator is not below the widget that carries the clients.
+  final cities = catalog ?? context.getInheritedWidgetOfExactType<ControlBackends>()?.catalog;
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => ClientCardScreen(access: access, subject: subject, displayName: displayName, initialTab: tab, catalog: cities),
+    ),
+  );
+}
 
 /// Client card (010-014): overview, orders, addresses, reviews and disputes tabs, block/unblock with a mandatory
 /// reason. Tabs and the block button follow the operator's permissions.
 class ClientCardScreen extends StatefulWidget {
-  const ClientCardScreen({super.key, required this.access, required this.subject, this.displayName, this.initialTab = ClientCardTab.overview});
+  const ClientCardScreen({super.key, required this.access, required this.subject, this.displayName, this.initialTab = ClientCardTab.overview, this.catalog});
+
+  /// Names the cities of the orders; without it the slug is shown capitalised.
+  final CatalogApi? catalog;
   final ClientCardTab initialTab;
   final ControlAccess access;
   final String subject;
@@ -45,12 +60,31 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
   bool _busy = false;
   int _generation = 0;
 
+  /// City slug to name.
+  Map<String, String> _cities = const {};
+  String? _citiesLang;
+
   ClientDirectoryApi get _api => widget.access.directory!;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadCities(Localizations.localeOf(context).languageCode);
+  }
+
+  Future<void> _loadCities(String lang) async {
+    final catalog = widget.catalog;
+    if (catalog == null || lang == _citiesLang) return;
+    _citiesLang = lang;
+    await silently(catalog.adminCities, (rows) {
+      if (mounted && lang == _citiesLang) setState(() => _cities = {for (final c in rows) c.slug: c.name(lang)});
+    });
   }
 
   Future<void> _load() async {
@@ -101,7 +135,7 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
           : phone
           ? _phoneOverview(_overview!)
           : ClientOverviewTab(overview: _overview!),
-    ClientCardTab.orders => ClientOrdersTab(api: _api, subject: widget.subject),
+    ClientCardTab.orders => ClientOrdersTab(api: _api, subject: widget.subject, cities: _cities),
     ClientCardTab.addresses => ClientAddressesTab(api: _api, subject: widget.subject),
     ClientCardTab.reviews => ClientReviewsTab(api: _api, subject: widget.subject),
     ClientCardTab.disputes => ClientDisputesTab(api: _api, subject: widget.subject),

@@ -173,7 +173,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ZV31Glyph.user,
           c.displayName ?? '—',
           'ID ${_short(c.subject)} · ${s['searchOrderCount']}: ${c.orders}',
-          access?.clients == null ? null : () => openClientCard(context, access!, c.subject, c.displayName),
+          access?.clients == null ? null : () => openClientCard(context, access!, c.subject, c.displayName, catalog: widget.catalog),
         ),
     ];
   }

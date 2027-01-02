@@ -141,7 +141,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 SettingsRow(
                   key: Key('nt-channel-${c['key']}'),
                   title: p.wire('ch', '${c['key']}'),
-                  lines: [if (c['note'] != null) '${c['note']}'],
+                  lines: [?p.channelNote(c['noteCode'], c['note'])],
                   value: p.wire('st', '${c['status']}'),
                 ),
             ],
@@ -162,7 +162,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 V31ListRow(
                   key: Key('nt-channel-${c['key']}'),
                   title: p.wire('ch', '${c['key']}'),
-                  subtitle: c['note'] == null ? null : '${c['note']}',
+                  subtitle: p.channelNote(c['noteCode'], c['note']),
                   trailing: ZV31StatusTag(p.wire('st', '${c['status']}'), tone: v31IntegrationTone('${c['status']}')),
                 ),
             ],
