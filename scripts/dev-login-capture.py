@@ -416,8 +416,17 @@ def _any_node_contains(tree, needle):
     return min(matches, key=lambda n: _bounds_area(n.get("bounds", "")))
 
 
+def lowest_labelled(tree, labels):
+    """The lowest node with one of [labels]: a tab label also appears higher up, as on a "Today" list header."""
+    return max(
+        (node for node in tree if labelled([node], labels) is not None),
+        key=lambda node: [int(value) for value in re.findall(r"\d+", node.get("bounds", ""))][1::2],
+        default=None,
+    )
+
+
 def _tap_tab(package, labels, ready, description, seconds=90):
-    node = wait_for(package, lambda tree: labelled(tree, labels), description + " tab", seconds)
+    node = wait_for(package, lambda tree: lowest_labelled(tree, labels), description + " tab", seconds)
     tap(node)
     time.sleep(2)
     if ready is not None:
