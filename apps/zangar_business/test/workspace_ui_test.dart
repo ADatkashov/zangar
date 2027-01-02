@@ -141,7 +141,7 @@ void main() {
     expect(find.text('График сохранён.'), findsOneWidget);
   });
 
-  testWidgets('notifications tab lists server events in plain words and marks them read', (t) async {
+  testWidgets('notifications tab lists server events; only «Прочитать все» marks them read', (t) async {
     final api = FakeApi([])
       ..feedData = Feed(
         unread: 1,
@@ -163,8 +163,13 @@ void main() {
     expect(find.byKey(const Key('notification-1')), findsOneWidget);
     expect(find.text('Новый заказ'), findsOneWidget);
     expect(find.text('Электрик · 10:00'), findsOneWidget);
-    expect(find.byKey(const Key('notifications-mark-all')), findsOneWidget);
+    expect(find.byKey(const Key('notification-unread-1')), findsNothing);
+    expect(api.feedRead, isFalse);
+    api.feedData = Feed(unread: 0, items: api.feedData.items);
+    await t.tap(find.byKey(const Key('notifications-mark-all')));
+    await t.pumpAndSettle();
     expect(api.feedRead, isTrue);
+    expect(find.byKey(const Key('notifications-mark-all')), findsNothing);
     await t.tap(find.byKey(const Key('ntf-filter-company')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notifications-empty')), findsOneWidget); // no company-category source in the feed

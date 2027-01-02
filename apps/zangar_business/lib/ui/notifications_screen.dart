@@ -14,7 +14,8 @@ import '../realtime/live_reload.dart';
 enum _NtfFilter { all, orders, company, system }
 
 /// Business notifications (V3.1, BZ-V3-025): back bar, filter chips (Все / Заказы / Компания / Система),
-/// day sections (Сегодня/Вчера/дата) and one row per event; an accent dot marks the unread ones.
+/// day sections (Сегодня/Вчера/дата) and one row per event. The frame draws no unread mark, so
+/// «Прочитать все» is what clears the bell: it shows while the server counts something unread.
 /// The partner feed carries only booking events, so Компания/Система are honest empty tabs
 /// (no such source exists server-side). Order numbers come with the feed.
 class NotificationsScreen extends StatefulWidget {
@@ -31,25 +32,19 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> with LiveReload<NotificationsScreen> {
   Feed? _feed;
   bool _failed = false;
-  bool _readAllLocal = false;
-  final _fresh = <Object>{};
   _NtfFilter _filter = _NtfFilter.all;
 
   @override
   Set<String> get liveTopics => const {RealtimeTopics.notification, RealtimeTopics.order, RealtimeTopics.chat, RealtimeTopics.payment, RealtimeTopics.review};
 
-  /// New items are marked read only while the person is looking; dots of this visit stay.
   @override
   Future<void> liveReload() async {
     final feed = await widget.api.notifications();
     if (!mounted) return;
     setState(() {
-      _fresh.addAll([for (final n in _feed?.items ?? const <FeedItem>[]) if (!n.read) n.id]);
-      if (feed.unread > 0) _readAllLocal = false;
       _feed = feed;
       _failed = false;
     });
-    if (feed.unread > 0 && (ModalRoute.of(context)?.isCurrent ?? false)) await widget.api.markNotificationsRead();
   }
 
   @override
@@ -66,13 +61,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
       final f = await widget.api.notifications();
       if (!mounted) return;
       setState(() => _feed = f);
-      if (f.unread > 0) {
-        try {
-          await widget.api.markNotificationsRead();
-        } catch (_) {
-          // the badge simply stays until the next visit
-        }
-      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -82,14 +70,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
     try {
       await widget.api.markNotificationsRead();
     } catch (_) {
-      // dots stay; the next visit retries server-side
-      return;
+      return; // the link stays, so it can be pressed again
     }
-    if (!mounted) return;
-    setState(() => _readAllLocal = true);
+    if (mounted) await _load();
   }
-
-  bool _isUnread(FeedItem n) => (!n.read || _fresh.contains(n.id)) && !_readAllLocal;
 
   Future<void> _open(FeedItem item) => _openBooking(item.bookingId);
 
@@ -146,25 +130,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
         key: Key('notification-${n.id}'),
         title: _title(s, n),
         subtitle: _subtitle(n),
-        leading: Stack(clipBehavior: Clip.none, children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
-            child: Icon(_icon(n), size: 20, color: z.ink),
-          ),
-          if (_isUnread(n))
-            Positioned(
-              top: -2,
-              right: -2,
-              child: Container(
-                key: Key('notification-unread-${n.id}'),
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: z.accent, border: Border.all(color: z.bg, width: 2)),
-              ),
-            ),
-        ]),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+          child: Icon(_icon(n), size: 20, color: z.ink),
+        ),
         onTap: () => _open(n),
       );
 
@@ -228,7 +199,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
         padding: const EdgeInsets.only(top: ZSpace.sm),
         child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, children: [
           Semantics(header: true, child: Text(label, key: Key('ntf-section-$label'), style: ZV31Text.section.copyWith(color: z.ink))),
-          if (first) TextButton(key: const Key('notifications-mark-all'), onPressed: _markAll, child: Text(s['ntfMarkAllRead'])),
+          if (first && (_feed?.unread ?? 0) > 0) TextButton(key: const Key('notifications-mark-all'), onPressed: _markAll, child: Text(s['ntfMarkAllRead'])),
         ]),
       );
 
