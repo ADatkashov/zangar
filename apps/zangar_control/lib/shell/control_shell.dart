@@ -12,6 +12,7 @@ import '../account/account_security_api.dart';
 import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
+import 'nested_body.dart';
 import 'section_stack.dart';
 import 'section_back.dart';
 import 'unsaved_guard.dart';
@@ -116,8 +117,8 @@ class _ControlShellState extends State<ControlShell> {
   /// Navigator of each section's content area; one key per direction and section so state is never shared.
   final Map<(ControlDomain?, ControlSection), GlobalKey<NavigatorState>> _nestedKeys = {};
   GlobalKey<NavigatorState> _nestedKey(ControlSection section) => _nestedKeys.putIfAbsent((_domain, section), GlobalKey<NavigatorState>.new);
-  final Map<(ControlDomain?, ControlSection), ValueNotifier<bool>> _details = {};
-  ValueNotifier<bool> _detail(ControlSection section) => _details.putIfAbsent((_domain, section), () => ValueNotifier(false));
+  final Map<(ControlDomain?, ControlSection), ValueNotifier<NestedPage>> _details = {};
+  ValueNotifier<NestedPage> _detail(ControlSection section) => _details.putIfAbsent((_domain, section), () => ValueNotifier(NestedPage.none));
   final _subPages = PhoneSubPages();
   ControlSection _section = ControlSection.overview;
   ControlDomain? _domain; // null = Home Services
@@ -142,7 +143,7 @@ class _ControlShellState extends State<ControlShell> {
   Future<void> _tap(ControlSection section) async {
     if (section != _section) return _select(section);
     final navigator = _nestedKey(section).currentState;
-    while (navigator != null && _detail(section).value) {
+    while (navigator != null && _detail(section).value != NestedPage.none) {
       if (!await navigator.maybePop()) return;
       await WidgetsBinding.instance.endOfFrame;
     }
@@ -386,7 +387,7 @@ class _ControlShellState extends State<ControlShell> {
           builder: (context, _) => Scaffold(
           key: _compactScaffoldKey,
           // A pushed page brings its own bar and keeps the bottom tabs.
-          appBar: _detail(_section).value
+          appBar: _detail(_section).value != NestedPage.none
               ? null
               : phoneShellBar(context, _subPages.of(_section).value, controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell())),
           drawer: Drawer(
@@ -409,7 +410,7 @@ class _ControlShellState extends State<ControlShell> {
             ),
           ),
           body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), detail: (i) => _detail(ControlSection.values[i]), build: (i) => PhoneSubPageSlot(page: _subPages.of(ControlSection.values[i]), child: ShellTitle(child: _body(s, ControlSection.values[i]))))),
-          bottomNavigationBar: ControlPhoneNav(
+          bottomNavigationBar: shellTabs(_detail(_section).value, ControlPhoneNav(
             tabs: [
               for (final (_, tab) in tabs) tab,
               ControlPhoneTab(key: const Key('tab-more'), glyph: null, label: s['tabMore'], active: active < 0),
@@ -421,7 +422,7 @@ class _ControlShellState extends State<ControlShell> {
                 _compactScaffoldKey.currentState?.openDrawer();
               }
             },
-          ),
+          )),
           ),
         );
       },

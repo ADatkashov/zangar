@@ -274,8 +274,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     ];
     final events = widget.orders is EventsApi
         ? () {
-            final page = SettingsChrome.around(context, EventsScreen(api: widget.orders! as EventsApi));
-            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+            SettingsChrome.push(context, EventsScreen(api: widget.orders! as EventsApi));
           }
         : null;
     return LayoutBuilder(

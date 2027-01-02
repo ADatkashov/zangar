@@ -23,7 +23,7 @@ class SectionStack extends StatefulWidget {
 
   /// Each section lives in its own Navigator so pushed details keep the shell chrome.
   final GlobalKey<NavigatorState> Function(int index)? navigatorKey;
-  final ValueNotifier<bool> Function(int index)? detail;
+  final ValueNotifier<NestedPage> Function(int index)? detail;
   final Duration maxAge;
   final DateTime Function() now;
 
