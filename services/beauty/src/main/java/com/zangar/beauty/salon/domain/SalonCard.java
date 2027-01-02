@@ -18,9 +18,11 @@ public record SalonCard(
         int ratingCount,
         Integer minPriceTenge,
         List<String> categoryCodes,
-        Integer distanceMeters) {
+        Integer distanceMeters,
+        /** The salon's hours today in its own time zone; null on a day off or when no hours are set. */
+        SalonDetail.Hours todayHours) {
     public SalonCard at(Integer distance) {
         return new SalonCard(id, name, city, addressText, latitude, longitude, logoUrl, photoUrl, ratingAverage, ratingCount,
-                minPriceTenge, categoryCodes, distance);
+                minPriceTenge, categoryCodes, distance, todayHours);
     }
 }
