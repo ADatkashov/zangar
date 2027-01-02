@@ -171,9 +171,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('upload-error-dialog')), findsOneWidget);
-    await t.tap(find.byKey(const Key('upload-error-cancel')));
-    await t.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing); // frame 127:203228: the failure is said in place
     expect(find.byKey(const Key('upload-error-0')), findsOneWidget);
     expect(api.calls, ['reserve:before:image/png:${png.length}']); // not confirmed
     await t.tap(find.byKey(const Key('upload-retry-0')));
@@ -194,7 +192,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('upload-error-dialog-text')), findsOneWidget);
+    expect(find.byKey(const Key('upload-error-0')), findsOneWidget);
     expect(find.textContaining('Photo storage is not enabled'), findsWidgets);
     expect(up.sent, isEmpty);
     expect(find.byKey(const Key('photo-p1')), findsNothing);
@@ -210,9 +208,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('upload-error-dialog')), findsOneWidget);
-    await t.tap(find.byKey(const Key('upload-error-cancel')));
-    await t.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing); // frame 127:203228: the failure is said in place
     expect(find.byKey(const Key('upload-error-0')), findsOneWidget);
     api.confirmError = null;
     await t.tap(find.byKey(const Key('upload-retry-0')));
@@ -252,58 +248,15 @@ void main() {
   });
 
 
-  testWidgets(
-    'a failed upload opens the error modal; Retry from it re-sends, Cancel keeps the failed row',
-    (t) async {
-      final api = FakeApi([]);
-      final up = FakeUploader()..error = const PhotoUploadException(0);
-      await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
-      await t.tap(find.byKey(const Key('photo-kind-before')));
-      await t.pumpAndSettle();
-      await pickFrom(t, 'photo-camera');
-      await t.pumpAndSettle();
-      expect(
-        find.byKey(const Key('upload-error-dialog')),
-        findsNothing,
-      ); // nothing failed yet
-      await t.tap(find.byKey(const Key('photo-send')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('upload-error-dialog')), findsOneWidget);
-      expect(
-        find.byIcon(Icons.wifi),
-        findsOneWidget,
-      ); // offline hint only for a real offline failure
-      await t.tap(find.byKey(const Key('upload-error-retry')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('upload-error-dialog')), findsNothing);
-      expect(api.reserves, 1);
-      expect(find.byKey(const Key('photo-p1')), findsOneWidget);
-      expect(find.byKey(const Key('upload-0')), findsNothing);
-    },
-  );
-
-  testWidgets('the modal has no connection hint for a non-network failure', (
-    t,
-  ) async {
-    final api = FakeApi([])
-      ..confirmError = const JobsApiException(409, 'photo_expired');
-    await open(
-      t,
-      api,
-      FakePicker(PickedPhoto(png, 'image/png')),
-      FakeUploader(),
-    );
+  testWidgets('a failed row can be dropped', (t) async {
+    final api = FakeApi([])..confirmError = const JobsApiException(409, 'photo_expired');
+    await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), FakeUploader());
     await t.tap(find.byKey(const Key('photo-kind-before')));
     await t.pumpAndSettle();
     await pickFrom(t, 'photo-camera');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('upload-error-dialog')), findsOneWidget);
-    expect(find.byIcon(Icons.wifi), findsNothing);
-    await t.tap(find.byKey(const Key('upload-error-close')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('upload-error-0')), findsOneWidget);
     await t.tap(find.byKey(const Key('upload-drop-0')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('upload-queue')), findsNothing);

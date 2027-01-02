@@ -203,7 +203,6 @@ void registerJobStateCaptures() {
       () => photos(api(JobStatus.inProgress, after: 0), up: _Uploader(fail: true)),
       then: (t) async {
         await send(t);
-        await tapKey(t, 'upload-error-cancel');
         await images(t);
       },
     );
