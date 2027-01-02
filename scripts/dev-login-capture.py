@@ -2466,7 +2466,13 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             if confirm is not None:
                 tap(confirm)
         else:
-            adb("shell", "input", "tap", str(submit_x), str(submit_y))
+            # Client's button is enabled only once the whole code is in (#1608), and may have moved with the
+            # keyboard: tap it where it is now. The tree stays in memory; nothing of it is printed or saved.
+            confirm = labelled(nodes(package), {"Continue", "Продолжить", "Жалғастыру"}) if role == "client" else None
+            if confirm is not None:
+                tap(confirm)
+            else:
+                adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
         wait_for_signed_in(package, role)
         if role in ("client", "pro"):
