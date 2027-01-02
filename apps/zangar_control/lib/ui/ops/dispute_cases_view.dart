@@ -32,10 +32,8 @@ const _statuses = ['open', 'resolved', 'rejected', 'cancelled'];
 /// its context and the closed ones as a table; on a phone a list. Counts, filters, order, export and pages come from the
 /// server. The amount is the order price. No client name or deadline: the row has none.
 class DisputeCasesView extends StatefulWidget {
-  const DisputeCasesView({super.key, required this.api, required this.onOpen, this.disputes, this.switcher});
+  const DisputeCasesView({super.key, required this.api, required this.onOpen, this.disputes});
 
-  /// On a phone, the chip that leads to the other queue of the section.
-  final Widget? switcher;
   final DisputeCasesApi api;
   final Future<void> Function(Dispute) onOpen;
 
@@ -232,8 +230,7 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
                                     setState(() => _selected = disputeFromRow(r));
                                   },
                                 ),
-                              if (data.total > data.items.length || _page > 0)
-                                Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: _pager(data)),
+                              if (data.total > data.items.length || _page > 0) Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: _pager(data)),
                             ],
                           ),
                         ),
@@ -314,15 +311,7 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
     }
     if (data == null || _loading) {
       return const SingleChildScrollView(
-        child: Column(
-          children: [
-            ZSkeleton(height: 72),
-            SizedBox(height: 16),
-            ZSkeleton(height: 72),
-            SizedBox(height: 16),
-            ZSkeleton(height: 72),
-          ],
-        ),
+        child: Column(children: [ZSkeleton(height: 72), SizedBox(height: 16), ZSkeleton(height: 72), SizedBox(height: 16), ZSkeleton(height: 72)]),
       );
     }
     if (data.items.isEmpty) {
@@ -368,12 +357,7 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
         )
       else if (wide)
         for (final (value, label) in [...options.skip(1), options.first])
-          V31Pill(
-            key: Key('seg-${value ?? 'all'}'),
-            label: label,
-            selected: status == value,
-            onTap: () => _setStatus(value),
-          )
+          V31Pill(key: Key('seg-${value ?? 'all'}'), label: label, selected: status == value, onTap: () => _setStatus(value))
       else
         V31Menu(
           prefix: 'seg',

@@ -7,22 +7,17 @@ import '../../partners/partners_api.dart';
 import '../catalog/catalog_v31.dart';
 import '../localization/loc.dart';
 import '../people_v31.dart';
+import '../phone_queue.dart' show phoneQueue;
 import '../wired/failure.dart';
 import 'service_attributes.dart';
 import 'service_header.dart';
 import 'service_key.dart';
 
+part 'service_editor_fields.dart';
+
 /// Create (serviceId == null) or edit form of one service on the Control editor contract.
 class ServiceEditorScreen extends StatefulWidget {
-  const ServiceEditorScreen({
-    super.key,
-    required this.api,
-    required this.catalog,
-    this.partners,
-    this.serviceId,
-    this.editable = true,
-    this.dirty,
-  });
+  const ServiceEditorScreen({super.key, required this.api, required this.catalog, this.partners, this.serviceId, this.editable = true, this.dirty});
   final ServiceEditorApi api;
   final CatalogApi catalog;
   final PartnersApi? partners;
@@ -35,22 +30,12 @@ class ServiceEditorScreen extends StatefulWidget {
 }
 
 class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
-  static const _priceTypes = {
-    'from': 'sePtFrom',
-    'fixed': 'sePtFixed',
-    'negotiable': 'sePtNegotiable',
-    'after_diagnostics': 'sePtAfterDiagnostics',
-  };
+  static const _priceTypes = {'from': 'sePtFrom', 'fixed': 'sePtFixed', 'negotiable': 'sePtNegotiable', 'after_diagnostics': 'sePtAfterDiagnostics'};
 
   final _title = TextEditingController();
-  final _titleKk = TextEditingController();
-  final _titleEn = TextEditingController();
   final _summary = TextEditingController();
-  final _summaryKk = TextEditingController();
-  final _summaryEn = TextEditingController();
   final _price = TextEditingController();
   final _duration = TextEditingController(text: '60');
-  final _warranty = TextEditingController();
   ServiceAttributesModel _attrs = ServiceAttributesModel();
   final _createKey = newServiceKey();
 
@@ -89,7 +74,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _titleKk, _titleEn, _summary, _summaryKk, _summaryEn, _price, _duration, _warranty]) {
+    for (final c in [_title, _summary, _price, _duration]) {
       c.dispose();
     }
     _attrs.dispose();
@@ -133,14 +118,9 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
   void _apply(ServiceDetail d) {
     _detail = d;
     _title.text = d.title;
-    _titleKk.text = d.titleKk ?? '';
-    _titleEn.text = d.titleEn ?? '';
     _summary.text = d.summary;
-    _summaryKk.text = d.summaryKk ?? '';
-    _summaryEn.text = d.summaryEn ?? '';
     _price.text = '${d.priceFrom}';
     _duration.text = '${d.durationMinutes}';
-    _warranty.text = d.warrantyMonths?.toString() ?? '';
     _categoryId = d.categoryId;
     _city = d.city;
     _partnerId = d.partnerId;
@@ -158,8 +138,6 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     return v != null && v >= min && v <= max ? v : null;
   }
 
-  bool get _warrantyOk => _warranty.text.trim().isEmpty || _int(_warranty, 1, 120) != null;
-
   bool get _valid =>
       _title.text.trim().isNotEmpty &&
       _summary.text.trim().isNotEmpty &&
@@ -168,10 +146,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
       (!_create || _partnerId != null) &&
       _int(_price, 0, 100000000) != null &&
       _int(_duration, 15, 480) != null &&
-      _warrantyOk &&
       _attrs.valid;
-
-  String? _opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   ServiceDraft _draft() => ServiceDraft(
     id: _create ? _createKey : null,
@@ -179,10 +154,11 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     city: _city!,
     title: _title.text.trim(),
     summary: _summary.text.trim(),
-    titleKk: _opt(_titleKk),
-    titleEn: _opt(_titleEn),
-    summaryKk: _opt(_summaryKk),
-    summaryEn: _opt(_summaryEn),
+    // Translations and warranty have no field in frame 127:250774: what the service already has is sent back as is.
+    titleKk: _detail?.titleKk,
+    titleEn: _detail?.titleEn,
+    summaryKk: _detail?.summaryKk,
+    summaryEn: _detail?.summaryEn,
     categoryId: _categoryId!,
     priceFrom: _int(_price, 0, 100000000)!,
     priceType: _priceType,
@@ -191,7 +167,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     featured: _featured,
     onlinePayment: _onlinePayment,
     requiresVisit: _requiresVisit,
-    warrantyMonths: _opt(_warranty) == null ? null : _int(_warranty, 1, 120),
+    warrantyMonths: _detail?.warrantyMonths,
   );
 
   Future<void> _save() async {
@@ -228,103 +204,54 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     }
   }
 
-  Widget _title2(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Text(text, style: ZV31Text.subtitle.copyWith(color: _z.ink)),
-  );
-
-  Widget _text(
-    String key,
-    TextEditingController c,
-    String label, {
-    int? max,
-    int minLines = 1,
-    int lines = 1,
-    String? error,
-    String? helper,
-    bool digits = false,
-    bool showCount = false,
-  }) => V31Labelled(
-    label,
-    child: TextField(
-      key: Key(key),
-      controller: c,
-      enabled: _editable && !_busy,
-      maxLength: max,
-      minLines: minLines,
-      maxLines: lines,
-      style: ZV31Text.bodyStrong.copyWith(color: _z.ink),
-      keyboardType: digits ? TextInputType.number : (lines > 1 ? TextInputType.multiline : TextInputType.text),
-      onChanged: (_) => _mark(),
-      decoration: InputDecoration(
-        errorText: error,
-        errorMaxLines: 2,
-        helperText: helper,
-        helperMaxLines: 2,
-        counterText: showCount ? null : '',
-      ),
-    ),
-  );
-
-  String? _req(TextEditingController c, Loc l) => _submitted && c.text.trim().isEmpty ? l['seRequired'] : null;
-
-  Widget _dropdown<T>(String key, String label, T? value, Map<T, String> items, ValueChanged<T?> onChanged, {String? error}) =>
-      V31Labelled(
-        label,
-        child: DropdownButtonFormField<T>(
-          key: Key(key),
-          initialValue: items.containsKey(value) ? value : null,
-          isExpanded: true,
-          style: ZV31Text.bodyStrong.copyWith(color: _z.ink),
-          decoration: InputDecoration(errorText: error),
-          items: [for (final e in items.entries) DropdownMenuItem<T>(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis))],
-          onChanged: _editable && !_busy ? (v) {
-            onChanged(v);
-            _mark();
-          } : null,
-        ),
-      );
-
-  Widget _switch(String key, String label, bool value, ValueChanged<bool> onChanged) => KeyedSubtree(
-    key: Key(key),
-    child: V31Toggle(
-      label: label,
-      value: value,
-      onChanged: _editable && !_busy ? (v) {
-        onChanged(v);
-        _mark();
-      } : null,
-    ),
-  );
-
   Widget _basic(Loc l) {
     final context = _themed!;
     final cats = {for (final c in _categories) c.id: c.title(l.lang)};
     final cities = {for (final c in _cities) c.slug: c.name, ?_city: _cities.where((c) => c.slug == _city).map((c) => c.name).firstOrNull ?? _city!};
     final partners = {for (final p in _partners) p.id: p.tradeName ?? p.name};
-    final duration = _text('se-duration', _duration, l['seDuration'], digits: true,
-        helper: catText(context, 'durationHint'), error: _submitted && _int(_duration, 15, 480) == null ? l['seDurationBad'] : null);
+    final duration = _text(
+      'se-duration',
+      _duration,
+      l['seDuration'],
+      digits: true,
+      helper: catText(context, 'durationHint'),
+      error: _submitted && _int(_duration, 15, 480) == null ? l['seDurationBad'] : null,
+    );
     final Widget partner;
     if (_create) {
       partner = _partners.isEmpty
           ? V31Labelled(
               l['sePartner'],
-              child: Text(l['seNoPartners'], key: const Key('se-no-partners'), style: ZV31Text.body.copyWith(color: _z.dangerFg)),
+              child: Text(
+                l['seNoPartners'],
+                key: const Key('se-no-partners'),
+                style: ZV31Text.body.copyWith(color: _z.dangerFg),
+              ),
             )
-          : _dropdown<String>('se-partner', l['sePartner'], _partnerId, partners, (v) => setState(() => _partnerId = v),
-              error: _submitted && _partnerId == null ? l['seRequired'] : null);
+          : _dropdown<String>(
+              'se-partner',
+              l['sePartner'],
+              _partnerId,
+              partners,
+              (v) => setState(() => _partnerId = v),
+              error: _submitted && _partnerId == null ? l['seRequired'] : null,
+            );
     } else if (_detail != null) {
       partner = V31Labelled(
         l['sePartner'],
         child: InputDecorator(
           decoration: const InputDecoration(enabled: false),
-          child: Text(_detail!.partnerName, key: const Key('se-partner-name'), style: ZV31Text.bodyStrong.copyWith(color: _z.ink)),
+          child: Text(
+            _detail!.partnerName,
+            key: const Key('se-partner-name'),
+            style: ZV31Text.bodyStrong.copyWith(color: _z.ink),
+          ),
         ),
       );
     } else {
       partner = const SizedBox.shrink();
     }
-    return PCard(
+    return _section(
       key: const Key('se-basic'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -332,31 +259,31 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
           _title2(catText(context, 'mainInfo')),
           _text('se-title', _title, l['seTitleRu'], max: 120, error: _req(_title, l)),
           fieldPair(
-            _dropdown<String>('se-category', l['seCategory'], _categoryId, cats, (v) => setState(() => _categoryId = v),
-                error: _submitted && _categoryId == null ? l['seRequired'] : null),
-            _dropdown<String>('se-city', l['seCity'], _city, cities, (v) => setState(() => _city = v),
-                error: _submitted && _city == null ? l['seRequired'] : null),
+            _dropdown<String>(
+              'se-category',
+              l['seCategory'],
+              _categoryId,
+              cats,
+              (v) => setState(() => _categoryId = v),
+              error: _submitted && _categoryId == null ? l['seRequired'] : null,
+            ),
+            _dropdown<String>(
+              'se-city',
+              l['seCity'],
+              _city,
+              cities,
+              (v) => setState(() => _city = v),
+              error: _submitted && _city == null ? l['seRequired'] : null,
+            ),
           ),
           fieldPair(
-            _dropdown<String>('se-price-type', l['sePriceType'], _priceType, {for (final e in _priceTypes.entries) e.key: l[e.value]}, (v) => setState(() => _priceType = v ?? 'from')),
+            _dropdown<String>('se-price-type', l['sePriceType'], _priceType, {
+              for (final e in _priceTypes.entries) e.key: l[e.value],
+            }, (v) => setState(() => _priceType = v ?? 'from')),
             _text('se-price', _price, l['sePrice'], digits: true, error: _submitted && _int(_price, 0, 100000000) == null ? l['sePriceBad'] : null),
           ),
           fieldPair(duration, partner),
-          _text('se-summary', _summary, l['seSummary'], max: 500, lines: 4, error: _req(_summary, l), showCount: true),
-          _text('se-warranty', _warranty, l['seWarranty'], digits: true, error: _submitted && !_warrantyOk ? l['seWarrantyBad'] : null),
-          ExpansionTile(
-            key: const Key('se-translations'),
-            tilePadding: EdgeInsets.zero,
-            shape: const Border(),
-            collapsedShape: const Border(),
-            title: Text(l['seTranslations'], style: ZV31Text.label.copyWith(color: _z.ink)),
-            children: [
-              _text('se-title-kk', _titleKk, l['seTitleKk'], max: 120),
-              _text('se-title-en', _titleEn, l['seTitleEn'], max: 120),
-              _text('se-summary-kk', _summaryKk, l['seSummaryKk'], max: 500, lines: 4, showCount: true),
-              _text('se-summary-en', _summaryEn, l['seSummaryEn'], max: 500, lines: 4, showCount: true),
-            ],
-          ),
+          _text('se-summary', _summary, l['seSummary'], max: 500, lines: 4, error: _req(_summary, l)),
         ],
       ),
     );
@@ -366,7 +293,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
   Widget _side(Loc l, Widget actions) {
     final context = _themed!;
     final muted = ZV31Text.caption.copyWith(color: _z.inkMuted);
-    return PCard(
+    return _section(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -392,10 +319,6 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l['seImagesNote'], style: muted),
-              if (_detail != null) ...[
-                Text('${l['seImagesCount']}: ${_detail!.imageCount}', key: const Key('se-image-count'), style: muted),
-                Text('${l['seSpecialists']}: ${_detail!.specialistCount}', key: const Key('se-specialist-count'), style: muted),
-              ],
               if (!_create) Text(l['seDeleteNote'], key: const Key('se-delete-note'), style: muted),
             ],
           ),
@@ -414,27 +337,49 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     final l = Loc.of(context);
     final header = ServiceEditorHeader(title: _create ? l['seCreateTitle'] : l['seEditTitle']);
     if (_loading) {
-      return Column(children: [
-        header,
-        Expanded(child: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [ZV31Skeleton(label: l['seEditTitle'])])),
-      ]);
+      return Column(
+        children: [
+          header,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(ZSpace.md),
+              children: [ZV31Skeleton(label: l['seEditTitle'])],
+            ),
+          ),
+        ],
+      );
     }
     if (_loadFailed) {
-      return Column(children: [
-        header,
-        Expanded(
-          child: SingleChildScrollView(
-            child: ZV31State.error(key: const Key('se-error'), title: l['seLoadFailed'], body: failureText(l, _loadError!), action: l['retry'], onAction: _load),
+      return Column(
+        children: [
+          header,
+          Expanded(
+            child: SingleChildScrollView(
+              child: ZV31State.error(
+                key: const Key('se-error'),
+                title: l['seLoadFailed'],
+                body: failureText(l, _loadError!),
+                action: l['retry'],
+                onAction: _load,
+              ),
+            ),
           ),
-        ),
-      ]);
+        ],
+      );
     }
     const size = WidgetStatePropertyAll(Size(48, 48));
     final actions = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_error != null)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, key: const Key('se-save-error'), style: ZV31Text.body.copyWith(color: _z.dangerFg))),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _error!,
+              key: const Key('se-save-error'),
+              style: ZV31Text.body.copyWith(color: _z.dangerFg),
+            ),
+          ),
         if (_editable)
           FilledButton(
             key: const Key('se-save'),
@@ -442,13 +387,16 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
             onPressed: _busy ? null : _save,
             child: Text(_create ? l['seSave'] : l['seSaveChanges'], textAlign: TextAlign.center),
           ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('se-cancel'),
-          style: outlineButton(context),
-          onPressed: _busy ? null : () => Navigator.of(context).maybePop(false),
-          child: Text(_create ? l['cancel'] : l['seCancelChanges'], textAlign: TextAlign.center),
-        ),
+        // Editing leaves through the back arrow, which asks about unsaved input.
+        if (_create || !_editable) ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: const Key('se-cancel'),
+            style: outlineButton(context),
+            onPressed: _busy ? null : () => Navigator.of(context).maybePop(false),
+            child: Text(l['cancel'], textAlign: TextAlign.center),
+          ),
+        ],
       ],
     );
     return Column(
@@ -459,7 +407,11 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
           child: LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 900;
-              final padding = wide ? 24.0 : ZSpace.md;
+              final padding = wide
+                  ? 24.0
+                  : phoneQueue(context)
+                  ? 20.0
+                  : ZSpace.md;
               return SingleChildScrollView(
                 key: const Key('se-scroll'),
                 padding: EdgeInsets.all(padding),
@@ -471,7 +423,14 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (!_editable)
-                          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l['seReadOnly'], key: const Key('se-readonly'), style: ZV31Text.body.copyWith(color: _z.ink))),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              l['seReadOnly'],
+                              key: const Key('se-readonly'),
+                              style: ZV31Text.body.copyWith(color: _z.ink),
+                            ),
+                          ),
                         if (wide)
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,7 +440,11 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
                               SizedBox(width: box.maxWidth >= 1100 ? 420 : 360, child: _side(l, actions)),
                             ],
                           )
-                        else ...[_basic(l), const SizedBox(height: 16), _side(l, actions)],
+                        else ...[
+                          _basic(l),
+                          const SizedBox(height: 16),
+                          _side(l, actions),
+                        ],
                       ],
                     ),
                   ),

@@ -1,12 +1,15 @@
 import 'package:zangar_observability/zangar_observability.dart' show DiagnosticsSetting;
+
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import 'monitoring.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
+
 import '../catalog/catalog_api.dart';
 import '../config.dart';
 import '../orders/orders_api.dart';
@@ -16,6 +19,7 @@ import '../ui/localization/settings_v31_loc.dart';
 import '../ui/settings/v31_parts.dart';
 import '../settings/platform_settings_api.dart';
 import '../ui/settings/platform_settings_card.dart';
+import '../ui/settings/settings_common.dart';
 import '../ui/strings.dart';
 import '../ui/wired/derive.dart';
 import 'app_settings.dart';
@@ -26,7 +30,10 @@ import 'shell_layout.dart';
 /// (active cities, read-only), and an honest note for the areas that have no
 /// settings backend contract yet (110-113, 115-117). Shows no tokens/personal data.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog, this.orders, this.platform});
+  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog, this.orders, this.platform, this.accountElsewhere = false});
+
+  /// The operator's own security section is available: a phone keeps sign-out, app lock and the device choices there.
+  final bool accountElsewhere;
   final AppSettings settings;
   final VoidCallback onSignOut;
   final CatalogApi? catalog;
@@ -43,6 +50,7 @@ class ProfileScreen extends StatelessWidget {
     final z = ZV31.of(context);
     final muted = ZV31Text.body.copyWith(color: z.inkMuted);
     final platformApi = platform ?? (orders == null ? null : derivePlatformSettings(orders!));
+    if (settingsPhone(context)) return _phone(context, s, z, platformApi);
     return Scaffold(
       backgroundColor: z.bg,
       // Inside the shell the top bar already names the section.
@@ -55,21 +63,7 @@ class ProfileScreen extends StatelessWidget {
           children: [
             Text(s['setSubtitle'], style: muted),
             const SizedBox(height: ZSpace.md),
-            if (PushSettingsScreen.available()) ...[
-              V31Pane(
-                key: const Key('set-notifications-card'),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: V31ListRow(
-                  key: const Key('open-notification-settings'),
-                  leading: const V31IconTile(Icons.tune),
-                  title: pushSettingsTitle(s.lang),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
-                ),
-              ),
-              const SizedBox(height: ZSpace.md),
-            ],
+            if (PushSettingsScreen.available()) ...[const DevicePushCard(), const SizedBox(height: ZSpace.md)],
             if (orders case final HttpControlOrdersApi api)
               if (AccessScope.maybeOf(context)?.can(Perm.auditRead) == true) ...[
                 V31Pane(
@@ -78,17 +72,12 @@ class ProfileScreen extends StatelessWidget {
                     leading: const V31IconTile(Icons.monitor_heart_outlined),
                     title: monitoringTitle(s.lang),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => MonitoringScreen(api: api),
-                    )),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MonitoringScreen(api: api))),
                   ),
                 ),
                 const SizedBox(height: ZSpace.md),
               ],
-            if (platformApi != null) ...[
-              PlatformSettingsCard(api: platformApi),
-              const SizedBox(height: ZSpace.md),
-            ],
+            if (platformApi != null) ...[PlatformSettingsCard(api: platformApi), const SizedBox(height: ZSpace.md)],
             LayoutBuilder(
               builder: (context, bounds) {
                 final interface = _interfaceCard(context, s, z);
@@ -115,40 +104,84 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: ZSpace.md),
             V31Pane(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.info_outline, color: z.inkMuted),
-                const SizedBox(width: ZSpace.md),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  V31Heading(s['supportTitle']),
-                  Text(s['supportBody'], key: const Key('support-body'), style: muted),
-                ])),
-              ]),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, color: z.inkMuted),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        V31Heading(s['supportTitle']),
+                        Text(s['supportBody'], key: const Key('support-body'), style: muted),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            if (catalog != null) ...[
-              const SizedBox(height: ZSpace.md),
-              _CitiesCard(catalog: catalog!, lang: s.lang),
-            ],
-            if (orders != null) ...[
-              const SizedBox(height: ZSpace.md),
-              _SystemCard(orders: orders!),
-            ],
+            if (catalog != null) ...[const SizedBox(height: ZSpace.md), _CitiesCard(catalog: catalog!, lang: s.lang)],
+            if (orders != null) ...[const SizedBox(height: ZSpace.md), _SystemCard(orders: orders!)],
             const DiagnosticsSetting(),
             const AppLockSetting(padding: EdgeInsets.only(top: ZSpace.md)),
             const SizedBox(height: ZSpace.md),
             V31Pane(
               key: const Key('set-blocked-note-card'),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.lock_outline, color: z.inkMuted),
-                const SizedBox(width: ZSpace.md),
-                Expanded(
-                  child: Text(
-                    s['setBlockedNote'],
-                    key: const Key('set-blocked-note'),
-                    style: muted,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.lock_outline, color: z.inkMuted),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Text(s['setBlockedNote'], key: const Key('set-blocked-note'), style: muted),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The phone frame 9615:422282: the platform pages as flat rows. Without a security section the account,
+  /// interface and app lock stay under them, so that signing out is always possible.
+  Widget _phone(BuildContext context, Strings s, ZV31 z, PlatformSettingsApi? platformApi) {
+    final api = orders;
+    final monitoring = api is HttpControlOrdersApi && AccessScope.maybeOf(context)?.can(Perm.auditRead) == true;
+    return Scaffold(
+      backgroundColor: z.bg,
+      body: ListenableBuilder(
+        listenable: settings,
+        builder: (context, _) => ListView(
+          key: const Key('profile'),
+          padding: const EdgeInsets.only(bottom: ZSpace.md),
+          children: [
+            SettingsCaption(SettingsV31Strings.of(context)['platform']),
+            if (platformApi != null)
+              for (final entry in platformEntries(context, platformApi))
+                SettingsNavRow(key: Key('set-open-${entry.key}'), title: entry.title, screen: entry.screen),
+            if (monitoring)
+              SettingsNavRow(
+                key: const Key('set-open-monitoring'),
+                title: monitoringTitle(s.lang),
+                screen: () => MonitoringScreen(api: api),
+              ),
+            if (!accountElsewhere)
+              Padding(
+                padding: const EdgeInsets.all(ZSpace.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _interfaceCard(context, s, z),
+                    const SizedBox(height: ZSpace.md),
+                    _sessionCard(context, s, z),
+                    const DiagnosticsSetting(),
+                    const AppLockSetting(padding: EdgeInsets.only(top: ZSpace.md)),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -164,11 +197,7 @@ class ProfileScreen extends StatelessWidget {
         Text(s['language'], style: label),
         const SizedBox(height: 4),
         V31Segments<String>(
-          segments: const [
-            ('ru', 'Русский', Key('set-lang-ru')),
-            ('kk', 'Қазақша', Key('set-lang-kk')),
-            ('en', 'English', Key('set-lang-en')),
-          ],
+          segments: const [('ru', 'Русский', Key('set-lang-ru')), ('kk', 'Қазақша', Key('set-lang-kk')), ('en', 'English', Key('set-lang-en'))],
           selected: s.lang,
           onSelected: settings.setLanguage,
         ),
@@ -185,10 +214,7 @@ class ProfileScreen extends StatelessWidget {
           onSelected: settings.setTheme,
         ),
         // A browser has no installed navigators to remember (the console on the web opens web maps).
-        if (MapsScope.of(context).supported.isNotEmpty) ...[
-          const SizedBox(height: ZSpace.sm),
-          const NavigatorPreferenceTile(contentPadding: EdgeInsets.zero),
-        ],
+        if (MapsScope.of(context).supported.isNotEmpty) ...[const SizedBox(height: ZSpace.sm), const NavigatorPreferenceTile(contentPadding: EdgeInsets.zero)],
       ],
     );
   }
@@ -199,15 +225,25 @@ class ProfileScreen extends StatelessWidget {
       key: const Key('set-session-card'),
       title: s['setSession'],
       children: [
-        Row(spacing: 12, children: [
-          const V31IconTile(Icons.admin_panel_settings_outlined),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s['account'], key: const Key('account'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-              Text(s['signedInBody'], style: muted),
-            ]),
-          ),
-        ]),
+        Row(
+          spacing: 12,
+          children: [
+            const V31IconTile(Icons.admin_panel_settings_outlined),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s['account'],
+                    key: const Key('account'),
+                    style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+                  ),
+                  Text(s['signedInBody'], style: muted),
+                ],
+              ),
+            ),
+          ],
+        ),
         if (AppConfig.environmentLabel.isNotEmpty) ...[
           const SizedBox(height: ZSpace.sm),
           Text('${s['environment']}: ${AppConfig.environmentLabel}', style: muted),
@@ -221,6 +257,31 @@ class ProfileScreen extends StatelessWidget {
           label: Text(s['signOut']),
         ),
       ],
+    );
+  }
+}
+
+/// The push choices of this device.
+class DevicePushCard extends StatelessWidget {
+  const DevicePushCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return V31Pane(
+      key: const Key('set-notifications-card'),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: V31ListRow(
+        key: const Key('open-notification-settings'),
+        leading: const V31IconTile(Icons.tune),
+        title: pushSettingsTitle(s.lang),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -289,7 +350,9 @@ class _CitiesCardState extends State<_CitiesCard> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
-                  Expanded(child: Text(c.name, style: body, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  Expanded(
+                    child: Text(c.name, style: body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
                   Text(c.slug, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 ],
               ),
@@ -348,18 +411,14 @@ class _SystemCardState extends State<_SystemCard> {
     return V31Card(
       key: const Key('set-system-card'),
       title: s['setSysTitle'],
-      trailing: st == null
-          ? null
-          : ZV31StatusTag(
-              st.status,
-              key: const Key('set-system-badge'),
-              tone: st.status == 'UP' ? ZV31Tone.success : ZV31Tone.warning,
-            ),
+      trailing: st == null ? null : ZV31StatusTag(st.status, key: const Key('set-system-badge'), tone: st.status == 'UP' ? ZV31Tone.success : ZV31Tone.warning),
       children: [
         if (_failed)
           Row(
             children: [
-              Expanded(child: Text(s['dirFailed'], key: const Key('set-system-error'), style: muted)),
+              Expanded(
+                child: Text(s['dirFailed'], key: const Key('set-system-error'), style: muted),
+              ),
               TextButton(key: const Key('set-system-retry'), onPressed: _load, child: Text(s['retry'])),
             ],
           )

@@ -5,6 +5,7 @@ import '../../admin/access.dart';
 import '../localization/admin_strings.dart';
 import '../localization/settings_v31_loc.dart';
 import '../section_layout.dart';
+import '../settings/settings_common.dart' show settingsPhone;
 import '../settings/v31_parts.dart';
 import 'audit_view.dart';
 import 'invite_form.dart';
@@ -26,11 +27,7 @@ class _AdminsScreenState extends State<AdminsScreen> {
   _Tab _tab = _Tab.operators;
   int _version = 0;
 
-  List<_Tab> get _tabs => [
-    if (widget.access.can(Perm.adminsManage)) _Tab.operators,
-    if (widget.access.can(Perm.auditRead)) _Tab.audit,
-    _Tab.security,
-  ];
+  List<_Tab> get _tabs => [if (widget.access.can(Perm.adminsManage)) _Tab.operators, if (widget.access.can(Perm.auditRead)) _Tab.audit, _Tab.security];
 
   Future<void> _invite() async {
     final s = AdminStrings.of(context);
@@ -50,11 +47,7 @@ class _AdminsScreenState extends State<AdminsScreen> {
   };
 
   Widget _body(AdminStrings s, _Tab tab) => switch (tab) {
-    _Tab.operators => OperatorsView(
-      key: const Key('admin-operators'),
-      access: widget.access,
-      version: _version,
-    ),
+    _Tab.operators => OperatorsView(key: const Key('admin-operators'), access: widget.access, version: _version),
     _Tab.audit => AuditView(key: const Key('admin-audit'), api: widget.access.admin!),
     _Tab.security => _absent('security', s['adSecurityTitle'], s['adAbsentBody']),
   };
@@ -72,18 +65,15 @@ class _AdminsScreenState extends State<AdminsScreen> {
 
   Widget _page(BuildContext context) {
     final s = AdminStrings.of(context);
-    final tabs = _tabs;
+    // The phone frame 9615:422204 draws one chip and no invite; the journal and security have their own sections.
+    final phone = settingsPhone(context);
+    final tabs = phone ? [_tabs.first] : _tabs;
     final tab = tabs.contains(_tab) ? _tab : tabs.first;
     final compact = isCompactWidth(context);
-    final canInvite = widget.access.can(Perm.adminsManage) && tab == _Tab.operators;
+    final canInvite = !phone && widget.access.can(Perm.adminsManage) && tab == _Tab.operators;
     final chips = [
       for (final t in tabs)
-        V31TabChip(
-          key: Key('admin-tab-${t.name}'),
-          label: _label(s, t, compact),
-          selected: t == tab,
-          onTap: () => setState(() => _tab = t),
-        ),
+        V31TabChip(key: Key('admin-tab-${t.name}'), label: _label(s, t, compact), selected: t == tab, onTap: () => setState(() => _tab = t)),
     ];
     return Material(
       color: ZV31.of(context).bg,

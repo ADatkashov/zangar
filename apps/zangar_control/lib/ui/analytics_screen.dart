@@ -14,6 +14,7 @@ import '../partners/partners_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
+import 'phone_queue.dart' show phoneQueue;
 import 'analytics/analytics_finance_tab.dart';
 import 'analytics/analytics_overview_tab.dart';
 import 'analytics/analytics_reports_tab.dart';
@@ -34,17 +35,7 @@ import '../realtime/live.dart';
 /// retention/reports) use the period-aware server API when [reports] and
 /// `ANALYTICS_READ` are present.
 class AnalyticsScreen extends StatefulWidget {
-  const AnalyticsScreen({
-    super.key,
-    required this.api,
-    this.finance,
-    this.catalog,
-    this.partners,
-    this.reports,
-    this.access,
-    this.onGoHome,
-    this.onGoSettings,
-  });
+  const AnalyticsScreen({super.key, required this.api, this.finance, this.catalog, this.partners, this.reports, this.access, this.onGoHome, this.onGoSettings});
   final ControlOrdersApi api;
 
   /// Overrides the client derived from [api] (tests).
@@ -114,9 +105,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Future<void> _refreshLive() {
     final lang = Strings.of(context).lang;
-    return silently(() => AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners), (
-      sample,
-    ) {
+    return silently(() => AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners), (sample) {
       if (!mounted || _loading) return;
       setState(() {
         _sample = sample;
@@ -128,8 +117,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   Widget build(BuildContext context) => V31Surface(
     child: Builder(
-      builder: (context) =>
-          RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context)),
+      builder: (context) => RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context)),
     ),
   );
 
@@ -142,15 +130,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget _content(BuildContext context) {
     final s = Strings.of(context);
     final orders = _orders;
+    // The phone frame (9615:422217) draws the overview alone.
+    final phone = phoneQueue(context);
     final tabs = [
       ('ana-tab-overview', s['anaTabOverview']),
-      ('ana-tab-clients', s['anaTabClients']),
-      ('ana-tab-business', s['anaTabBusiness']),
-      ('ana-tab-specialists', s['anaTabSpecialists']),
-      ('ana-tab-services', s['anaTabServices']),
-      ('ana-tab-finance', s['anaTabFinance']),
-      if (_hasReports) ('ana-tab-retention', s['anaTabRetention']),
-      if (_hasReports) ('ana-tab-reports', s['anaTabReports']),
+      if (!phone) ...[
+        ('ana-tab-clients', s['anaTabClients']),
+        ('ana-tab-business', s['anaTabBusiness']),
+        ('ana-tab-specialists', s['anaTabSpecialists']),
+        ('ana-tab-services', s['anaTabServices']),
+        ('ana-tab-finance', s['anaTabFinance']),
+        if (_hasReports) ('ana-tab-retention', s['anaTabRetention']),
+        if (_hasReports) ('ana-tab-reports', s['anaTabReports']),
+      ],
     ];
     final tab = _tab < tabs.length ? _tab : 0;
     final compact = isCompactWidth(context);
@@ -159,7 +151,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The shell's top bar carries the title; a phone keeps the line under it with the action.
-          if (compact) SectionHeader(title: s['tabAnalytics'], subtitle: s['anaSubtitle']),
+          if (compact && !phone) SectionHeader(title: s['tabAnalytics'], subtitle: s['anaSubtitle']),
           V31Chips(
             chips: [
               for (var i = 0; i < tabs.length; i++)
@@ -193,16 +185,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 : (_error != null && orders == null)
                 ? _errorBody(s)
                 : tab == 0
-                ? RefreshIndicator(
-                    onRefresh: () => _load(s.lang),
-                    child: AnalyticsOverviewTab(
-                      sample: _sample,
-                      orders: orders ?? const [],
-                      days: _days,
-                      onDays: (d) => setState(() => _days = d),
-                      csv: _hasReports ? _ordersCsv : null,
-                    ),
-                  )
+                ? RefreshIndicator(onRefresh: () => _load(s.lang), child: _overview(phone, orders ?? const []))
                 : _tabBody(s, orders ?? const [], tab),
           ),
         ],
@@ -241,17 +224,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
+  Widget _overview(bool phone, List<ControlOrder> orders) => phone
+      ? AnalyticsOverviewPhone(sample: _sample, orders: orders)
+      : AnalyticsOverviewTab(sample: _sample, orders: orders, days: _days, onDays: (d) => setState(() => _days = d), csv: _hasReports ? _ordersCsv : null);
+
   Widget _errorBody(Strings s) {
     final e = _error;
     if (e is ControlApiException && e.forbidden) {
       return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
-    return ZErrorState(
-      key: const Key('ana-error'),
-      title: s['dirFailed'],
-      message: s['dirFailed'],
-      retryLabel: s['retry'],
-      onRetry: () => _load(s.lang),
-    );
+    return ZErrorState(key: const Key('ana-error'), title: s['dirFailed'], message: s['dirFailed'], retryLabel: s['retry'], onRetry: () => _load(s.lang));
   }
 }

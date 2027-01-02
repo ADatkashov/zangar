@@ -107,10 +107,7 @@ class _PaymentsViewState extends State<PaymentsView> {
       children: [
         _toolbar(context),
         const SizedBox(height: 12),
-        if (widget.direct) ...[
-          V31Banner(title: l['pay.v31.bannerTitle'], body: l['pay.v31.bannerBody']),
-          const SizedBox(height: 16),
-        ],
+        if (widget.direct) ...[V31Banner(title: l['pay.v31.bannerTitle'], body: l['pay.v31.bannerBody']), const SizedBox(height: 16)],
       ],
     );
   }
@@ -124,58 +121,52 @@ class _PaymentsViewState extends State<PaymentsView> {
       gutter: v31Gutter(context),
       queryKey: (_status, _range),
       emptyText: s['finEmpty'],
-      fetch: (offset, limit) =>
-          widget.api.payments(status: _status, from: _range?.start, to: _range?.end, limit: limit, offset: offset),
+      fetch: (offset, limit) => widget.api.payments(status: _status, from: _range?.start, to: _range?.end, limit: limit, offset: offset),
       total: (p) => p.total,
       count: (p) => p.items.length,
       header: (context, page) {
         final sum = page?.summary;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!panelFits) _top(context),
-            V31KpiRow(
-              children: [
-                V31Kpi(
-                  key: const Key('kpi-fin-total'),
-                  label: s['finTotal'],
-                  value: sum == null ? '—' : '${sum.payments}',
-                ),
-                V31Kpi(
-                  key: const Key('kpi-fin-sum'),
-                  label: widget.direct ? l['pay.kpi.confirmed'] : s['finPaidIn'],
-                  value: formatTenge(sum?.capturedTenge),
-                ),
-                V31Kpi(
-                  key: const Key('kpi-fin-refunds'),
-                  label: widget.direct ? l['pay.kpi.returned'] : s['finRefundsSum'],
-                  value: formatTenge(sum?.refundedTenge),
-                ),
-                // Frame 127:247052 (direct payment) has four tiles; commission exists only with online payment.
-                if (!widget.direct)
-                  V31Kpi(
-                    key: const Key('kpi-fin-commission'),
-                    label: s['finThCommission'],
-                    value: formatTenge(sum?.commissionTenge),
-                  ),
-                V31Kpi(
-                  key: const Key('kpi-fin-errors'),
-                  label: l['pay.v31.errors'],
-                  value: sum == null ? '—' : '${sum.byStatus['failed'] ?? 0}',
-                  danger: (sum?.byStatus['failed'] ?? 0) > 0,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            V31Note(l['pay.v31.countersNote']),
-          ],
+          children: [if (!panelFits) _top(context), _kpis(context, sum), const SizedBox(height: 12), V31Note(l['pay.v31.countersNote'])],
         );
       },
       body: (context, page) => LayoutBuilder(
-        builder: (context, c) => wideTable(context, c.maxWidth)
-            ? _table(context, page.items, panelFits)
-            : Column(children: [for (final p in page.items) _card(context, p)]),
+        builder: (context, c) =>
+            wideTable(context, c.maxWidth) ? _table(context, page.items, panelFits) : Column(children: [for (final p in page.items) _card(context, p)]),
       ),
+    );
+  }
+
+  /// A phone shows errors second, beside the count (frame 127:286180).
+  Widget _kpis(BuildContext context, FinanceSummary? sum) {
+    final s = Strings.of(context);
+    final l = Loc.of(context);
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    final errors = V31Kpi(
+      key: const Key('kpi-fin-errors'),
+      label: l['pay.v31.errors'],
+      value: sum == null ? '—' : '${sum.byStatus['failed'] ?? 0}',
+      danger: (sum?.byStatus['failed'] ?? 0) > 0,
+    );
+    return V31KpiRow(
+      children: [
+        V31Kpi(key: const Key('kpi-fin-total'), label: phone ? l['pay.v31.phonePayments'] : s['finTotal'], value: sum == null ? '—' : '${sum.payments}'),
+        if (phone) errors,
+        V31Kpi(
+          key: const Key('kpi-fin-sum'),
+          label: phone ? l['pay.v31.phoneSum'] : (widget.direct ? l['pay.kpi.confirmed'] : s['finPaidIn']),
+          value: formatTenge(sum?.capturedTenge),
+        ),
+        V31Kpi(
+          key: const Key('kpi-fin-refunds'),
+          label: phone ? l['pay.v31.phoneReturned'] : (widget.direct ? l['pay.kpi.returned'] : s['finRefundsSum']),
+          value: formatTenge(sum?.refundedTenge),
+        ),
+        // Frame 127:247052 (direct payment) has four tiles; commission exists only with online payment.
+        if (!widget.direct) V31Kpi(key: const Key('kpi-fin-commission'), label: s['finThCommission'], value: formatTenge(sum?.commissionTenge)),
+        if (!phone) errors,
+      ],
     );
   }
 
@@ -220,17 +211,12 @@ class _PaymentsViewState extends State<PaymentsView> {
             key: Key('payment-${p.intentId}'),
             selected: panelFits && _selected == p.intentId,
             // The frame's panel has no close button: the selected row closes it.
-            onTap: () => panelFits
-                ? setState(() => _selected = _selected == p.intentId ? null : p.intentId)
-                : _open(p.intentId),
+            onTap: () => panelFits ? setState(() => _selected = _selected == p.intentId ? null : p.intentId) : _open(p.intentId),
             cells: [
               V31Cell('№${p.orderNumber} · ${p.serviceTitle}', sub: _under(l, p), strong: true),
               V31Cell(formatWhen(s.lang, p.createdAt.toLocal())),
               V31Cell(p.mode == 'direct' ? l['pay.v31.direct'] : l['pay.mode.online']),
-              V31Cell(
-                formatTenge(p.amountTenge),
-                sub: widget.direct ? null : '${s['finThCommission']} ${formatTenge(p.commissionTenge)}',
-              ),
+              V31Cell(formatTenge(p.amountTenge), sub: widget.direct ? null : '${s['finThCommission']} ${formatTenge(p.commissionTenge)}'),
               _tag(l, p),
             ],
           ),
@@ -241,21 +227,56 @@ class _PaymentsViewState extends State<PaymentsView> {
   Widget _card(BuildContext context, FinancePayment p) {
     final s = Strings.of(context);
     final l = Loc.of(context);
+    if (MediaQuery.sizeOf(context).width < 600) return _phoneRow(context, p);
     return V31ListCard(
       key: Key('payment-${p.intentId}'),
       title: '№${p.orderNumber} · ${p.serviceTitle}',
       trailing: formatTenge(p.amountTenge),
       lines: [
         _under(l, p),
-        [
-          formatWhen(s.lang, p.createdAt.toLocal()),
-          if (p.mode == 'direct') l['pay.v31.direct'],
-          if (p.method != null) methodLabel(l, p.method!),
-        ].join(' · '),
+        [formatWhen(s.lang, p.createdAt.toLocal()), if (p.mode == 'direct') l['pay.v31.direct'], if (p.method != null) methodLabel(l, p.method!)].join(' · '),
         if (!widget.direct) '${s['finThCommission']} ${formatTenge(p.commissionTenge)}',
       ],
       tag: _tag(l, p),
       onTap: () => _open(p.intentId),
+    );
+  }
+
+  /// The flat row of frame 127:286180: order, then date and state, the amount and a chevron.
+  Widget _phoneRow(BuildContext context, FinancePayment p) {
+    final s = Strings.of(context);
+    final l = Loc.of(context);
+    final z = ZV31.of(context);
+    final line = [
+      formatWhen(s.lang, p.createdAt.toLocal()),
+      directAwareStatus(l, p.status, mode: p.mode, confirmedByRole: p.confirmedByRole),
+      if (p.openReturns > 0) '${l['pay.openReturns']}: ${p.openReturns}',
+      if (!widget.direct) '${s['finThCommission']} ${formatTenge(p.commissionTenge)}',
+    ].join(' · ');
+    return InkWell(
+      key: Key('payment-${p.intentId}'),
+      onTap: () => _open(p.intentId),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('№${p.orderNumber} · ${p.serviceTitle}', style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                  const SizedBox(height: 2),
+                  Text(line, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(formatTenge(p.amountTenge), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+            const SizedBox(width: 8),
+            ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
+          ],
+        ),
+      ),
     );
   }
 
@@ -264,8 +285,6 @@ class _PaymentsViewState extends State<PaymentsView> {
     tone: paymentTone(p.status),
   );
 
-  String _under(Loc l, FinancePayment p) => [
-    p.partnerName,
-    if (p.openReturns > 0) '${l['pay.openReturns']}: ${p.openReturns}',
-  ].where((x) => x.isNotEmpty).join(' · ');
+  String _under(Loc l, FinancePayment p) =>
+      [p.partnerName, if (p.openReturns > 0) '${l['pay.openReturns']}: ${p.openReturns}'].where((x) => x.isNotEmpty).join(' · ');
 }

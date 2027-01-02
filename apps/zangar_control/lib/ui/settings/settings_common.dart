@@ -29,8 +29,7 @@ class SettingsChrome extends InheritedWidget {
     return SettingsChrome(nav: nav, bell: bell, child: screen);
   }
 
-  static SettingsChrome? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<SettingsChrome>();
+  static SettingsChrome? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SettingsChrome>();
 
   @override
   bool updateShouldNotify(SettingsChrome old) => nav != old.nav || bell != old.bell;
@@ -42,9 +41,16 @@ bool settingsPhone(BuildContext context) => MediaQuery.sizeOf(context).width < 6
 /// A screen pushed from the shell: app bar with back. Over the phone shell it keeps the shell's title bar, bell and
 /// bottom tabs instead.
 class SubpageScaffold extends StatelessWidget {
-  const SubpageScaffold({super.key, required this.title, required this.body, this.isDirty});
+  const SubpageScaffold({super.key, required this.title, required this.body, this.isDirty, this.back = false, this.footer});
   final String title;
   final Widget body;
+
+  /// Over the phone shell: the back arrow with the centred title (frames 9647:596998, 9647:597301) instead of the
+  /// title with the bell.
+  final bool back;
+
+  /// Pinned under the scrolling body, over the bottom tabs.
+  final Widget? footer;
 
   /// Unsaved input that a bottom tab must ask about; system Back is guarded by the screen itself.
   final bool Function()? isDirty;
@@ -67,21 +73,26 @@ class SubpageScaffold extends StatelessWidget {
       backgroundColor: ZV31.of(context).bg,
       appBar: chrome == null
           ? AppBar(title: Text(title))
+          : back
+          ? controlPhoneBackBar(context, title: title, onBack: () => Navigator.of(context).maybePop())
           : controlPhoneBar(
               context,
               title: title,
-              bell: bell == null
-                  ? null
-                  : NotificationsBell(
-                      key: bell.key,
-                      feed: bell.feed,
-                      onPressed: () => _leave(context, bell.onPressed),
-                    ),
+              bell: bell == null ? null : NotificationsBell(key: bell.key, feed: bell.feed, onPressed: () => _leave(context, bell.onPressed)),
             ),
-      bottomNavigationBar: chrome == null
-          ? null
-          : ControlPhoneNav(tabs: chrome.nav.tabs, onSelected: (i) => _leave(context, () => chrome.nav.onSelected(i))),
-      body: body,
+      bottomNavigationBar: chrome == null ? null : ControlPhoneNav(tabs: chrome.nav.tabs, onSelected: (i) => _leave(context, () => chrome.nav.onSelected(i))),
+      body: footer == null
+          ? body
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: body),
+                SafeArea(
+                  top: false,
+                  child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), child: footer),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -89,10 +100,12 @@ class SubpageScaffold extends StatelessWidget {
 /// A pushed settings screen: one scrolling column of at most 920 px in a [SubpageScaffold]. On a phone the children
 /// bring their own side padding ([SettingsInset]), so that rows and dividers run edge to edge.
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.title, required this.children, this.isDirty});
+  const SettingsPage({super.key, required this.title, required this.children, this.isDirty, this.back = false, this.footer});
   final String title;
   final List<Widget> children;
   final bool Function()? isDirty;
+  final bool back;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +113,8 @@ class SettingsPage extends StatelessWidget {
     return SubpageScaffold(
       title: title,
       isDirty: isDirty,
+      back: back,
+      footer: footer,
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -126,8 +141,7 @@ class SettingsInset extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      settingsPhone(context) ? Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child) : child;
+  Widget build(BuildContext context) => settingsPhone(context) ? Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child) : child;
 }
 
 /// The muted line above the rows of a phone frame.
@@ -163,7 +177,11 @@ class SettingsRow extends StatelessWidget {
             ? null
             : ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.42),
-                child: Text(value!, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                child: Text(
+                  value!,
+                  textAlign: TextAlign.end,
+                  style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+                ),
               ),
       ),
     );
@@ -172,11 +190,7 @@ class SettingsRow extends StatelessWidget {
 
 /// Loading placeholder, or the localized failure with a retry.
 class SettingsPending extends StatelessWidget {
-  const SettingsPending({
-    super.key,
-    required this.error,
-    required this.onRetry,
-  });
+  const SettingsPending({super.key, required this.error, required this.onRetry});
   final Object? error;
   final VoidCallback onRetry;
 

@@ -89,28 +89,34 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('reviews: the queue first, then published, complaints and analytics', (t) async {
+  testWidgets('reviews: the queue first, then published and complaints; no sheet behind the chips', (t) async {
     final api = FakeReviews()..items = [_review('r1', false), _review('r2', true)];
     await _pump(t, ReviewsScreen(api: api));
     expect(find.text('Не опубликованы · 1'), findsOneWidget);
     expect(find.text('Оценка 1 из 5'), findsOneWidget);
     expect(find.byKey(const Key('review-r2')), findsNothing);
+    expect(find.byKey(const Key('queue-more')), findsNothing);
     await _tap(t, 'reviews-filter-published');
-    expect(find.byKey(const Key('review-r2')), findsOneWidget);
-    await _tap(t, 'queue-more');
-    await _tap(t, 'reviews-filter-all');
-    expect(find.byKey(const Key('review-r1')), findsOneWidget);
     expect(find.byKey(const Key('review-r2')), findsOneWidget);
     await _tap(t, 'reviews-complaints');
     expect(find.byKey(const Key('rc-body')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('reviews: analytics opens from the sheet', (t) async {
-    await _pump(t, ReviewsScreen(api: FakeReviews()));
-    await _tap(t, 'queue-more');
-    await _tap(t, 'reviews-analytics');
-    expect(find.byKey(const Key('ra-average')), findsOneWidget);
+  testWidgets('one review: facts, the open complaint of the company and the decision (Figma 127:252166)', (t) async {
+    final api = FakeReviews()..items = [_review('rv1', false)];
+    await _pump(t, ReviewsScreen(api: api));
+    await _tap(t, 'review-rv1');
+    expect(find.text('Отзыв №Z-1'), findsOneWidget);
+    expect(find.text('1 из 5'), findsOneWidget);
+    expect(find.text('«Долго»'), findsOneWidget);
+    expect(find.text('Жалоба компании'), findsOneWidget);
+    expect(find.text('Оскорбления'), findsOneWidget);
+    expect(find.byKey(const Key('rc-decide-c1')), findsOneWidget);
+    expect(find.text('Опубликовать'), findsOneWidget);
+    expect(find.text('Скрыть'), findsNothing);
+    await _tap(t, 'shell-back');
+    expect(find.byKey(const Key('review-rv1')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -143,6 +149,8 @@ void main() {
     for (final screen in screens) {
       await _pump(t, KeyedSubtree(key: UniqueKey(), child: screen), size: const Size(360, 780), locale: 'kk');
       expect(t.takeException(), isNull, reason: '$screen');
+      // The company, review and disputes frames draw no sheet chip.
+      if (find.byKey(const Key('queue-more')).evaluate().isEmpty) continue;
       await _tap(t, 'queue-more');
       expect(find.byKey(const Key('queue-sheet')), findsOneWidget);
       expect(t.takeException(), isNull, reason: '$screen sheet');

@@ -176,7 +176,7 @@ class HomeServicesRouter {
       key: const Key('section-specialists'),
       // The queue of connection requests (127:246117); the directory is a tab of «Companies».
       builder: (context) => Scaffold(
-        body: SpecialistModerationView(api: ControlBackends.maybeOf(context)!.specialistRequests!, tabs: const []),
+        body: SpecialistModerationView(api: ControlBackends.maybeOf(context)!.specialistRequests!, tabs: const [], partners: shell.partners),
       ),
     ),
     ControlSection.orders => OrdersScreen(
@@ -276,6 +276,8 @@ class HomeServicesRouter {
         ? AdminsScreen(key: const Key('section-admins'), access: shell.access!)
         : _blocked(s, ControlSection.admins, Icons.admin_panel_settings_outlined, 'blockedAdmins'),
     ControlSection.settings => ProfileScreen(
+      // The security section holds the account rows when it is on the menu.
+      accountElsewhere: shell.accountSecurity != null,
       settings: shell.settings,
       onSignOut: shell.onSignOut,
       catalog: shell.catalog,

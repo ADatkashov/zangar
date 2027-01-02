@@ -2,6 +2,7 @@
 const catalogV31 = <String, Map<String, String>>{
   'ru': {
     'city': 'Город',
+    'citiesTab': 'Города',
     'company': 'Компания',
     'category': 'Категория',
     'status': 'Статус',
@@ -31,6 +32,8 @@ const catalogV31 = <String, Map<String, String>>{
     'centreLon': 'Долгота центра',
     'cityOpen': 'Город доступен клиентам',
     'total': 'Всего городов',
+    'cityActive': 'Активен',
+    'cityOff': 'Выключен',
     'activeCount': 'активных',
     'boxed': 'с границами',
     'durationHint': 'Целое число от 15 до 480',
@@ -40,6 +43,7 @@ const catalogV31 = <String, Map<String, String>>{
   },
   'kk': {
     'city': 'Қала',
+    'citiesTab': 'Қалалар',
     'company': 'Компания',
     'category': 'Санат',
     'status': 'Күйі',
@@ -69,6 +73,8 @@ const catalogV31 = <String, Map<String, String>>{
     'centreLon': 'Орталық бойлығы',
     'cityOpen': 'Қала клиенттерге қолжетімді',
     'total': 'Барлық қала',
+    'cityActive': 'Белсенді',
+    'cityOff': 'Өшірулі',
     'activeCount': 'белсенді',
     'boxed': 'шекарасы бар',
     'durationHint': '15 пен 480 аралығындағы бүтін сан',
@@ -78,6 +84,7 @@ const catalogV31 = <String, Map<String, String>>{
   },
   'en': {
     'city': 'City',
+    'citiesTab': 'Cities',
     'company': 'Company',
     'category': 'Category',
     'status': 'Status',
@@ -107,6 +114,8 @@ const catalogV31 = <String, Map<String, String>>{
     'centreLon': 'Centre longitude',
     'cityOpen': 'City is available to clients',
     'total': 'Cities',
+    'cityActive': 'Active',
+    'cityOff': 'Off',
     'activeCount': 'active',
     'boxed': 'with bounds',
     'durationHint': 'A whole number from 15 to 480',

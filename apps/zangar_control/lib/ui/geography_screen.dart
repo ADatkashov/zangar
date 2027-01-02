@@ -90,7 +90,11 @@ class _GeographyScreenState extends State<GeographyScreen> {
   Future<void> _showCity(Strings s, CityAdminRow c) async {
     // A full page inside the shell (reference: «Настройки города»), not a sheet.
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => UnsavedChangesGuard(child: _CitySheet(api: widget.api, city: c))),
+      MaterialPageRoute<bool>(
+        builder: (_) => UnsavedChangesGuard(
+          child: _CitySheet(api: widget.api, city: c),
+        ),
+      ),
     );
     if (saved == true && mounted) _load();
   }
@@ -145,10 +149,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (tabs != null) ...[
-                    tabs,
-                    const SizedBox(height: 12),
-                  ],
+                  if (tabs != null) ...[tabs, const SizedBox(height: 12)],
                   Expanded(child: body),
                 ],
               ),
@@ -157,9 +158,13 @@ class _GeographyScreenState extends State<GeographyScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // The zones frame has no description under the title.
-              if (_tab != 1) SectionHeader(title: s['tabGeography'], subtitle: s['geoSubtitle']),
-              if (tabs != null) Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: tabs),
+              // The phone frames (9615:422243, 9649:442352, 9649:443643) have no description under the title.
+              if (!isCompactWidth(context) && _tab != 1) SectionHeader(title: s['tabGeography'], subtitle: s['geoSubtitle']),
+              if (tabs != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+                  child: tabs,
+                ),
               Expanded(child: body),
             ],
           );
@@ -170,9 +175,14 @@ class _GeographyScreenState extends State<GeographyScreen> {
 
   Widget _geoTab(Strings s, List<CityAdminRow>? all) {
     if (all == null) return _loading ? const Center(child: CircularProgressIndicator()) : _errorBody(s);
-    final cities = [for (final c in all) if (c.active) c];
+    final cities = [
+      for (final c in all)
+        if (c.active) c,
+    ];
     if (cities.isEmpty) {
-      return SingleChildScrollView(child: ZV31State.empty(key: const Key('geo-no-cities'), title: Loc.of(context)['gzNoCities']));
+      return SingleChildScrollView(
+        child: ZV31State.empty(key: const Key('geo-no-cities'), title: Loc.of(context)['gzNoCities']),
+      );
     }
     return _tab == 1
         ? GeoZonesView(key: const Key('geo-zones'), api: _geo!, catalog: widget.api, cities: cities, canEdit: ControlAccess.canEditCatalog(widget.access))
@@ -229,11 +239,8 @@ class _GeographyScreenState extends State<GeographyScreen> {
     );
   }
 
-  Widget _listBody(Strings s, List<CityAdminRow> all) => CityCardsView(
-    cities: all,
-    onRefresh: _load,
-    onOpen: AccessScope.can(_themed!, Perm.catalogWrite) ? (c) => _showCity(s, c) : null,
-  );
+  Widget _listBody(Strings s, List<CityAdminRow> all) =>
+      CityCardsView(cities: all, onRefresh: _load, onOpen: AccessScope.can(_themed!, Perm.catalogWrite) ? (c) => _showCity(s, c) : null);
 }
 
 class _CitySheet extends StatefulWidget {
@@ -318,19 +325,21 @@ class _CitySheetState extends State<_CitySheet> {
       _error = false;
     });
     try {
-      await widget.api.saveCity(CityAdminRow(
-        slug: widget.city.slug,
-        nameRu: _ru.text,
-        nameKk: _kk.text,
-        nameEn: _en.text,
-        active: _active,
-        centerLat: _num(_clat),
-        centerLon: _num(_clon),
-        south: widget.city.south,
-        west: widget.city.west,
-        north: widget.city.north,
-        east: widget.city.east,
-      ));
+      await widget.api.saveCity(
+        CityAdminRow(
+          slug: widget.city.slug,
+          nameRu: _ru.text,
+          nameKk: _kk.text,
+          nameEn: _en.text,
+          active: _active,
+          centerLat: _num(_clat),
+          centerLon: _num(_clon),
+          south: widget.city.south,
+          west: widget.city.west,
+          north: widget.city.north,
+          east: widget.city.east,
+        ),
+      );
       if (!mounted) return;
       if (widget.onSaved == null) {
         Navigator.of(context).pop(true);
@@ -374,13 +383,21 @@ class _CitySheetState extends State<_CitySheet> {
     ];
     Widget pair(Widget a, Widget b) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [Expanded(child: a), const SizedBox(width: 12), Expanded(child: b)],
+      children: [
+        Expanded(child: a),
+        const SizedBox(width: 12),
+        Expanded(child: b),
+      ],
     );
     final centreLat = _field(z.ink, 'geo-f-clat', _clat, catText(context, 'centreLat'));
     final centreLon = _field(z.ink, 'geo-f-clon', _clon, catText(context, 'centreLon'));
     final invalid = _validCoordinates
         ? null
-        : Text(s['geoCentreInvalid'], key: const Key('geo-invalid'), style: ZV31Text.caption.copyWith(color: z.dangerFg));
+        : Text(
+            s['geoCentreInvalid'],
+            key: const Key('geo-invalid'),
+            style: ZV31Text.caption.copyWith(color: z.dangerFg),
+          );
     final status = V31Toggle(
       label: catText(context, 'cityOpen'),
       value: _active,
@@ -390,7 +407,13 @@ class _CitySheetState extends State<_CitySheet> {
         _changed();
       },
     );
-    final error = _error ? Text(s['dirActionFailed'], key: const Key('geo-f-error'), style: ZV31Text.body.copyWith(color: z.dangerFg)) : null;
+    final error = _error
+        ? Text(
+            s['dirActionFailed'],
+            key: const Key('geo-f-error'),
+            style: ZV31Text.body.copyWith(color: z.dangerFg),
+          )
+        : null;
     final save = FilledButton(
       key: const Key('geo-save'),
       style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),

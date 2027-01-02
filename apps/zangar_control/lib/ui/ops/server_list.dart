@@ -137,8 +137,7 @@ class ServerListState<P> extends State<ServerList<P>> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: widget.topics, onRefresh: _reloadSilently, child: _list(context));
+  Widget build(BuildContext context) => RealtimeRefresh(topics: widget.topics, onRefresh: _reloadSilently, child: _list(context));
 
   Widget _list(BuildContext context) {
     final l = Loc.of(context);
@@ -172,7 +171,11 @@ class ServerListState<P> extends State<ServerList<P>> {
                       )
                 else if (widget.count(data) == 0)
                   if (widget.bare) _none() else SizedBox(height: 240, child: _none())
-                else ...[widget.body(context, data), _pager(data)],
+                else ...[
+                  widget.body(context, data),
+                  // V3.1 frames draw no footer under a list that fits one page.
+                  if (!widget.bare || widget.total(data) > widget.sizes.first) _pager(data),
+                ],
               ],
             ),
           ),
@@ -182,8 +185,7 @@ class ServerListState<P> extends State<ServerList<P>> {
   }
 
   /// V3.1 builds the whole page at once, so rows below a tall phone header exist before they are scrolled to.
-  List<Widget> _sections(List<Widget> parts) =>
-      widget.bare ? [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts)] : parts;
+  List<Widget> _sections(List<Widget> parts) => widget.bare ? [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts)] : parts;
 
   Widget _failed(Loc l, Object error, bool denied) {
     final key = Key(denied ? 'ops-forbidden' : 'ops-error');
@@ -204,12 +206,7 @@ class ServerListState<P> extends State<ServerList<P>> {
   }
 
   Widget _none() => widget.bare
-      ? ZV31State.empty(
-          key: const Key('ops-empty'),
-          title: widget.emptyText,
-          body: widget.emptyBody,
-          glyph: widget.emptyGlyph,
-        )
+      ? ZV31State.empty(key: const Key('ops-empty'), title: widget.emptyText, body: widget.emptyBody, glyph: widget.emptyGlyph)
       : ZStateView(key: const Key('ops-empty'), icon: Icons.inbox_outlined, title: widget.emptyText);
 
   Widget _frame({required Widget child}) => widget.bare ? child : ListCard(child: child);

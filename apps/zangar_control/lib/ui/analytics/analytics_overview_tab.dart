@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../../analytics/analytics_sample.dart';
 import '../../orders/orders_api.dart';
@@ -14,14 +15,7 @@ import 'analytics_charts.dart';
 /// Overview tab (frame 127:247142): period, five figures, the last 14 days, categories and top companies, over the
 /// loaded newest-first samples.
 class AnalyticsOverviewTab extends StatelessWidget {
-  const AnalyticsOverviewTab({
-    super.key,
-    required this.sample,
-    required this.orders,
-    required this.days,
-    required this.onDays,
-    this.csv,
-  });
+  const AnalyticsOverviewTab({super.key, required this.sample, required this.orders, required this.days, required this.onDays, this.csv});
   final AnalyticsSample sample;
   final List<ControlOrder> orders;
 
@@ -42,11 +36,12 @@ class AnalyticsOverviewTab extends StatelessWidget {
     final s = Strings.of(context);
     final l = Loc.of(context);
     final from = DateTime.now().subtract(Duration(days: days));
-    final inPeriod = [for (final o in orders) if (o.createdAt.isAfter(from)) o];
+    final inPeriod = [
+      for (final o in orders)
+        if (o.createdAt.isAfter(from)) o,
+    ];
     final completed = inPeriod.where((o) => o.status == 'completed').length;
-    final lost = inPeriod.where((o) => o.status == 'cancelled' || o.status == 'declined').length;
     final doneShare = inPeriod.isEmpty ? 0 : (completed * 100 / inPeriod.length).round();
-    final lostShare = inPeriod.isEmpty ? 0 : (lost * 100 / inPeriod.length).round();
 
     final byCategory = <String, int>{};
     final byPartner = <String, int>{};
@@ -58,16 +53,12 @@ class AnalyticsOverviewTab extends StatelessWidget {
 
     final anchor = orders.isEmpty
         ? DateTime.now()
-        : orders
-              .map((o) => DateTime(o.createdAt.year, o.createdAt.month, o.createdAt.day))
-              .reduce((a, b) => a.isAfter(b) ? a : b);
+        : orders.map((o) => DateTime(o.createdAt.year, o.createdAt.month, o.createdAt.day)).reduce((a, b) => a.isAfter(b) ? a : b);
     final daily = dailyCounts(orders, _days, DateTime.now());
     final dates = [for (var i = 0; i < _days; i++) DateTime(anchor.year, anchor.month, anchor.day - (_days - 1 - i))];
     final paid = [
       for (final p in sample.payments)
-        if (const {'succeeded', 'partially_refunded', 'refunded'}.contains(p.status) &&
-            (p.createdAt?.isAfter(from) ?? true))
-          p,
+        if (const {'succeeded', 'partially_refunded', 'refunded'}.contains(p.status) && (p.createdAt?.isAfter(from) ?? true)) p,
     ];
     final turnover = paid.fold<int>(0, (a, p) => a + p.amountTenge);
     final averagePayment = paid.isEmpty ? null : (turnover / paid.length).round();
@@ -94,7 +85,6 @@ class AnalyticsOverviewTab extends StatelessWidget {
 
     final gutter = v31Gutter(context);
     const gap = SizedBox(height: 12);
-    final phone = MediaQuery.sizeOf(context).width < 600;
     final export = csv;
     return ListView(
       key: const Key('ana-scroll'),
@@ -126,20 +116,9 @@ class AnalyticsOverviewTab extends StatelessWidget {
               children: [
                 V31Kpi(key: const Key('kpi-ana-orders'), label: s['anaOrders'], value: '${inPeriod.length}'),
                 V31Kpi(key: const Key('kpi-ana-done'), label: s['anaDoneShare'], value: '$doneShare%'),
-                V31Kpi(
-                  key: const Key('kpi-ana-gmv'),
-                  label: l['pay.v31.turnoverPaid'],
-                  value: formatTenge(turnover),
-                ),
+                V31Kpi(key: const Key('kpi-ana-gmv'), label: l['pay.v31.turnoverPaid'], value: formatTenge(turnover)),
                 V31Kpi(key: const Key('kpi-ana-average'), label: s['anaAverage'], value: formatTenge(averagePayment)),
-                V31Kpi(
-                  key: const Key('kpi-ana-repeat'),
-                  label: l['pay.v31.repeat'],
-                  value: repeat == null ? '—' : '$repeat%',
-                ),
-                // The phone frame (9615:422217) also shows the share lost.
-                if (phone)
-                  V31Kpi(key: const Key('kpi-ana-cancelled'), label: s['anaCancelled'], value: '$lostShare%'),
+                V31Kpi(key: const Key('kpi-ana-repeat'), label: l['pay.v31.repeat'], value: repeat == null ? '—' : '$repeat%'),
               ],
             ),
             gap,
@@ -164,6 +143,53 @@ class AnalyticsOverviewTab extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// The phone overview (frame 9615:422217): four figures over everything loaded, with no period, chart or export.
+class AnalyticsOverviewPhone extends StatelessWidget {
+  const AnalyticsOverviewPhone({super.key, required this.sample, required this.orders});
+  final AnalyticsSample sample;
+  final List<ControlOrder> orders;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    String share(bool Function(ControlOrder o) test) => orders.isEmpty ? '—' : '${(orders.where(test).length * 100 / orders.length).round()} %';
+    final paid = [
+      for (final p in sample.payments)
+        if (const {'succeeded', 'partially_refunded', 'refunded'}.contains(p.status)) p.amountTenge,
+    ];
+    final average = paid.isEmpty ? null : (paid.fold<int>(0, (a, b) => a + b) / paid.length).round();
+    Widget row(String key, String label, String value) => Container(
+      key: Key(key),
+      constraints: const BoxConstraints(minHeight: 74),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Text(label, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+          ),
+          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: Text(value, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
+        ],
+      ),
+    );
+    return ListView(
+      key: const Key('ana-scroll'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(s['anaPhoneNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        ),
+        row('kpi-ana-orders', s['anaOrders'], '${orders.length}'),
+        row('kpi-ana-done', s['anaDoneShare'], share((o) => o.status == 'completed')),
+        row('kpi-ana-average', s['anaAverage'], formatTenge(average)),
+        row('kpi-ana-cancelled', s['anaPhoneLost'], share((o) => o.status == 'cancelled' || o.status == 'declined')),
       ],
     );
   }

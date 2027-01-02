@@ -143,15 +143,16 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
                 controller: _note,
                 maxLength: 1000,
                 maxLines: 3,
-                decoration: InputDecoration(hintText: s['commNoteHint']),
+                decoration: InputDecoration(hintText: orderV31Text(context, 'noteHint'), counterText: ''),
               ),
               if (_noteError != null)
                 Text(_noteError!, key: const Key('comm-note-error'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
               const SizedBox(height: 8),
-              FilledButton(
+              FilledButton.icon(
                 key: const Key('comm-note-add'),
                 onPressed: _saving ? null : _addNote,
-                child: Text(s['commAddNote']),
+                icon: const ZV31Icon(ZV31Glyph.plus, size: 20),
+                label: Text(s['commAddNote']),
               ),
             ],
           );
@@ -229,10 +230,10 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
   }
 
   static ZV31Glyph _glyph(String kind) => switch (kind) {
-    'order_event' => ZV31Glyph.clock,
-    'internal_note' => ZV31Glyph.info,
+    'order_event' => ZV31Glyph.clipboard,
+    'internal_note' => ZV31Glyph.shield,
     _ when kind.contains('dispute') => ZV31Glyph.alert,
-    _ when kind.contains('call') => ZV31Glyph.bell,
-    _ => ZV31Glyph.inbox,
+    _ when kind.contains('call') => ZV31Glyph.phone,
+    _ => ZV31Glyph.chat,
   };
 }

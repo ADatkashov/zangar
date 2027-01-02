@@ -13,14 +13,7 @@ PTag _status(BuildContext context, CityAdminRow c) =>
 
 /// Desktop (127:246827): the city table with the selected city beside it.
 class CityTableView extends StatelessWidget {
-  const CityTableView({
-    super.key,
-    required this.onRefresh,
-    required this.cities,
-    required this.selected,
-    required this.panel,
-    required this.onSelect,
-  });
+  const CityTableView({super.key, required this.onRefresh, required this.cities, required this.selected, required this.panel, required this.onSelect});
 
   final Future<void> Function() onRefresh;
   final List<CityAdminRow> cities;
@@ -40,41 +33,43 @@ class CityTableView extends StatelessWidget {
             children: [
               Expanded(
                 child: cities.isEmpty
-                    ? SingleChildScrollView(child: ZV31State.empty(key: const Key('geo-empty'), title: s['geoEmpty']))
+                    ? SingleChildScrollView(
+                        child: ZV31State.empty(key: const Key('geo-empty'), title: s['geoEmpty']),
+                      )
                     : RefreshIndicator(
                         onRefresh: onRefresh,
                         child: ListView(
-                        key: const Key('geo-scroll'),
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: [
-                          V31Table(
-                            columns: [
-                              V31Column(catText(context, 'city'), flex: 1),
-                              V31Column(catText(context, 'code'), width: 130),
-                              V31Column(catText(context, 'centre'), width: 210),
-                              V31Column(catText(context, 'status'), width: 140),
-                            ],
-                            rows: [
-                              for (final c in cities)
-                                V31Row(
-                                  key: Key('geo-city-${c.slug}'),
-                                  selected: c.slug == selected?.slug,
-                                  onTap: () => onSelect(c),
-                                  cells: [
-                                    V31Cell(c.name(s.lang), strong: true, sub: '${c.nameKk} · ${c.nameEn}'),
-                                    V31Cell(c.slug),
-                                    V31Cell(
-                                      c.centerLat != null && c.centerLon != null
-                                          ? '${c.centerLat!.toStringAsFixed(3)}, ${c.centerLon!.toStringAsFixed(3)}'
-                                          : '—',
-                                    ),
-                                    _status(context, c),
-                                  ],
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
+                          key: const Key('geo-scroll'),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            V31Table(
+                              columns: [
+                                V31Column(catText(context, 'city'), flex: 1),
+                                V31Column(catText(context, 'code'), width: 130),
+                                V31Column(catText(context, 'centre'), width: 210),
+                                V31Column(catText(context, 'status'), width: 140),
+                              ],
+                              rows: [
+                                for (final c in cities)
+                                  V31Row(
+                                    key: Key('geo-city-${c.slug}'),
+                                    selected: c.slug == selected?.slug,
+                                    onTap: () => onSelect(c),
+                                    cells: [
+                                      V31Cell(c.name(s.lang), strong: true, sub: '${c.nameKk} · ${c.nameEn}'),
+                                      V31Cell(c.slug),
+                                      V31Cell(
+                                        c.centerLat != null && c.centerLon != null
+                                            ? '${c.centerLat!.toStringAsFixed(3)}, ${c.centerLon!.toStringAsFixed(3)}'
+                                            : '—',
+                                      ),
+                                      _status(context, c),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
               ),
             ],
@@ -134,34 +129,25 @@ class CityCardsView extends StatelessWidget {
                 style: ZV31Text.caption.copyWith(color: z.inkMuted),
               ),
             ),
+            // Flat rows with the state in words (frame 9615:422243).
             for (final c in cities)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, 8),
-                child: PCard(
-                  clip: true,
-                  padding: EdgeInsets.zero,
-                  child: InkWell(
-                    key: Key('geo-city-${c.slug}'),
-                    onTap: onOpen == null ? null : () => onOpen!(c),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: V31Cell(
-                              c.name(s.lang),
-                              strong: true,
-                              sub: [
-                                c.slug,
-                                if (c.centerLat != null && c.centerLon != null) '${cityCoord(c.centerLat)}, ${cityCoord(c.centerLon)}',
-                              ].join(' · '),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(child: _status(context, c)),
-                        ],
+              InkWell(
+                key: Key('geo-city-${c.slug}'),
+                onTap: onOpen == null ? null : () => onOpen!(c),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: V31Cell(
+                          c.name(s.lang),
+                          strong: true,
+                          sub: [c.slug, if (c.centerLat != null && c.centerLon != null) '${cityCoord(c.centerLat)}, ${cityCoord(c.centerLon)}'].join(' · '),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Text(catText(context, c.active ? 'cityActive' : 'cityOff'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                    ],
                   ),
                 ),
               ),
@@ -218,7 +204,9 @@ class CityFormPage extends StatelessWidget {
     final coords = _card(z, s['geoCentre'], coordinates);
     final actions = Row(
       children: [
-        Expanded(child: OutlinedButton(key: const Key('geo-cancel'), style: outlineButton(context), onPressed: onCancel, child: Text(s['cancel']))),
+        Expanded(
+          child: OutlinedButton(key: const Key('geo-cancel'), style: outlineButton(context), onPressed: onCancel, child: Text(s['cancel'])),
+        ),
         const SizedBox(width: ZSpace.sm),
         Expanded(child: save),
       ],
@@ -234,7 +222,14 @@ class CityFormPage extends StatelessWidget {
                 Row(
                   children: [
                     IconButton(key: const Key('geo-back'), icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop(false)),
-                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.title.copyWith(color: z.ink))),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ZV31Text.title.copyWith(color: z.ink),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: ZSpace.sm),
@@ -247,9 +242,20 @@ class CityFormPage extends StatelessWidget {
                       Expanded(flex: 2, child: visibility),
                     ],
                   )
-                else ...[general, visibility, coords],
-                if (error != null) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: error),
-                Align(alignment: Alignment.centerRight, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: actions)),
+                else ...[
+                  general,
+                  visibility,
+                  coords,
+                ],
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                    child: error,
+                  ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: actions),
+                ),
               ],
             ),
           ),

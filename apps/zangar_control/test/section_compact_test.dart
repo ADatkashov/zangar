@@ -63,7 +63,8 @@ void main() {
         t.getTopRight(find.byKey(const Key('kpi-ana-done'))).dx,
         lessThanOrEqualTo(360),
       );
-      expect(find.byKey(const Key('tabs-more-hint')), findsOneWidget);
+      // One chip, as frame 9615:422217 draws it.
+      expect(find.byKey(const Key('tabs-more-hint')), findsNothing);
     },
   );
 }

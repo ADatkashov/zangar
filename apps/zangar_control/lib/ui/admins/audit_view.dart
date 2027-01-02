@@ -55,13 +55,8 @@ class _AuditViewState extends State<AuditView> {
     super.dispose();
   }
 
-  void _apply() => setState(() => _applied = _draft = (
-    action: _draft.action,
-    actor: _actor.text.trim(),
-    target: _target.text.trim(),
-    from: _draft.from,
-    to: _draft.to,
-  ));
+  void _apply() =>
+      setState(() => _applied = _draft = (action: _draft.action, actor: _actor.text.trim(), target: _target.text.trim(), from: _draft.from, to: _draft.to));
 
   void _reset() {
     _actor.clear();
@@ -78,13 +73,15 @@ class _AuditViewState extends State<AuditView> {
       lastDate: now.add(const Duration(days: 1)),
     );
     if (d == null || !mounted) return;
-    setState(() => _draft = (
-      action: _draft.action,
-      actor: _draft.actor,
-      target: _draft.target,
-      from: from ? d : _draft.from,
-      to: from ? _draft.to : DateTime(d.year, d.month, d.day, 23, 59, 59),
-    ));
+    setState(
+      () => _draft = (
+        action: _draft.action,
+        actor: _draft.actor,
+        target: _draft.target,
+        from: from ? d : _draft.from,
+        to: from ? _draft.to : DateTime(d.year, d.month, d.day, 23, 59, 59),
+      ),
+    );
   }
 
   Future<({int total, List<AuditEntry> items})> _fetch(int offset, int limit) => widget.api.auditLog(
@@ -146,9 +143,7 @@ class _AuditViewState extends State<AuditView> {
               ),
               SizedBox(
                 width: v31SideWidth,
-                child: current == null
-                    ? null
-                    : Padding(padding: const EdgeInsets.fromLTRB(0, 16, 0, 24), child: _panel(context, s, current)),
+                child: current == null ? null : Padding(padding: const EdgeInsets.fromLTRB(0, 16, 0, 24), child: _panel(context, s, current)),
               ),
               const SizedBox(width: 24),
             ],
@@ -171,7 +166,10 @@ class _AuditViewState extends State<AuditView> {
             : Column(
                 children: [
                   for (final e in items)
-                    Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: _card(context, s, e)),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                      child: _card(context, s, e),
+                    ),
                 ],
               ),
       ),
@@ -179,13 +177,7 @@ class _AuditViewState extends State<AuditView> {
   }
 
   void _draftWith({String? action, bool keepAction = true, DateTime? from, DateTime? to}) => setState(
-    () => _draft = (
-      action: keepAction ? _draft.action : action,
-      actor: _draft.actor,
-      target: _draft.target,
-      from: from ?? _draft.from,
-      to: to ?? _draft.to,
-    ),
+    () => _draft = (action: keepAction ? _draft.action : action, actor: _draft.actor, target: _draft.target, from: from ?? _draft.from, to: to ?? _draft.to),
   );
 
   /// The frames filter by pills; a value that has to be typed is asked in a dialog and applied at once.
@@ -206,12 +198,7 @@ class _AuditViewState extends State<AuditView> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(cancel)),
-          FilledButton(
-            key: const Key('audit-ask-ok'),
-            style: inlineButton,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(find),
-          ),
+          FilledButton(key: const Key('audit-ask-ok'), style: inlineButton, onPressed: () => Navigator.of(context).pop(true), child: Text(find)),
         ],
       ),
     );
@@ -232,11 +219,7 @@ class _AuditViewState extends State<AuditView> {
     child: V31Menu(
       prefix: 'audit-action',
       label: _changes ? s['adAuditChanges'] : (_draft.action == null ? s['adFilterAction'] : s.action(_draft.action!)),
-      options: [
-        (null, s['adAllActions']),
-        for (final a in auditActions) (a, s.action(a)),
-        (_changesValue, s['adAuditChanges']),
-      ],
+      options: [(null, s['adAllActions']), for (final a in auditActions) (a, s.action(a)), (_changesValue, s['adAuditChanges'])],
       selected: _changes ? _changesValue : _draft.action,
       onSelected: (v) {
         setState(() => _changes = v == _changesValue);
@@ -280,18 +263,14 @@ class _AuditViewState extends State<AuditView> {
             ],
             child: IgnorePointer(
               child: V31Pill(
-                label: _draft.from == null && _draft.to == null
-                    ? own['period']
-                    : '${_date(_draft.from)} – ${_date(_draft.to)}',
+                label: _draft.from == null && _draft.to == null ? own['period'] : '${_date(_draft.from)} – ${_date(_draft.to)}',
                 selected: _draft.from != null || _draft.to != null,
                 chevron: true,
               ),
             ),
           ),
-          if (_draft != _applied)
-            TextButton(key: const Key('audit-apply'), onPressed: _apply, child: Text(s['adApply'])),
-          if (_draft != _none || _applied != _none)
-            TextButton(key: const Key('audit-reset'), onPressed: _reset, child: Text(s['adReset'])),
+          if (_draft != _applied) TextButton(key: const Key('audit-apply'), onPressed: _apply, child: Text(s['adApply'])),
+          if (_draft != _none || _applied != _none) TextButton(key: const Key('audit-reset'), onPressed: _reset, child: Text(s['adReset'])),
         ],
       ),
     );
@@ -351,8 +330,10 @@ class _AuditViewState extends State<AuditView> {
     );
   }
 
-  /// The recorded values as the server sent them.
-  static String _state(Map<String, dynamic> values) => [for (final e in values.entries) '${e.key}: ${e.value}'].join('\n');
+  /// The recorded values as the server sent them; the block flag is said in words.
+  static String _state(SettingsV31Strings own, Map<String, dynamic> values) => [
+    for (final e in values.entries) e.key == 'blocked' && e.value is bool ? own[e.value == true ? 'stateBlocked' : 'stateNotBlocked'] : '${e.key}: ${e.value}',
+  ].join('\n');
 
   Widget _panel(BuildContext context, AdminStrings s, AuditEntry e) {
     final z = ZV31.of(context);
@@ -368,13 +349,9 @@ class _AuditViewState extends State<AuditView> {
             V31Line(own['role'], s.role(e.actorRole)),
             V31Line(own['when'], formatWhen(s.lang, e.createdAt.toLocal())),
             V31Line(own['object'], _targetText(e)),
-            if (e.before != null) V31Line(own['before'], _state(e.before!)),
-            if (e.after != null) V31Line(own['after'], _state(e.after!)),
-            if (e.reason != null) ...[
-              const SizedBox(height: 8),
-              V31Heading(own['reason']),
-              Text(e.reason!, style: ZV31Text.body.copyWith(color: z.inkMuted)),
-            ],
+            if (e.before != null) V31Line(own['before'], _state(own, e.before!)),
+            if (e.after != null) V31Line(own['after'], _state(own, e.after!)),
+            if (e.reason != null) ...[const SizedBox(height: 8), V31Heading(own['reason']), Text(e.reason!, style: ZV31Text.body.copyWith(color: z.inkMuted))],
           ],
         ),
       ),

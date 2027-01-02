@@ -11,11 +11,8 @@ import 'applications_api.dart';
 import '../realtime/live.dart';
 
 class ApplicationsScreen extends StatefulWidget {
-  const ApplicationsScreen({super.key, required this.api, this.queue = true});
+  const ApplicationsScreen({super.key, required this.api});
   final ApplicationsApi api;
-
-  /// On a phone the screen is the decision queue (Figma 127:251990); false keeps the paged list of every application.
-  final bool queue;
 
   @override
   State<ApplicationsScreen> createState() => _ApplicationsScreenState();
@@ -45,12 +42,8 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.queue && phoneQueue(context)
-      ? CompanyModerationView(
-          api: widget.api,
-          tabs: const [],
-          allList: (_) => ApplicationsScreen(api: widget.api, queue: false),
-        )
+  Widget build(BuildContext context) => phoneQueue(context)
+      ? CompanyModerationView(api: widget.api, tabs: const [])
       : RealtimeRefresh(topics: LiveTopics.applications, onRefresh: _refreshLive, child: _screen(context));
 
   Widget _screen(BuildContext context) {
