@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53299694234",
   "53293775414",
   "53292783025",
   "53287280690",
@@ -290,14 +291,14 @@
    "note": "Pre-send preview matches 127:203272. Capture uses a two-colour test image; gallery variant of the second button (\"Выбрать другое\")."
   },
   "PR-HS-050": {
-   "status": "not_captured",
-   "run": "53292783025",
-   "note": "Run 53292783025: the \"uploading\" shot shows the failure dialog, not the uploading state of 127:203207. The photo source sheet in that run is a different state. pro-solo-finish run 53299694234 was not finished at judging time."
+   "status": "differs",
+   "run": "53299694234",
+   "note": "Layout matches 127:203207 (tiles, 'Загрузка' badge, banner, 'Готово'). Differs: banner says 'Не закрывайте экран' with an 'Загружено 0 из 1 100%' line, frame says uploads run in the background and work can continue; a cancel 'x' on the uploading tile is not drawn. Minor: photos and counts are fixture data."
   },
   "PR-HS-051": {
    "status": "differs",
-   "run": "53292783025",
-   "note": "Upload failure: app shows a \"Не удалось загрузить фото\" dialog over the photos screen; frame 127:203228 draws only the \"Ошибка\" badge and inline banner. #1615 removed the dialog; no capture of the failed-upload screen after it yet (pro-solo-finish run 53299694234 not finished)."
+   "run": "53299694234",
+   "note": "Dialog gone; 'Ошибка' badge and inline banner match 127:203228. Differs: banner carries 'Повторить' / 'Убрать' actions not drawn, and its text asks to try again where the frame says the photo is saved and will be resent. Minor: fixture photo and counts."
   },
   "PR-HS-052": {
    "status": "match",
@@ -494,9 +495,9 @@
  "totals": {
   "screens": 89,
   "match": 70,
-  "differs": 7,
+  "differs": 8,
   "pending_frame_acceptance": 0,
-  "not_captured": 3,
+  "not_captured": 2,
   "unmapped": 9
  }
 }
