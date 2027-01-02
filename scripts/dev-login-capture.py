@@ -1215,19 +1215,6 @@ def _business_flow(package, output):
         _tap_tab(package, {"Команда", "Team"}, None, "Business team")
         time.sleep(4)
         capture_png(screen("team"))
-        # Invite by phone (best effort: capture only, no submit — the fixture phone stays untouched).
-        try:
-            tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Add employee", "Добавить сотрудника", "Қызметкер қосу"}), "Business add employee button"))
-            time.sleep(2)
-            try:
-                toggle = {"ZANGAR Pro connection", "Подключение к ZANGAR Pro", "ZANGAR Pro-ға қосылу"}
-                tap(_swipe_until_found(package, lambda tree: labelled(tree, toggle), "Business invite toggle"))
-                time.sleep(2)
-                capture_png(screen("team-invite"))
-            finally:
-                back()
-        except RuntimeError as error:
-            print(f"Business invite step skipped: {error}", flush=True)
         # Team statistics (per-specialist aggregates), then back to the list for the employee step.
         stats_opened = False
         try:

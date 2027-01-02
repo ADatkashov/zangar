@@ -2,6 +2,10 @@
 
 ## Unreleased (2026-12-31)
 
+- The accepted V3.1 logo (`V3.1/Logo` 149:980605): `ZangarMarkPainter` draws the flat Z and `ZangarLogo` follows the
+  `V3/Logo` proportions; the Pro lockups and the Control splash show the mark. Android launcher icons (adaptive, dark,
+  themed monochrome, PNG), notification icon and native splash of the four apps come from
+  `scripts/design_android_brand.py`. iOS icons and store assets are unchanged.
 - V3.1 components: `ZV31NavBar`, `ZV31AppBar`, `ZV31IconButton`, `ZV31ListRow`, `ZV31ListGroup`, `ZV31Icon`.
 - V3.1 components: `ZV31StatusTag`, `ZV31Search`, `ZV31Segmented`, `ZV31Avatar`, `ZV31ServiceCard`, `ZV31OrderCard`,
   `ZV31PriceBar`. `zangarV31Theme` outlined buttons now use ink text and the control border.

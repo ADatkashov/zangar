@@ -11,12 +11,7 @@ class SplashScreen extends StatelessWidget {
       key: const Key('splash'),
       body: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(28)),
-            child: Icon(Icons.admin_panel_settings_outlined, size: 44, color: z.onPrimaryContainer),
-          ),
+          SizedBox(width: 88, height: 75, child: CustomPaint(painter: ZangarMarkPainter(z.primary))),
           const SizedBox(height: ZSpace.md),
           Text('ZANGAR Control', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800), textScaler: TextScaler.noScaling),
           const SizedBox(height: ZSpace.lg),

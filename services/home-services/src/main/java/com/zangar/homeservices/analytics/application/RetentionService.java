@@ -51,6 +51,7 @@ public class RetentionService {
                         "retention30", "Customers whose first order was in the period and who ordered again within 30 days (only customers older than 30 days)",
                         "repeat", "Orders in the period placed by a customer who had an earlier order, divided by all orders",
                         "churn", "Customers with an order in the previous period and none in this period, divided by customers of the previous period",
+                        "cohortMonth", "Month N = the customer ordered again in the Nth calendar month after the month of the first order",
                         "cohortDay", "Day N = the customer ordered again in the 7 days starting N days after the first order; day 0 is 100% by definition"),
                 cur.serviceViews() > 0 || cur.bookingStarted() > 0);
     }
@@ -93,6 +94,11 @@ public class RetentionService {
             boolean mature = !end.plus(Duration.ofDays(COHORT_DAYS[i] + 7L)).isAfter(clock.instant());
             out.put(String.valueOf(COHORT_DAYS[i]), mature ? bps(row.returned()[i], customers) : null);
         }
-        return new Cohort(month.toString().substring(0, 7), customers, out);
+        LocalDate thisMonth = LocalDate.now(clock.withZone(ZONE)).withDayOfMonth(1);
+        Map<String, Long> months = new LinkedHashMap<>();
+        for (int m = 1; m <= RetentionRepository.COHORT_MONTHS; m++) {
+            months.put(String.valueOf(m), month.plusMonths(m).isBefore(thisMonth) ? bps(row.returnedMonth()[m - 1], customers) : null);
+        }
+        return new Cohort(month.toString().substring(0, 7), customers, out, months);
     }
 }

@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'packages/zangar_design/**'
+      - 'apps/*/android/app/src/main/res/**'
       - 'docs/design-system/**'
       - 'design/figma/**'
       - 'scripts/design_*.py'
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - 'packages/zangar_design/**'
+      - 'apps/*/android/app/src/main/res/**'
       - 'docs/design-system/**'
       - 'design/figma/**'
       - 'scripts/design_*.py'
@@ -43,7 +45,7 @@ jobs:
           fetch-depth: 0
       - name: Script tests
         working-directory: scripts
-        run: python3 -m unittest test_design_tokens test_design_registry test_design_components test_design_readiness
+        run: python3 -m unittest test_design_tokens test_design_registry test_design_components test_design_readiness test_design_android_brand
       - name: Token schema, aliases and layering
         run: python3 scripts/design_tokens.py validate
       - name: Generated code is current

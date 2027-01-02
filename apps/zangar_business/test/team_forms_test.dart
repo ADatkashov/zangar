@@ -50,23 +50,10 @@ Future<void> _save(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('the Pro toggle of the add form sends an invite to a normalized +7 number', (t) async {
-    final api = FakeApi([]);
-    await _pump(t, SpecialistFormScreen(api: api, services: FakeServices(const [])));
+  testWidgets('the add form offers no phone invitation, as on BZ-V3-071', (t) async {
+    await _pump(t, SpecialistFormScreen(api: FakeApi([]), services: FakeServices(const [])));
+    expect(find.byKey(const Key('specialist-invite-toggle')), findsNothing);
     expect(_field(t, 'specialist-phone').controller!.text, '+7 ');
-    await t.ensureVisible(find.byKey(const Key('specialist-invite-toggle')));
-    await t.tap(find.byKey(const Key('specialist-invite-toggle')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('specialist-name')), 'Нурлан');
-    await _save(t);
-    expect(find.text('Укажите номер телефона'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('specialist-phone')), '+7 701');
-    await _save(t);
-    expect(find.textContaining('Проверьте номер'), findsOneWidget);
-    expect(api.calls, isEmpty);
-    await t.enterText(find.byKey(const Key('specialist-phone')), '+7 (701) 123-45-67');
-    await _save(t);
-    expect(api.calls, contains('inviteSpecialist:+77011234567'));
   });
 
   testWidgets('add: the employment and shift switches are written right after the specialist', (t) async {
@@ -102,14 +89,6 @@ void main() {
     expect(find.byType(SpecialistFormScreen), findsNothing);
     expect(find.textContaining('статус не сохранён'), findsOneWidget);
     expect(api.calls.where((call) => call.startsWith('addSpecialist')), hasLength(1));
-  });
-
-  testWidgets('add: an invitation takes no employment or shift switches', (t) async {
-    await _pump(t, SpecialistFormScreen(api: FakeApi([]), services: FakeServices(const [])));
-    await t.tap(find.byKey(const Key('specialist-invite-toggle')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('specialist-active')), findsNothing);
-    expect(find.byKey(const Key('specialist-available')), findsNothing);
   });
 
   testWidgets('add: an untouched +7 is no phone; a picked category fills the specialization', (t) async {

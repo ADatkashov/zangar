@@ -1,15 +1,10 @@
 const companyRu = <String, String>{
   'organizationServices': 'Сервисы организации',
-  'inviteSubmit': 'Отправить приглашение',
   'inviteIntroTitle': 'Добавьте сотрудника в команду',
   'inviteIntroBody': 'Пригласите мастера в ZANGAR Business и подключите его к приложению ZANGAR Pro.',
-  'inviteSmsNote': 'Сотруднику будет отправлено SMS с приглашением в приложение ZANGAR Pro.',
   'inviteHint': 'Мастер получит приглашение на этот номер и подтвердит его в приложении ZANGAR Pro — аккаунт привяжется автоматически.',
   'invitePending': 'Приглашение отправлено',
   'inviteExpired': 'Приглашение истекло',
-  'proConnectionTitle': 'Подключение к ZANGAR Pro',
-  'proConnectionOnHint':
-      'Сотрудник получит доступ к приложению ZANGAR Pro для работы с заказами.',
   'proLinkManaged': 'Привязка аккаунта управляется в ZANGAR Control',
   'companyTitle': 'Профиль компании',
   'companyBin': 'БИН',
@@ -60,15 +55,11 @@ const companyRu = <String, String>{
 
 const companyKk = <String, String>{
   'organizationServices': 'Ұйым сервистері',
-  'inviteSubmit': 'Шақыруды жіберу',
   'inviteIntroTitle': 'Қызметкерді командаңызға қосыңыз',
   'inviteIntroBody': 'Шеберді ZANGAR Business-ке шақырып, ZANGAR Pro қосымшасына қосыңыз.',
-  'inviteSmsNote': 'Қызметкерге ZANGAR Pro қосымшасына шақыру SMS-і жіберіледі.',
   'inviteHint': 'Шебер осы нөмірге шақыру алып, оны ZANGAR Pro қолданбасында растайды — аккаунт автоматты түрде байланыстырылады.',
   'invitePending': 'Шақыру жіберілді',
   'inviteExpired': 'Шақыру мерзімі өтті',
-  'proConnectionTitle': 'ZANGAR Pro-ға қосылу',
-  'proConnectionOnHint': 'Қызметкер тапсырыстармен жұмыс істеу үшін ZANGAR Pro қолданбасына қол жеткізеді.',
   'proLinkManaged': 'Аккаунтты байланыстыруды ZANGAR Control басқарады',
   'companyTitle': 'Компания профилі',
   'companyBin': 'БСН',
@@ -120,16 +111,11 @@ const companyKk = <String, String>{
 
 const companyEn = <String, String>{
   'organizationServices': 'Organization services',
-  'inviteSubmit': 'Send invitation',
   'inviteIntroTitle': 'Add an employee to your team',
   'inviteIntroBody': 'Invite a specialist to ZANGAR Business and connect them to the ZANGAR Pro app.',
-  'inviteSmsNote': 'The employee will get an SMS invitation to the ZANGAR Pro app.',
   'inviteHint': 'The master gets an invitation on this number and confirms it in the ZANGAR Pro app — the account links automatically.',
   'invitePending': 'Invitation sent',
   'inviteExpired': 'Invitation expired',
-  'proConnectionTitle': 'ZANGAR Pro connection',
-  'proConnectionOnHint':
-      'The employee will get access to the ZANGAR Pro app to work with orders.',
   'proLinkManaged': 'Account linking is managed in ZANGAR Control',
   'companyTitle': 'Company profile',
   'companyBin': 'BIN',

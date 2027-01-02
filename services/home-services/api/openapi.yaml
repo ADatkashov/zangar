@@ -1101,6 +1101,7 @@ paths:
                     published: {type: boolean}
                     createdAt: {type: string}
                     state: {type: string, enum: [pending, hidden, published]}
+                    specialistName: {type: [string, 'null'], description: Master of the order; no customer identity}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
   /api/v1/control/reviews/{id}:
@@ -1129,6 +1130,7 @@ paths:
                   tidy: {type: boolean}
                   published: {type: boolean}
                   createdAt: {type: string}
+                  specialistName: {type: [string, 'null']}
                   photos:
                     type: array
                     items:
@@ -6017,7 +6019,7 @@ paths:
   /api/v1/control/analytics/retention:
     get:
       operationId: controlAnalyticsRetention
-      summary: "Conversion and retention (095): funnel, rates in basis points (conversionBps is null when there are more requests than recorded views), daily series and monthly cohorts; real data only (role control AND audience zangar-control-api; permission ANALYTICS_READ)"
+      summary: "Conversion and retention (095): funnel, rates in basis points (conversionBps is null when there are more requests than recorded views), daily series and monthly cohorts (retentionBps by days, monthBps by calendar month 1..3, null until over); real data only (role control AND audience zangar-control-api; permission ANALYTICS_READ)"
       parameters:
         - {name: from, in: query, required: false, schema: {type: string, format: date-time}}
         - {name: to, in: query, required: false, schema: {type: string, format: date-time}}
@@ -6085,7 +6087,7 @@ paths:
   /api/v1/control/settings/notifications:
     get:
       operationId: controlSettingsNotifications
-      summary: "Notification settings (112): channels by real wiring, push template catalog, delivery stats (role control AND audience zangar-control-api)"
+      summary: "Notification settings (112): channels by real wiring (key, status, English note and noteCode push_active|push_disabled|sms_identity_only|email_no_provider), push template catalog, delivery stats (role control AND audience zangar-control-api)"
       parameters:
         - {name: app, in: query, required: false, schema: {type: string, enum: [client, business, pro, control]}}
         - {name: category, in: query, required: false, schema: {type: string, enum: [orders, reminders, support]}}
@@ -7396,6 +7398,7 @@ components:
               priceType: {type: string, nullable: true}
               priceFrom: {type: integer, nullable: true}
               currency: {type: string, nullable: true}
+              city: {type: [string, 'null'], description: City slug the order was created in; names are at /control/cities}
     ControlClientAddressPage:
       type: object
       required: [total, items]
@@ -7431,6 +7434,7 @@ components:
               comment: {type: string, nullable: true}
               published: {type: boolean}
               createdAt: {type: string, format: date-time}
+              partnerName: {type: string}
         disputes:
           type: array
           items:

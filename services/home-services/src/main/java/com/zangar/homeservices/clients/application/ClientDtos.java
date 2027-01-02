@@ -21,7 +21,7 @@ public final class ClientDtos {
     public record ClientOverview(String subject, String displayName, OrderStats orders, ReviewStats reviews, DisputeStats disputes, Block block) {}
 
     public record ClientOrder(String id, String orderNumber, String status, String serviceTitle, String partnerName, String slotStart,
-                              String createdAt, String priceType, Integer priceFrom, String currency) {}
+                              String createdAt, String priceType, Integer priceFrom, String currency, String city) {}
 
     public record ClientOrderPage(long total, List<ClientOrder> items) {}
 
@@ -30,7 +30,7 @@ public final class ClientDtos {
 
     public record ClientAddressPage(long total, List<ClientAddress> items) {}
 
-    public record ClientReview(String id, String orderNumber, int rating, String comment, boolean published, String createdAt) {}
+    public record ClientReview(String id, String orderNumber, int rating, String comment, boolean published, String createdAt, String partnerName) {}
 
     public record ClientDispute(String id, String orderNumber, String reason, String status, String createdAt, String resolvedAt) {}
 

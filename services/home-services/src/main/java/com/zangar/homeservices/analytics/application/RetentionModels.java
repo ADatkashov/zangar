@@ -14,7 +14,8 @@ public final class RetentionModels {
 
     public record Day(String day, long views, long requests, long repeatOrders, long newCustomers) {}
 
-    public record Cohort(String cohort, long customers, Map<String, Long> retentionBps) {}
+    /** {@code monthBps}: ordered again in the Nth calendar month after the first-order month (1..3), null until it is over. */
+    public record Cohort(String cohort, long customers, Map<String, Long> retentionBps, Map<String, Long> monthBps) {}
 
     public record Retention(String from, String to, Funnel funnel, Funnel previousFunnel, Rates rates, Rates previousRates, List<Day> series,
                             List<Cohort> cohorts, Map<String, String> definitions, boolean hasClientEvents) {}

@@ -3366,7 +3366,6 @@
    "apis": [
     "GET /api/v1/partner/categories",
     "POST /api/v1/partner/specialists",
-    "POST /api/v1/partner/specialists/invite",
     "PUT /api/v1/partner/specialists/{id}",
     "GET /api/v1/partner/specialists/{id}/schedule"
    ],
@@ -3456,7 +3455,6 @@
    "apis": [
     "GET /api/v1/partner/categories",
     "POST /api/v1/partner/specialists",
-    "POST /api/v1/partner/specialists/invite",
     "PUT /api/v1/partner/specialists/{id}",
     "GET /api/v1/partner/specialists/{id}/schedule"
    ],
@@ -4132,7 +4130,6 @@
    "apis": [
     "GET /api/v1/partner/categories",
     "POST /api/v1/partner/specialists",
-    "POST /api/v1/partner/specialists/invite",
     "PUT /api/v1/partner/specialists/{id}",
     "GET /api/v1/partner/specialists/{id}/schedule"
    ],

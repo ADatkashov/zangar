@@ -9,7 +9,7 @@ import 'strings.dart';
 import 'team_v31.dart';
 import 'unsaved_changes_guard.dart';
 
-/// Add (existing == null), invite by phone (invite == true, B13) or edit one specialist (BZ-V3-071/073).
+/// Add (existing == null) or edit one specialist (BZ-V3-071/073).
 class SpecialistFormScreen extends StatefulWidget {
   const SpecialistFormScreen({super.key, required this.api, this.services, this.existing});
   final OrdersApi api;
@@ -36,7 +36,6 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
   bool _busy = false;
   bool _prefilled = false;
   String? _error;
-  bool _inviteMode = false;
 
   @override
   void initState() {
@@ -72,13 +71,7 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
     super.dispose();
   }
 
-  String? _validate(Strings s) {
-    if (_name.text.trim().isEmpty) return s['nameRequired'];
-    if (!_inviteMode) return null;
-    final phone = normalizeSpecialistPhone(_phone.text);
-    if (phone == null) return s['phoneRequired'];
-    return RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phone) ? null : s['specialistPhoneFormat'];
-  }
+  String? _validate(Strings s) => _name.text.trim().isEmpty ? s['nameRequired'] : null;
 
   /// A newly picked category fills all three languages; typed text keeps to the current one.
   ({String? ru, String? kk, String? en}) _specialtyValues(String lang) {
@@ -115,15 +108,6 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
         active: _active,
         available: _available,
         phone: phone,
-        specialtyRu: specialty.ru,
-        specialtyKk: specialty.kk,
-        specialtyEn: specialty.en,
-        experienceYears: experience,
-      );
-    } else if (_inviteMode) {
-      await widget.api.inviteSpecialist(
-        _name.text,
-        phone: phone!,
         specialtyRu: specialty.ru,
         specialtyKk: specialty.kk,
         specialtyEn: specialty.en,
@@ -232,8 +216,6 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
     ),
   ];
 
-  /// Adding also offers the invitation by phone, the only way to send one; an invited specialist
-  /// is off shift until they accept, so it takes no switches.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -256,17 +238,7 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
         children: [
           ..._fields(s),
           if (editing) ..._stateToggles(s, hints: false),
-          if (!editing) ...[
-            if (!_inviteMode) ...[..._stateToggles(s, hints: true), Text(s['linkHint'], style: caption)],
-            _toggle(
-              const Key('specialist-invite-toggle'),
-              s['proConnectionTitle'],
-              _inviteMode ? s['proConnectionOnHint'] : null,
-              _inviteMode,
-              _busy ? null : (v) => setState(() => _inviteMode = v),
-            ),
-          ],
-          if (_inviteMode) ...[const SizedBox(height: 8), Text(s['inviteSmsNote'], key: const Key('invite-sms-note'), style: caption)],
+          if (!editing) ...[..._stateToggles(s, hints: true), Text(s['linkHint'], style: caption)],
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!, key: const Key('specialist-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
@@ -283,7 +255,7 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
       key: const Key('specialist-save'),
       onPressed: _busy ? null : _save,
       child: Text(
-        editing ? s['svcSaveChanges'] : (_inviteMode ? s['inviteSubmit'] : s['addEmployeeSubmit']),
+        editing ? s['svcSaveChanges'] : s['addEmployeeSubmit'],
         textAlign: TextAlign.center,
       ),
     );

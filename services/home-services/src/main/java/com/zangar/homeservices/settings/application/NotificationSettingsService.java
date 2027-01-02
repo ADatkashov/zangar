@@ -49,8 +49,9 @@ public class NotificationSettingsService {
     private List<Channel> channels() {
         boolean pushOn = push.getIfAvailable() != null;
         return List.of(
-                new Channel("push", pushOn ? "connected" : "not_configured", pushOn ? "Firebase Cloud Messaging sender is active" : "Push sender is disabled in this environment"),
-                new Channel("sms", "not_configured", "Transactional SMS is not sent by this service (sign-in codes are issued by the identity provider)"),
-                new Channel("email", "not_configured", "No email provider is connected"));
+                new Channel("push", pushOn ? "connected" : "not_configured", pushOn ? "Firebase Cloud Messaging sender is active" : "Push sender is disabled in this environment",
+                        pushOn ? "push_active" : "push_disabled"),
+                new Channel("sms", "not_configured", "Transactional SMS is not sent by this service (sign-in codes are issued by the identity provider)", "sms_identity_only"),
+                new Channel("email", "not_configured", "No email provider is connected", "email_no_provider"));
     }
 }
