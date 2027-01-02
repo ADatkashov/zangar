@@ -12,7 +12,6 @@ import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'direct_payment_status.dart';
 import 'payment_detail_screen.dart';
-import 'payment_history_screen.dart';
 import 'payment_kinds.dart';
 import 'payment_widgets.dart';
 import 'payments_api.dart';
@@ -276,16 +275,12 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
         Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('pay-action-error'), size: 27, color: z.dangerFg)),
       ],
       gap,
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-        Text(s['dpDirectNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-        Text(s['dpReceiptNote'], key: const Key('pay-receipt-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-      ]),
+      Text(s['dpDirectNote'], key: const Key('pay-receipt-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       const SizedBox(height: 8),
       if (live != null) ...[
         PaymentLink(key: const Key('pay-details'), label: s['dpDetails'], onTap: () => _open(PaymentDetailScreen(api: widget.api, intentId: live.id))),
         PaymentLink(key: const Key('pay-dispute'), label: s['dpDispute'], muted: true, onTap: _dispute),
       ],
-      PaymentLink(key: const Key('pay-history'), label: s['paymentHistory'], onTap: () => _open(PaymentHistoryScreen(api: widget.api))),
     ];
   }
 
@@ -352,7 +347,6 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
   List<Widget> _choice(BuildContext context, PaymentIntent? created) {
     final s = Strings.of(context);
     final methods = _options!.methods;
-    final option = methods.where((m) => m.kind == _selected).firstOrNull;
     final reason = created?.rejectionReason;
     return [
       if (reason != null) ...[
@@ -364,8 +358,6 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
         PaymentText(s['dpNoMethods'], key: const Key('pay-no-methods'), hint: true)
       else
         for (final m in methods) PaymentKindRow(kind: m.kind, selected: m.kind == _selected, onTap: _busy ? null : () => setState(() => _selected = m.kind)),
-      // The partner's own words about the marked method, before it is chosen.
-      if (option?.instructions?.trim() case final own? when own.isNotEmpty) PaymentInstructionsCard(instructions: own),
     ];
   }
 }

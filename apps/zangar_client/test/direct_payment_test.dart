@@ -120,11 +120,15 @@ void main() {
       expect(find.text('Безопасная оплата'), findsNothing);
       await _see(t, find.text('Комиссия ZANGAR'));
       await _see(t, find.text(formatPrice(0)));
-      await _see(t, find.byKey(const Key('pay-instructions')));
-      // Partner text is plain selectable text, never a link.
-      expect(t.widget<SelectableText>(find.byKey(const Key('pay-instructions'))).data, contains('https://example.test/pay'));
+      // The frame draws no partner text before a method is chosen.
+      expect(find.byKey(const Key('pay-instructions')), findsNothing);
       await _tap(t, find.byKey(const Key('pay-choose')));
       expect(s.payment!['method'], 'kaspi_qr');
+      await _tap(t, find.byKey(const Key('pay-partner-instructions')));
+      // Partner text is plain selectable text, never a link.
+      expect(t.widget<SelectableText>(find.byKey(const Key('pay-instructions'))).data, contains('https://example.test/pay'));
+      Navigator.of(t.element(find.byKey(const Key('pay-instructions')))).pop();
+      await t.pumpAndSettle();
       await _tap(t, find.byKey(const Key('pay-claim')));
       await t.tap(find.text('Назад'));
       await t.pumpAndSettle();
@@ -223,19 +227,17 @@ void main() {
         final s = DirectPaymentsServer();
         s.payment = s.intent('created', extra: {'rejectionReason': 'Деньги не поступили на счёт компании'});
         await _pump(t, _screen(s), lang: lang, dark: dark, size: const Size(320, 640), textScale: 2);
-        await _see(t, find.byKey(const Key('pay-history')));
+        await _see(t, find.byKey(const Key('pay-details')));
         expect(t.takeException(), isNull);
         for (final status in ['processing', 'succeeded']) {
           s.payment = s.intent(status, extra: {'openReturns': 1});
           await t.pumpWidget(const SizedBox());
           await _pump(t, _screen(s), lang: lang, dark: dark, size: const Size(320, 640), textScale: 2);
-          await _see(t, find.byKey(const Key('pay-history')));
+          await _see(t, find.byKey(const Key('pay-details')));
           expect(t.takeException(), isNull);
         }
         s.returns = [s.returnOf('sent')];
-        await _tap(t, find.byKey(const Key('pay-history')));
-        expect(t.takeException(), isNull);
-        await _tap(t, find.byKey(const ValueKey('payment-i1')));
+        await _tap(t, find.byKey(const Key('pay-details')));
         await _see(t, find.byKey(const Key('pay-dispute')));
         expect(t.takeException(), isNull);
       });
