@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-02, the customer's marked masters
+
+- `GET /api/v1/me/favorite-masters` (consumer; `lang`, `city`): the marked masters, newest mark first, in the Home master shape (CL-HS-022, «Мастера» tab). A marked master who cannot be booked in the city stays marked and is left out.
+
 ## 2027-01-02, Control reviews by company
 
 - `GET /api/v1/control/reviews` takes an optional `partnerId` (the «Компания» filter of Figma 127:246153, asked by ZANGAR-CONTROL). Without it the list is unchanged.
