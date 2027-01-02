@@ -100,6 +100,7 @@ flutter:
   assets:
     - assets/offline/art.png
     - assets/directions/
+    - assets/welcome/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

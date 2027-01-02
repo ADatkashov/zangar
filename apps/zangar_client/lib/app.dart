@@ -49,7 +49,6 @@ import 'shell/welcome_screen.dart';
 import 'ui/client_theme.dart';
 import 'ui/route_guard.dart';
 import 'ui/sign_in_screen.dart';
-import 'ui/strings.dart';
 
 class ZangarApp extends StatefulWidget {
   const ZangarApp({
@@ -413,11 +412,13 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
                 onBack: () => setState(() => _showSignIn = false),
               ),
             _ when _settings.hasStore && !_settings.welcomeSeen => WelcomeScreen(
-                langCode: Strings.of(context).lang,
-                onLanguage: _settings.setLanguage,
                 onDone: () async {
                   await _settings.setWelcomeSeen();
                   if (mounted) setState(() {});
+                },
+                onSignIn: () async {
+                  await _settings.setWelcomeSeen();
+                  if (mounted) setState(() => _showSignIn = true);
                 },
               ),
             _ => HomeShell(controller: widget.controller),

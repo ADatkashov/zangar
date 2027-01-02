@@ -83,7 +83,7 @@ void main() {
     await loadShotFonts();
     _canvas(t);
     final pages = <String, Widget>{
-      'welcome': WelcomeScreen(onDone: () {}, langCode: 'ru', onLanguage: (_) {}),
+      'welcome': WelcomeScreen(onDone: () {}, onSignIn: () {}),
       'splash': const SplashScreen(),
       'logged-out': LoggedOutScreen(onSignIn: () {}, onContinueAsGuest: () {}),
       'city': CityPickerScreen(api: _Cities(), lang: 'ru', currentSlug: 'almaty'),
@@ -95,6 +95,10 @@ void main() {
       final key = GlobalKey();
       await t.pumpWidget(_app(key, page));
       await t.pump();
+      if (name == 'welcome') {
+        await t.runAsync(() => precacheImage(const AssetImage('assets/welcome/home.jpg'), key.currentContext!));
+        await t.pump();
+      }
       await _still(t, key, name);
     }
   });
