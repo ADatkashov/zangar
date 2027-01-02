@@ -7,7 +7,8 @@
   "53223810001",
   "53239346056",
   "53247827849",
-  "53254060263"
+  "53254060263",
+  "53270781196"
  ],
  "screens": {
   "CT-BE-002": {
@@ -341,9 +342,9 @@
    "frame": "9646:433978"
   },
   "CT-HS-055": {
-   "status": "not_captured",
-   "run": "53254060263",
-   "note": "visible upper half now matches (extra hint gone); parameters, attributes and Save are below the fold, not seen. Light only.",
+   "status": "differs",
+   "run": "53270781196",
+   "note": "1440 only; full form now seen: extra Warranty field, Translations section, image/specialist counters and \"Discard changes\"; fields boxed and stacked (width). Light only.",
    "frame": "127:250774"
   },
   "CT-HS-056": {
@@ -372,9 +373,9 @@
   },
   "CT-HS-060": {
    "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "run": "53270781196",
+   "note": "attributes block seen only empty (\"No attributes yet\" + Add attribute); the drawn code/value row is not shown. Light only.",
+   "frame": "127:250774"
   },
   "CT-HS-061": {
    "status": "differs",
@@ -395,10 +396,10 @@
    "frame": "127:250413"
   },
   "CT-HS-064": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53270781196",
+   "note": "1440 only; banner, three KPIs and empty state match; extra description line above the tabs. Light only.",
+   "frame": "127:253062"
   },
   "CT-HS-065": {
    "status": "not_captured",
@@ -443,10 +444,10 @@
    "frame": null
   },
   "CT-HS-072": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "pending_frame_acceptance",
+   "run": "53270781196",
+   "note": "list, chips and rows match; minor: filter is an icon, frame labels it \"Filters\". Filter chip on this frame was added by ZANGAR-FIGMA and is not owner-accepted. Light only.",
+   "frame": "127:251977"
   },
   "CT-HS-073": {
    "status": "not_captured",
@@ -467,10 +468,10 @@
    "frame": null
   },
   "CT-HS-076": {
-   "status": "not_captured",
-   "run": "53216725255",
-   "note": "gaps.json: covered by reviews Published filter; chip visible, filtered list not opened.",
-   "frame": null
+   "status": "differs",
+   "run": "53270781196",
+   "note": "Published list: third chip \"Published\" instead of \"Hidden\", extra filter icon, time badge under the order line. Light only.",
+   "frame": "127:252009"
   },
   "CT-HS-077": {
    "status": "differs",
@@ -666,8 +667,8 @@
   },
   "CT-HS-109": {
    "status": "differs",
-   "run": "53216725255",
-   "note": "extra description, Notification settings card and Interface section; monitoring on top, not last. Phone frame is not owner-accepted.",
+   "run": "53270781196",
+   "note": "extra description, Notification settings card, Interface, session, help, cities, service status and biometric blocks; monitoring on top. Phone frame is not owner-accepted. Light only.",
    "frame": "9615:422282"
   },
   "CT-HS-110": {
@@ -722,9 +723,9 @@
  "totals": {
   "total": 118,
   "match": 8,
-  "differs": 65,
-  "not_captured": 36,
+  "differs": 68,
+  "not_captured": 32,
   "unmapped": 9,
-  "pending_frame_acceptance": 0
+  "pending_frame_acceptance": 1
  }
 }
