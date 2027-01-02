@@ -44,8 +44,8 @@ class _ClientOverviewCompactState extends State<ClientOverviewCompact> {
   /// The counters stand on their own: when the list cannot be read the block of last orders is left out.
   Future<void> _load() async {
     try {
-      final page = await widget.api.orders(widget.overview.subject, limit: 2);
-      if (mounted) setState(() => _recent = page.items);
+      final page = await widget.api.orders(widget.overview.subject);
+      if (mounted) setState(() => _recent = page.items.take(2).toList());
     } on Object {
       if (mounted) setState(() => _recent = const []);
     }
