@@ -30,11 +30,13 @@ class WorkingDay {
 }
 
 class Category {
-  const Category(this.id, this.title);
+  const Category(this.id, this.title, [this.code]);
   final String id;
   final String title;
+  final String? code;
 
-  static Category fromJson(Map<String, dynamic> j) => Category(j['id'] as String, j['title'] as String);
+  static Category fromJson(Map<String, dynamic> j) =>
+      Category(j['id'] as String, j['title'] as String, j['code'] as String?);
 }
 
 class SalonService {

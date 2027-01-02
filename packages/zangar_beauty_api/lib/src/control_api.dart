@@ -353,11 +353,13 @@ class BeautyControlApi {
       BeautyPlatformAnalytics.fromJson(
           await _t.object('GET', '/control/analytics', query: {'from': _day(from), 'to': _day(to), 'city': city}));
 
-  Future<BeautyPageOf<ControlSalon>> salons({String query = '', bool? suspended, int page = 0, int size = 20}) async =>
+  Future<BeautyPageOf<ControlSalon>> salons(
+          {String query = '', bool? suspended, String? city, int page = 0, int size = 20}) async =>
       BeautyPageOf.fromJson(
           await _t.object('GET', '/control/partners', query: {
             'query': query.isEmpty ? null : query,
             'suspended': suspended,
+            'city': city,
             'page': page,
             'size': size,
           }),

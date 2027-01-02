@@ -3,12 +3,14 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/amount_format.dart';
+import '../ui/people_v31.dart';
 import '../ui/strings.dart';
 import 'beauty_cities.dart';
 import 'beauty_kit.dart';
 import 'beauty_metrics.dart';
 
-/// Design V2 analytics of the direction on `GET /control/analytics`: counts and money only, never who the clients are.
+/// Analytics of the direction on `GET /control/analytics` (V3.1 127:248355): counts and money only, never who the
+/// clients are.
 class BeautyAnalyticsScreen extends StatefulWidget {
   const BeautyAnalyticsScreen({super.key, required this.api, this.cities});
   final BeautyControlApi api;
@@ -19,52 +21,54 @@ class BeautyAnalyticsScreen extends StatefulWidget {
 }
 
 class _BeautyAnalyticsScreenState extends State<BeautyAnalyticsScreen> {
-  int _days = 7;
-  String? _city;
-  Future<Map<String, String>>? _names;
+  int _days = 30;
+  String _city = '';
+  Map<String, String> _cities = const {};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    cityNames(widget.cities, Strings.of(context).lang).then((names) {
+      if (mounted) setState(() => _cities = names);
+    });
+  }
 
   Future<BeautyPlatformAnalytics> _load() {
     final now = CityTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    return widget.api.analytics(from: today.subtract(Duration(days: _days - 1)), to: today, city: _city);
+    return widget.api.analytics(from: today.subtract(Duration(days: _days - 1)), to: today, city: _city.isEmpty ? null : _city);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PeopleTheme(builder: _content);
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
-    _names ??= cityNames(widget.cities, Localizations.localeOf(context).languageCode);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           child: Wrap(
-            spacing: ZSpace.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
-              for (final (days, key) in const [(1, 'periodToday'), (7, 'periodWeek'), (30, 'periodMonth')])
-                ChoiceChip(
-                  key: Key('beauty-analytics-$days'),
-                  label: Text(s[key]),
-                  selected: _days == days,
-                  onSelected: (_) => setState(() => _days = days),
-                ),
-              FutureBuilder<Map<String, String>>(
-                future: _names,
-                builder: (context, snapshot) {
-                  final names = snapshot.data ?? const <String, String>{};
-                  if (names.isEmpty) return const SizedBox.shrink();
-                  return DropdownButton<String?>(
-                    key: const Key('beauty-analytics-city'),
-                    value: _city,
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(s['beautyAllCities'])),
-                      for (final MapEntry(:key, :value) in names.entries) DropdownMenuItem(value: key, child: Text(value)),
-                    ],
-                    onChanged: (city) => setState(() => _city = city),
-                  );
-                },
+              PFilterChip(
+                key: const Key('beauty-analytics-period'),
+                label: s['beautyPeriod$_days'],
+                value: '$_days',
+                neutral: '30',
+                options: {for (final days in const [1, 7, 30]) '$days': s['beautyPeriod$days']},
+                onSelected: (v) => setState(() => _days = int.parse(v)),
               ),
+              if (_cities.isNotEmpty)
+                PFilterChip(
+                  key: const Key('beauty-analytics-city'),
+                  label: s['beautyAllCities'],
+                  value: _city,
+                  neutral: '',
+                  options: {'': s['beautyAllCities'], ..._cities},
+                  onSelected: (v) => setState(() => _city = v),
+                ),
             ],
           ),
         ),
@@ -81,46 +85,65 @@ class _BeautyAnalyticsScreenState extends State<BeautyAnalyticsScreen> {
 
   Widget _figures(BuildContext context, BeautyPlatformAnalytics data) {
     final s = Strings.of(context);
+    final z = ZV31.of(context);
     int sum(int Function(BeautyDayFigures) of) => data.days.fold(0, (n, d) => n + of(d));
-    final heading = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800);
+    PKpi count(String id, String label, int value, {String? hint, Color? color}) =>
+        PKpi(key: Key('beauty-kpi-$id'), label: label, value: groupAmount(value), hint: hint, color: color);
+    final bars = BeautyBars(
+      title: s['beautyByDay'],
+      bars: [for (final d in data.days) (label: '${d.date.day}', value: d.appointments)],
+    );
+    final top = _topSalons(context, data.topSalons);
     return ListView(
-      padding: const EdgeInsets.all(ZSpace.md),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       children: [
-        BeautyMetrics(children: [
-          BeautyMetric('visits', s['beautyVisits'], groupAmount(sum((d) => d.appointments)), Icons.assignment_outlined,
-              '${s['beautyStatus_completed']}: ${sum((d) => d.completed)}'),
-          BeautyMetric('received', s['beautyRevenue'], formatTenge(sum((d) => d.received)), Icons.payments_outlined,
-              s['beautyReceivedNote']),
-          BeautyMetric('clients', s['beautyUniqueClients'], groupAmount(data.uniqueClients), Icons.people_outline,
-              '${s['beautyReturningClients']}: ${data.returningClients}'),
-          BeautyMetric('lost', s['beautyCancelledVisits'], groupAmount(sum((d) => d.cancelled)), Icons.event_busy_outlined,
-              '${s['beautyStatus_declined']}: ${sum((d) => d.declined)} · ${s['beautyStatus_no_show']}: ${sum((d) => d.noShow)}'),
-        ]),
-        const SizedBox(height: ZSpace.md),
-        Text(s['beautyByDay'], style: heading),
-        const SizedBox(height: ZSpace.sm),
-        BeautyDayBars(days: data.days),
-        const SizedBox(height: ZSpace.md),
-        Text(s['beautyTopSalons'], style: heading),
-        const SizedBox(height: ZSpace.sm),
-        if (data.topSalons.isEmpty)
-          ZCard(child: Text(s['beautyNoFigures'], style: mutedStyle(context)))
-        else
-          for (final salon in data.topSalons)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
-                padding: EdgeInsets.zero,
-                child: BeautyItem(
-                  key: Key('beauty-top-${salon.id}'),
-                  icon: Icons.storefront_outlined,
-                  title: salon.name,
-                  subtitle: '${s['beautyVisits']}: ${salon.appointments} · ${s['beautyStatus_completed']}: ${salon.completed}',
-                  trailing: Text(formatTenge(salon.received), style: const TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ),
+        PKpiRow(
+          tiles: [
+            count('visits', s['beautyVisits'], sum((d) => d.appointments)),
+            count('done', s['beautyStatus_completed'], sum((d) => d.completed)),
+            PKpi(
+              key: const Key('beauty-kpi-received'),
+              label: s['beautyRevenue'],
+              value: formatTenge(sum((d) => d.received)),
+              hint: s['beautyReceivedNote'],
             ),
+            count('clients', s['beautyUniqueClients'], data.uniqueClients,
+                hint: '${s['beautyReturningClients']}: ${data.returningClients}'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        PKpiRow(
+          tiles: [
+            count('cancelled', s['beautyCancelledVisits'], sum((d) => d.cancelled)),
+            count('declined', s['beautyStatus_declined'], sum((d) => d.declined)),
+            count('no-show', s['beautyStatus_no_show'], sum((d) => d.noShow), color: z.warningFg),
+          ],
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, bounds) => bounds.maxWidth < 900
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [bars, const SizedBox(height: 16), top])
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Expanded(child: bars), const SizedBox(width: 16), SizedBox(width: 420, child: top)],
+                ),
+        ),
       ],
+    );
+  }
+
+  Widget _topSalons(BuildContext context, List<BeautySalonFigures> salons) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    return PCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['beautyTopSalons'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+          if (salons.isEmpty) Text(s['beautyNoFigures'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          for (final salon in salons) PLine(salon.name, groupAmount(salon.appointments), key: Key('beauty-top-${salon.id}')),
+        ],
+      ),
     );
   }
 }

@@ -90,8 +90,8 @@ class FakeBeauty {
     if (path == '/control/summary') return _json(_summary(), 200);
     if (path == '/catalog/categories') {
       return _json([
-        {'id': 'c1', 'title': 'Hair'},
-        {'id': 'c2', 'title': 'Nails'},
+        {'id': 'c1', 'code': 'hair', 'title': 'Hair'},
+        {'id': 'c2', 'code': 'nails', 'title': 'Nails'},
       ], 200);
     }
     if (path == '/control/partners/s1') return _json(_detail(), 200);

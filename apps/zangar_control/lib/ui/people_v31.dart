@@ -236,10 +236,13 @@ class PCard extends StatelessWidget {
 
 /// `V3/KPI`: caption over a large value.
 class PKpi extends StatelessWidget {
-  const PKpi({super.key, required this.label, required this.value, this.hint});
+  const PKpi({super.key, required this.label, required this.value, this.hint, this.color});
   final String label;
   final String value;
   final String? hint;
+
+  /// Colour of the value, for the counts that want attention.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +256,7 @@ class PKpi extends StatelessWidget {
         children: [
           Text(label, style: muted),
           const SizedBox(height: 2),
-          Text(value, style: ZV31Text.headline.copyWith(color: z.ink)),
+          Text(value, style: ZV31Text.headline.copyWith(color: color ?? z.ink)),
           if (hint != null) Text(hint!, style: muted),
         ],
       ),

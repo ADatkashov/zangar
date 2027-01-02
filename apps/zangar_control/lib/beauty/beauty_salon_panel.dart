@@ -8,23 +8,43 @@ import '../ui/strings.dart';
 import 'beauty_kit.dart';
 import 'beauty_labels.dart';
 
-/// Asks the reason (required to suspend) and suspends or restores. True when the server accepted it.
+/// Asks the reason (required to suspend) and suspends or restores the target called [name]. True when the server
+/// accepted it.
 Future<bool> moderateBeauty(
   BuildContext context,
   BeautyControlApi api,
   BeautyModerated kind,
   String id, {
+  required String name,
   required bool restore,
 }) async {
   final s = Strings.of(context);
-  final reason = await askReason(context,
-      title: s[restore ? 'beautyRestoreTitle' : 'beautySuspendTitle'], required: !restore);
+  final reason = await askReason(
+    context,
+    title: s[restore ? 'beautyRestoreTitle' : 'beautySuspendTitle'],
+    required: !restore,
+    action: s[restore ? 'beautyRestore' : 'beautySuspend'],
+    body: s['beautyFor_${kind.name}'].replaceFirst('{name}', name),
+    hint: restore ? null : s['beautyReasonExample'],
+    danger: !restore,
+  );
   if (reason == null || !context.mounted) return false;
   return runBeauty(
     context,
     () => restore ? api.restore(kind, id, reason: reason.isEmpty ? null : reason) : api.suspend(kind, id, reason),
   );
 }
+
+/// "4 из 4": how many of a salon's masters take appointments.
+String acceptingOf(Strings s, ControlSalonDetail data) {
+  final accepting = data.specialists.where((m) => m.active && m.available && !m.suspended).length;
+  return '$accepting ${s['beautyOf']} ${data.specialists.length}';
+}
+
+/// "4,8 · Отзывы: 37", or a dash before the first review.
+String ratingLine(Strings s, ControlSalonDetail data) => data.ratingCount == 0
+    ? '—'
+    : '${beautyRating(s, data.ratingAverage!)} · ${s['beautyReviewsCount']}: ${data.ratingCount}';
 
 /// The selected salon beside the registry (V3.1 127:247763). The counts the list lacks come from the salon itself.
 class BeautySalonPanel extends StatelessWidget {
@@ -64,7 +84,8 @@ class BeautySalonPanel extends StatelessWidget {
               key: Key('beauty-${salon.suspended ? 'restore' : 'suspend'}-${salon.id}'),
               style: salon.suspended ? outlineButton(context) : dangerSoftButton(context),
               onPressed: () async {
-                if (await moderateBeauty(context, api, BeautyModerated.partners, salon.id, restore: salon.suspended)) {
+                if (await moderateBeauty(context, api, BeautyModerated.partners, salon.id,
+                    name: salon.name, restore: salon.suspended)) {
                   onChanged();
                 }
               },
@@ -79,25 +100,16 @@ class BeautySalonPanel extends StatelessWidget {
         Align(alignment: Alignment.centerLeft, child: salonTag(s, salon)),
         PLine(s['beautyCity'], city),
         PLine(s['beautyAddress'], salon.address ?? '—'),
-        if (salon.suspended) PLine(s['beautyReason'], salon.suspensionReason ?? '—'),
         BeautyLoad<ControlSalonDetail>(
           load: () => api.salon(salon.id),
-          builder: (context, data, _) {
-            final accepting = data.specialists.where((m) => m.active && m.available && !m.suspended).length;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PLine(s['beautyAllAppointments'], groupAmount(data.appointments)),
-                PLine(
-                  s['beautyRating'],
-                  data.ratingCount == 0
-                      ? '—'
-                      : '${data.ratingAverage!.toStringAsFixed(1)} · ${s['beautyReviewsCount']}: ${data.ratingCount}',
-                ),
-                PLine(s['beautyAccepting'], '$accepting ${s['beautyOf']} ${data.specialists.length}'),
-              ],
-            );
-          },
+          builder: (context, data, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PLine(s['beautyAllAppointments'], groupAmount(data.appointments)),
+              PLine(s['beautyRating'], ratingLine(s, data)),
+              PLine(s['beautyAccepting'], acceptingOf(s, data)),
+            ],
+          ),
         ),
       ],
     );

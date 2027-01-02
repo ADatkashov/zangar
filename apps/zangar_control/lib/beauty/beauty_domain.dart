@@ -91,18 +91,17 @@ class BeautyDomain extends ControlDomain {
 
   @override
   String labelKey(ControlSection section) => switch (section) {
-        ControlSection.overview => 'beautyNavOverview',
-        ControlSection.orders => 'beautyNavOrders',
+        ControlSection.overview => 'beautyNavToday',
+        ControlSection.orders => 'beautyNavAppointments',
         ControlSection.business => 'beautySalons',
-        ControlSection.catalog => 'beautyNavCatalog',
+        ControlSection.catalog => 'beautyNavCategories',
         ControlSection.admins => 'beautyNavAdmins',
         _ => section.labelKey,
       };
 
   @override
   String titleKey(ControlSection section) => switch (section) {
-        ControlSection.overview => 'appName',
-        ControlSection.orders => 'beautyNavAppointments',
+        ControlSection.overview => 'beautyOverviewTitle',
         _ => labelKey(section),
       };
 
@@ -122,8 +121,9 @@ class BeautyDomain extends ControlDomain {
           key: const Key('beauty-overview'),
           api: api,
           go: go,
+          cities: cities,
           canReadOrders: can(BeautyPerm.ordersRead),
-          canSeeAdmins: covers(ControlSection.admins),
+          canModerate: can(BeautyPerm.catalogWrite),
         ),
       ControlSection.business => BeautySalonsScreen(
           key: const Key('beauty-salons'),
