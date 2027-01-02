@@ -192,7 +192,7 @@ void main() {
     await t.tap(find.byKey(const Key('decline-reason-other')));
     await t.pumpAndSettle();
     expect(find.byType(TextField), findsNothing); // the frame draws no comment
-    expect(find.text('Клиент получит уведомление, заказ будет передан другим компаниям.'), findsOneWidget);
+    expect(find.text('Клиент получит уведомление.'), findsOneWidget);
     await t.scrollUntilVisible(find.byKey(const Key('decline-confirm')), 100, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('decline-confirm')));
     await t.pumpAndSettle();
