@@ -6,7 +6,7 @@ enum NestedPage { none, pushed, ownTabs }
 /// The shell's [tabs], or nothing while the page over the section draws its own.
 Widget? shellTabs(NestedPage page, Widget tabs) => page == NestedPage.ownTabs ? null : tabs;
 
-/// Route name of a page that draws the bottom tabs itself, so the shell takes its own away.
+/// Route name of a page that draws the bottom tabs itself, or has none in its frame, so the shell takes its own away.
 const ownTabsRoute = 'own-tabs';
 
 /// Hosts a section in its own Navigator so detail screens it pushes (order,

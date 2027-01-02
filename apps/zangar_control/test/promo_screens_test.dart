@@ -5,6 +5,7 @@ import 'package:zangar_control/admin/access_scope.dart';
 import 'package:zangar_control/admin/admin_api.dart';
 import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/marketing/promo_edit_api.dart';
+import 'package:zangar_control/shell/nested_body.dart';
 import 'package:zangar_control/ui/marketing_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -153,6 +154,31 @@ void main() {
       );
     },
   );
+
+  testWidgets('phone promo form takes the shell tabs away, a wider one keeps them (9630:427172)', (t) async {
+    for (final (width, expected) in [(390.0, NestedPage.ownTabs), (700.0, NestedPage.pushed)]) {
+      t.view.physicalSize = Size(width, 1800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final detail = ValueNotifier(NestedPage.none);
+      addTearDown(detail.dispose);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(MaterialApp(
+        theme: zangarLightTheme(),
+        home: NestedBody(
+          navigatorKey: GlobalKey<NavigatorState>(),
+          detail: detail,
+          child: Material(child: MarketingScreen(api: FakeBanners(), center: FakeCenter(), promoEdit: FakePromos())),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('mkt-tab-2')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('mkt-create-promo')));
+      await t.pumpAndSettle();
+      expect(detail.value, expected, reason: '$width');
+    }
+  });
 
   testWidgets('create: invalid until complete; a server refusal is explained', (
     t,

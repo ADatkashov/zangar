@@ -80,7 +80,7 @@ class MarketingScreenState extends State<MarketingScreen> {
   Future<void> _openPromo(String? id) async {
     final api = _promoEdit!;
     if (id == null) {
-      await pushFormPage(context, PromoForm(api: api), phoneTitle: Loc.of(context)['prCreate']);
+      await pushFormPage(context, PromoForm(api: api), phoneTitle: Loc.of(context)['prCreate'], bare: true);
     } else {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(

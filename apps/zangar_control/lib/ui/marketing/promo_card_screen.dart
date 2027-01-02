@@ -82,7 +82,7 @@ class _PromoCardScreenState extends State<PromoCardScreen> {
   }
 
   Future<void> _edit(PromoCard p) async {
-    final saved = await pushFormPage(context, PromoForm(api: widget.api, promo: p), phoneTitle: Loc.of(context)['prEdit']);
+    final saved = await pushFormPage(context, PromoForm(api: widget.api, promo: p), phoneTitle: Loc.of(context)['prEdit'], bare: true);
     if (saved == true && mounted) await _load();
   }
 
