@@ -67,6 +67,13 @@ class Tour:
         time.sleep(2)
         self.shot(name)
 
+    def return_to_tabs(self):
+        """The capture taps the Home tab after a tour; a pushed screen (Settings) has no bottom bar."""
+        for _ in range(4):
+            if self.h.labelled(self.h.nodes(self.package), {"Главная"}) is not None:
+                return
+            self.back()
+
     def tab(self, label):
         for _ in range(6):
             node = self.h.labelled(self.h.nodes(self.package), {label})
@@ -207,9 +214,8 @@ def account(t):
 def sessions(t):
     def screens():
         _open_settings(t)
-        t.visit("devices", "Активные устройства", "Активные устройства")
 
-        def security():
+        def security():  # since #1460 the devices are on the security hub, not a settings row of their own
             t.open("Безопасность")
             t.expect("Безопасность", "security-hub")
             t.visit("passkeys", "Passkey", "Passkey")
@@ -305,6 +311,7 @@ def run(h, package, output, part):
     h.adb("shell", "cmd", "uimode", "night", "no")
     tour = Tour(h, package, output)
     PARTS[part](tour)
+    tour.return_to_tabs()
     print(f"Client tour {part}: captured {len(tour.seen)} ({', '.join(tour.seen)}); skipped {', '.join(tour.skipped) or 'none'}", flush=True)
     if not tour.seen:
         raise RuntimeError("Client tour captured nothing")
