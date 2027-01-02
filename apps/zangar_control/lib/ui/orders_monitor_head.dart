@@ -5,8 +5,8 @@ import 'order_v31.dart';
 import 'localization/wire_strings.dart';
 import 'strings.dart';
 
-/// Status tabs of frame 127:246210: all, in work, completed, problems, with server counters. The phone frame (127:246322)
-/// draws all, in work and problems without counters. The frame's "scheduled" tab needs a status group the server lacks.
+/// Status tabs of frame 127:246210: all, in work, scheduled, completed, problems, with server counters. The phone frame
+/// (127:246322) draws all, in work and problems without counters.
 class OrdersMonitorTabs extends StatelessWidget {
   const OrdersMonitorTabs({
     super.key,
@@ -32,6 +32,7 @@ class OrdersMonitorTabs extends StatelessWidget {
     final items = <(String, String, int?)>[
       ('all', s['ordSegAll'], c?.all ?? (selected == 'all' && !filtered ? data?.total : null)),
       if (c != null) ('in_work', w['ordKpiInWork'], c.inWork),
+      if (!phone && c?.scheduled != null) ('scheduled', s['ordSegScheduled'], c!.scheduled),
       if (!phone) ('completed', s['ordSegCompleted'], c?.completed),
       ('problems', s['ordSegProblems'], c?.problems ?? problems),
     ];

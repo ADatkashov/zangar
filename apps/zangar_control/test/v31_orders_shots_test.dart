@@ -93,7 +93,7 @@ class _Page implements OrdersPageApi, OrderExtrasApi {
       total: problem == true ? items.length : 312,
       problems: 4,
       items: items,
-      summary: const OrderSummaryCounts(all: 312, created: 12, assigned: 29, inWork: 14, completed: 236, cancelled: 21, problems: 4, completedToday: 9, cancelledToday: 1),
+      summary: const OrderSummaryCounts(all: 312, created: 12, assigned: 29, inWork: 14, completed: 236, cancelled: 21, problems: 4, completedToday: 9, cancelledToday: 1, scheduled: 41),
     );
   }
 
