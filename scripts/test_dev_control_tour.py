@@ -1,5 +1,6 @@
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import dev_control_tour as tour
 
@@ -18,6 +19,30 @@ class ControlTourTest(unittest.TestCase):
                 self.assertIn(f'("{route.section}", ', host)
         names = [route.name for route in tour.ROUTES]
         self.assertEqual(len(names), len(set(names)))
+
+    def test_home_starts_the_app_again_when_a_back_closed_it(self):
+        calls = []
+
+        class Host:
+            CONTROL_MORE = {"More"}
+
+            def __init__(self):
+                self.trees = [[], [{"text": "More"}]]
+
+            def nodes(self, _package):
+                return self.trees.pop(0)
+
+            def labelled(self, tree, _labels):
+                return tree[0] if tree else None
+
+            def adb(self, *args):
+                calls.append(args)
+
+        instance = tour.Tour.__new__(tour.Tour)
+        instance.h, instance.package = Host(), "app"
+        with patch.object(tour.time, "sleep"):
+            instance.home()
+        self.assertIn("monkey", calls[0])
 
 
 if __name__ == "__main__":

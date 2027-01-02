@@ -112,10 +112,16 @@ class Tour:
 
     def home(self):
         """Goes back until the bottom bar shows; never presses Back on the bar itself, that would leave the app."""
+        if not self.h.nodes(self.package):
+            self.relaunch()  # a Back of a view drawn inside a section closed the app
         for _ in range(BACKS):
             if self.h.labelled(self.h.nodes(self.package), self.h.CONTROL_MORE) is not None:
                 return
             self.back()
+
+    def relaunch(self):
+        self.h.adb("shell", "monkey", "-p", self.package, "-c", "android.intent.category.LAUNCHER", "1")
+        time.sleep(20)
 
     def open_section(self, name):
         h = self.h
