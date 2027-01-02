@@ -1,11 +1,14 @@
 """Pro screens of particular DEV fixture orders (ZANGAR-HOME-SERVICES, 2027-01-02), found by number in Orders.
 
 The job tour reads only the first orders of a status, so a cancelled job or a particular estimate answer can be out of
-its reach. Screens are only opened: nothing is sent, withdrawn or completed. A missing order is reported and skipped.
+its reach. Screens are only opened: nothing is sent, withdrawn or completed (the upload preview is left without sending). A missing order is reported and skipped.
 """
+import tempfile
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
+import dev_client_photo as gallery
 import dev_pro_job_tour as tour
 from dev_pro_tour import ORDERS, _back_to_tabs
 
@@ -75,10 +78,37 @@ def capture(walker, package, screen, screens=SCREENS):
     return done
 
 
+def upload_preview(walker, package, screen, number="Z-100160"):
+    """The preview before an upload (frame 127:203272): pick a generated picture, take the screen, send nothing."""
+    with tempfile.TemporaryDirectory() as folder:
+        local = Path(folder) / "zangar-job.png"
+        local.write_bytes(gallery.picture())
+        walker.adb("push", str(local), gallery.PICTURE)
+    walker.adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_file", "--arg", gallery.PICTURE)
+    try:
+        _restart(walker, package)
+        _open(walker, package, number)
+        for step in (("Фото до и после", "Фото работ"), "Снять", ("Выбрать из галереи", "Галерея")):
+            tour._step(walker, package, step)
+        gallery._pick(walker)
+        walker.wait_for(package, lambda tree: walker.labelled(tree, {"Отправить фото"}), "the upload preview", 30)
+        time.sleep(2)
+        walker.capture_png(screen("photo-upload-preview"))
+        print("Pro order states: captured the upload preview", flush=True)
+    except walker.PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro order states: upload preview skipped: {walker.redact_log_line(str(error))}", flush=True)
+    finally:
+        walker.adb("shell", "rm", "-f", gallery.PICTURE)
+        _restart(walker, package)  # drops the picked file without sending it
+
+
 def run(ui, package, number, shot):
     time.sleep(8)
     folder = ui["splash_output"].parent
-    capture(SimpleNamespace(**ui), package, lambda name: folder / f"pro-{name}.png")
+    walker = SimpleNamespace(**ui)
+    screen = lambda name: folder / f"pro-{name}.png"  # noqa: E731
+    capture(walker, package, screen)
+    upload_preview(walker, package, screen)
 
 
 STEPS = {"pro-order-states": ("pro", run, False)}
