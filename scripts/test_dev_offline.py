@@ -18,7 +18,7 @@ class OfflineStepTest(unittest.TestCase):
     def test_captures_splash_frames_then_offline_and_restores_the_network(self):
         calls, captured, shots = [], [], []
         self.run_step(calls, captured, shots)
-        self.assertEqual(captured, [f"splash-{frame}.png" for frame in range(1, 7)])
+        self.assertEqual(captured, [f"splash-{frame}.png" for frame in range(1, 7)] + ["splash-launcher.png"])
         self.assertEqual(shots, ["offline"])
         self.assertIn("--activity-clear-task", next(call for call in calls if "start" in call))
         self.assertEqual(calls[-2:], [("shell", "svc", "wifi", "enable"), ("shell", "svc", "data", "enable")])
