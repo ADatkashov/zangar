@@ -93,5 +93,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(detail.value, NestedPage.ownTabs);
   });
+
+  testWidgets('a navigator moved by a layout change keeps its open pages and content', (
+    tester,
+  ) async {
+    final key = GlobalKey<NavigatorState>();
+    final detail = ValueNotifier(NestedPage.none);
+    addTearDown(detail.dispose);
+    Widget host(bool wide, String text) {
+      final body = NestedBody(
+        navigatorKey: key,
+        detail: detail,
+        child: Text(text),
+      );
+      return MaterialApp(home: wide ? Row(children: [Expanded(child: body)]) : body);
+    }
+
+    await tester.pumpWidget(host(false, 'before'));
+    key.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('page')),
+    );
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(host(true, 'after'));
+    await tester.pumpAndSettle();
+    expect(detail.value, NestedPage.pushed);
+    key.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(detail.value, NestedPage.none);
+    expect(find.text('after'), findsOneWidget);
+  });
 }
 
