@@ -11,6 +11,7 @@ import '../export_csv.dart' if (dart.library.js_interop) '../export_csv_web.dart
 import '../finance_v31.dart';
 import '../people_v31.dart' show PCard;
 import '../strings.dart';
+import 'analytics_charts.dart' show AnaColumns;
 
 const _types = ['orders', 'finance', 'business'];
 const _groups = ['day', 'week', 'month'];
@@ -256,7 +257,6 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
   }
 
   Widget _dynamics(Strings s) {
-    final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;
     return _card(
       Column(
@@ -274,42 +274,10 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
               final series = [for (final m in (snap.data!['series'] as List? ?? const [])) (m as Map).cast<String, dynamic>()];
               final first = series.isEmpty ? null : (series.first['values'] as Map?)?.keys.firstOrNull;
               if (first == null) return Text(s['dashNoOrders'], key: const Key('ana-rep-empty'), style: t.bodyMedium);
-              final values = [for (final p in series) ((p['values'] as Map)[first] as num?) ?? 0];
-              final top = values.fold<num>(1, (a, b) => b > a ? b : a);
-              return LayoutBuilder(
-                builder: (context, box) => SingleChildScrollView(
-                  key: const Key('ana-rep-series'),
-                  scrollDirection: Axis.horizontal,
-                  // A long period opens on its latest days; a short one spreads over the card.
-                  reverse: true,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: box.maxWidth),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        for (final (i, v) in values.indexed)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('$v', style: t.bodySmall?.copyWith(color: z.muted)),
-                                const SizedBox(height: 4),
-                                Container(
-                                  width: 28,
-                                  height: v <= 0 ? 2 : 120 * v / top,
-                                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(12)),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(_bucket(series[i]['bucket']), style: t.bodySmall?.copyWith(color: z.muted)),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+              return AnaColumns(
+                key: const Key('ana-rep-series'),
+                values: [for (final p in series) ((p['values'] as Map)[first] as num?) ?? 0],
+                labels: [for (final p in series) _bucket(p['bucket'])],
               );
             },
           ),

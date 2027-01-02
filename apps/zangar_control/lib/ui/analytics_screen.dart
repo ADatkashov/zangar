@@ -216,8 +216,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _tabBody(Strings s, List<ControlOrder> orders, int tab) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     return ListView(
       key: Key('ana-tab-scroll-$tab'),
       padding: EdgeInsets.zero,
@@ -230,22 +228,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               switch (tab) {
                 1 => AnalyticsClientsTab(sample: _sample),
                 2 => AnalyticsBusinessTab(sample: _sample, orders: orders),
-                3 => AnalyticsSpecialistsTab(sample: _sample),
+                3 => AnalyticsSpecialistsTab(sample: _sample, orders: orders),
                 4 => AnalyticsServicesTab(sample: _sample),
                 6 => AnalyticsRetentionTab(key: const Key('ana-retention'), api: _reports!),
                 7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: _reports!, catalog: widget.catalog, partners: widget.partners),
                 _ => AnalyticsFinanceTab(sample: _sample, direct: _direct),
               },
-              // The reports frame ends with its cards.
-              if (tab != 7) ...[
-              const SizedBox(height: ZSpace.md),
-              Text(
-                s[_sample.ledgerIncomplete && !_direct ? 'anaNoteLedgerGap' : 'anaNote'],
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
-              const SizedBox(height: ZSpace.xs),
-              Text(s['anaNoPeriod'], style: t.bodySmall?.copyWith(color: z.muted)),
-              ],
             ],
           ),
         ),

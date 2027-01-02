@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../analytics/analytics_sample.dart';
-import '../section_layout.dart';
 import '../strings.dart';
 import 'analytics_charts.dart';
 
@@ -29,8 +28,7 @@ class AnalyticsServicesTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KpiStrip(
-          children: [
+        anaStrip(context, [
             anaKpi(
               context,
               'kpi-ana-svc-active',
@@ -48,25 +46,23 @@ class AnalyticsServicesTab extends StatelessWidget {
               Icons.category_outlined,
               anaGreen,
             ),
-          ],
-        ),
+        ]),
         const SizedBox(height: ZSpace.md),
-        AnaGroupCard(
+        anaPair(
+  AnaGroupCard(
           key: const Key('ana-svc-by-category'),
           title: s['anaByCategories'],
           rows: anaTop(byCategory, 8),
           label: (name) => name,
-          total: active,
           emptyText: s['dashNoOrders'],
         ),
-        const SizedBox(height: ZSpace.md),
-        AnaGroupCard(
+  AnaGroupCard(
           key: const Key('ana-svc-by-city'),
           title: s['anaByCities'],
           rows: anaTop(byCity, 8),
           label: (slug) => sample.cityNames[slug] ?? slug,
-          total: active,
           emptyText: s['dashNoOrders'],
+        ),
         ),
       ],
     );
