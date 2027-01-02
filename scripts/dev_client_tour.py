@@ -174,6 +174,7 @@ def profile(t):
     t.tab("Профиль")
     t.shot("profile")
     t.visit("favorites", "Избранное", "Избранное")
+    t.visit("notification-center", "Уведомления", "Уведомления", gone="Избранное")  # CL-HS-018, not the settings of 069
     payments = ("Способы оплаты", "История платежей")  # the row and its screen follow the saved-cards setting
     t.visit("payment-methods", payments, payments)
 
