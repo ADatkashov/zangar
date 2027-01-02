@@ -14,7 +14,9 @@
   "53281201528",
   "53284009025",
   "53289723807",
-  "53291587013"
+  "53291587013",
+  "53294988265",
+  "53297150659"
  ],
  "screens": {
   "CT-BE-002": {
@@ -73,7 +75,7 @@
   },
   "CT-HS-009": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "\"All\" chip and plain rows as framed. Minor: chevron on every row, data. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422191"
   },
@@ -108,9 +110,9 @@
    "frame": "127:246438"
   },
   "CT-HS-015": {
-   "status": "differs",
-   "run": "53289723807",
-   "note": "1440 only; missing columns and side panel not counted. Refresh gone. Still extra description line, status badges, \"+\" icon instead of the labelled create button. Light only.",
+   "status": "match",
+   "run": "53297150659",
+   "note": "1440 only; tabs with count, \"Create company\", KPIs, search and rows as framed; missing columns and side panel are width. Large title with bell is the section header. Light only.",
    "frame": "127:246471"
   },
   "CT-HS-016": {
@@ -181,8 +183,8 @@
   },
   "CT-HS-027": {
    "status": "differs",
-   "run": "53291587013",
-   "note": "1440 only; no specialization, phone or company panel (\"Take into review\" is gone). Queue list (run 53289723807): extra filter icon. Light only.",
+   "run": "53297150659",
+   "note": "1440 only; no specialization, phone or company panel on the application record; the queue list no longer has the filter icon. Light only.",
    "frame": "127:246117"
   },
   "CT-HS-028": {
@@ -247,7 +249,7 @@
   },
   "CT-HS-038": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "filter icon gone; chips and rows match. Minor: data. Light only.",
    "frame": "127:251964"
   },
@@ -337,7 +339,7 @@
   },
   "CT-HS-053": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "Services/Cities chips, \"Add service\" and plain rows as framed. Minor: data. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422230"
   },
@@ -384,9 +386,9 @@
    "frame": "127:250774"
   },
   "CT-HS-061": {
-   "status": "differs",
-   "run": "53289723807",
-   "note": "banner, labelled CSV, KPIs and rows now match; only the header differs: large title with bell instead of the back header. Light only.",
+   "status": "match",
+   "run": "53297150659",
+   "note": "back header without bell, tabs, filters, CSV, banner, KPIs and rows as framed. Minor: data. Light only.",
    "frame": "127:286180"
   },
   "CT-HS-062": {
@@ -421,7 +423,7 @@
   },
   "CT-HS-067": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "filter icon gone; chips and rows match vs 03m. Minor: data. Light only.",
    "frame": "127:245769"
   },
@@ -456,10 +458,10 @@
    "frame": "127:251977"
   },
   "CT-HS-073": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53294988265",
+   "note": "1440 only; title bar shows \"#id\" instead of the queue header, extra \"Request\" and \"Related data\" blocks, order block lacks status, amount, payment and \"Open order\". Captured on the APK before #1611. Light only.",
+   "frame": "127:245945"
   },
   "CT-HS-074": {
    "status": "not_captured",
@@ -469,9 +471,9 @@
   },
   "CT-HS-075": {
    "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "run": "53294988265",
+   "note": "ticket card shows \"Assign to me\", but the drawn assigned state (unassign and confirmation) is not captured. Light only.",
+   "frame": "127:254049"
   },
   "CT-HS-076": {
    "status": "differs",
@@ -481,8 +483,8 @@
   },
   "CT-HS-077": {
    "status": "differs",
-   "run": "53289723807",
-   "note": "\"In moderation\", Complaints and Hidden chips now match; remaining: a 1–10 pager that is not drawn. Minor: client name missing in the row quote. Light only.",
+   "run": "53297150659",
+   "note": "third chip is \"Hidden\"; the pager is deliberate (per ZANGAR-CONTROL) but not drawn, and it is not visible on this first screenful. Light only.",
    "frame": "127:252009"
   },
   "CT-HS-078": {
@@ -505,13 +507,13 @@
   },
   "CT-HS-081": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "minor: a further tab is partly visible (drawn on 1440 frame 74). Frame accepted by the owner on 2027-01-02. Light only.",
    "frame": "9615:422269"
   },
   "CT-HS-082": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "matches; data only. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9630:427459"
   },
@@ -529,7 +531,7 @@
   },
   "CT-HS-085": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "extra filter icon gone; data only. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9630:426787"
   },
@@ -547,13 +549,13 @@
   },
   "CT-HS-088": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "Overview chip, description and four rows as framed. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422217"
   },
   "CT-HS-089": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "same capture as CT-HS-088. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422217"
   },
@@ -601,7 +603,7 @@
   },
   "CT-HS-097": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "description line, cards and badges gone; tabs, total and rows as framed. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422243"
   },
@@ -631,7 +633,7 @@
   },
   "CT-HS-102": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "extra tabs, add icon, search and filters gone; Operators chip and rows as framed. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422204"
   },
@@ -673,7 +675,7 @@
   },
   "CT-HS-109": {
    "status": "match",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "\"Platform\" and the five rows as framed. Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422282"
   },
@@ -691,7 +693,7 @@
   },
   "CT-HS-112": {
    "status": "pending_frame_acceptance",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "title and three channel rows match; bottom nav now single. Minor: longer SMS text. Phone frame is not owner-accepted. Light only.",
    "frame": "9615:422321"
   },
@@ -708,9 +710,9 @@
    "frame": null
   },
   "CT-HS-115": {
-   "status": "differs",
-   "run": "53289723807",
-   "note": "bottom nav now single; four undrawn rows remain (Identity, SMS, E-mail, API and webhooks). Phone frame is not owner-accepted. Light only.",
+   "status": "pending_frame_acceptance",
+   "run": "53297150659",
+   "note": "four rows as framed, extra rows gone. Large title with bell is drawn on the frame. Phone frame is not owner-accepted. Light only.",
    "frame": "9615:422295"
   },
   "CT-HS-116": {
@@ -721,17 +723,17 @@
   },
   "CT-HS-117": {
    "status": "pending_frame_acceptance",
-   "run": "53289723807",
+   "run": "53297150659",
    "note": "status line and two rows match; bottom nav now single. Phone frame is not owner-accepted. Light only.",
    "frame": "9615:422308"
   }
  },
  "totals": {
   "total": 118,
-  "match": 25,
-  "differs": 46,
-  "not_captured": 34,
+  "match": 27,
+  "differs": 44,
+  "not_captured": 33,
   "unmapped": 9,
-  "pending_frame_acceptance": 4
+  "pending_frame_acceptance": 5
  }
 }
