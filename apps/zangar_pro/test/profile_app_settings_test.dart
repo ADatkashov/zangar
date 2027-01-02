@@ -79,6 +79,7 @@ void main() {
     await shell(t, FakeApi([]));
     await openSettings(t);
     expect(find.byKey(const Key('settings-marketing')), findsNothing); // not drawn by 127:203942
+    expect(find.textContaining('Включены'), findsOneWidget); // what the server's preferences say
     await tab(t, 'settings-notifications');
     await t.scrollUntilVisible(find.byKey(const Key('settings-marketing')), 200, scrollable: find.byType(Scrollable).last);
     await tab(t, 'settings-marketing');
