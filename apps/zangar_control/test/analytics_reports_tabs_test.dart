@@ -155,12 +155,10 @@ void main() {
     await _pump(t, api, await _access({Perm.analyticsRead}));
     await _open(t, 'ana-tab-retention');
     expect(find.byKey(const Key('ana-retention')), findsOneWidget);
+    // The frame draws no previous period on the funnel figures.
+    expect(find.textContaining('(80)'), findsNothing);
     expect(
-      find.descendant(of: find.byKey(const Key('kpi-ret-views')), matching: find.textContaining('(80)')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: find.byKey(const Key('kpi-ret-conversion')), matching: find.textContaining('(12.5%)')),
+      find.descendant(of: find.byKey(const Key('kpi-ret-conversion')), matching: find.textContaining('(12,5%)')),
       findsOneWidget,
     );
     expect(find.descendant(of: find.byKey(const Key('kpi-ret-retention')), matching: find.text('—')), findsOneWidget);

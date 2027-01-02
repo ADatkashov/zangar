@@ -212,7 +212,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 1 => AnalyticsClientsTab(sample: _sample),
                 2 => AnalyticsBusinessTab(sample: _sample, orders: orders),
                 3 => AnalyticsSpecialistsTab(sample: _sample, orders: orders),
-                4 => AnalyticsServicesTab(sample: _sample),
+                4 => AnalyticsServicesTab(sample: _sample, orders: orders),
                 6 => AnalyticsRetentionTab(key: const Key('ana-retention'), api: _reports!),
                 7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: _reports!, catalog: widget.catalog, partners: widget.partners),
                 _ => AnalyticsFinanceTab(sample: _sample, direct: _direct),

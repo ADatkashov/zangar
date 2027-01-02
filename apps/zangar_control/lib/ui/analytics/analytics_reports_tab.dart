@@ -170,6 +170,7 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
       // A template may name a value that is no longer listed.
       initialValue: items.containsKey(value) ? value : null,
       isExpanded: true,
+      icon: const Icon(Icons.expand_more),
       items: [
         for (final e in items.entries)
           DropdownMenuItem(
@@ -188,7 +189,7 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
       onTap: onTap,
       child: InputDecorator(
         decoration: const InputDecoration(suffixIcon: Icon(Icons.calendar_today_outlined)),
-        child: Text(value.toIso8601String().substring(0, 10)),
+        child: Text(value.toIso8601String().substring(0, 10), style: Theme.of(context).textTheme.titleMedium),
       ),
     ),
   );
@@ -276,6 +277,7 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
               if (first == null) return Text(s['dashNoOrders'], key: const Key('ana-rep-empty'), style: t.bodyMedium);
               return AnaColumns(
                 key: const Key('ana-rep-series'),
+                height: 156,
                 values: [for (final p in series) ((p['values'] as Map)[first] as num?) ?? 0],
                 labels: [for (final p in series) _bucket(p['bucket'])],
               );
@@ -346,7 +348,9 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
                     ListTile(
                       key: Key('ana-rep-template-${tpl['id']}'),
                       contentPadding: EdgeInsets.zero,
-                      title: Text('${tpl['name']}'),
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      title: Text('${tpl['name']}', style: ZV31Text.body.copyWith(color: ZV31.of(context).inkMuted)),
                       onTap: () => _useTemplate(tpl),
                       trailing: TextButton(
                         key: Key('ana-rep-delete-${tpl['id']}'),
@@ -383,7 +387,7 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 380, child: _form(s)),
+            SizedBox(width: 400, child: _form(s)),
             const SizedBox(width: ZSpace.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: side),
