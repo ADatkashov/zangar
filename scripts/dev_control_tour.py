@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass
 
 BACKS = 4
-BUDGET_SECONDS = 1100
+BUDGET_SECONDS = 1700
 
 
 @dataclass(frozen=True)
@@ -27,11 +27,35 @@ def row(pattern):
 CLIENT_ROW = row(r"\d+ order\(s\)")
 ORDER_ROW = row(r"№Z-\d+")
 
-ROUTES = (
+COMPANY_ROW = row(r"Orders: \d+")
+SPECIALIST_ROW = row(r"^Smoke Pro")
+
+# Forms and dialogs are opened and left with Back: no field is filled and no confirming button is pressed.
+FORMS = (
+    Route("client-block", "clients", (CLIENT_ROW, "Block"), backs=2),
+    Route("company-new", "business", ("Create partner",), backs=1),
+    Route("company-orders", "business", (COMPANY_ROW, "Order history"), backs=2),
+    Route("company-add-specialist", "business", (COMPANY_ROW, "Add specialist"), backs=2),
+    Route("specialist-performance", "specialists", (SPECIALIST_ROW, "Rating and performance"), backs=2),
+    Route("catalog-service-new", "catalog", ("Services", "Add service"), backs=1),
+    Route("catalog-category-new", "catalog", ("Categories", "Add category"), backs=1),
+    Route("catalog-category-edit", "catalog", ("Categories", "Electrical"), backs=1),
+    Route("finance-payouts", "finance", ("Payments",), ("Partner payouts", "Reports")),
+    Route("analytics", "analytics", (),
+          ("Clients", "Business", "Specialists", "Services", "Finance", "Conversion & retention", "Reports")),
+    Route("banner-new", "home-screen", ("Banners", "Create banner"), backs=1),
+    Route("collection-new", "home-screen", ("Collections", "Create collection"), backs=1),
+    Route("promo-new", "marketing", ("Promo codes", "Create promo code"), backs=2),
+    Route("zone-new", "geography", ("Service zones", "Create zone"), backs=1),
+    Route("admin-new", "admins", ("Add administrator",), backs=1),
+    Route("notification-settings", "settings", ("Notification settings",), backs=1),
+)
+
+ROUTES = FORMS + (
     Route("client-card", "clients", (CLIENT_ROW,), ("Orders", "Addresses", "Reviews", "Disputes")),
-    Route("company-card", "business", (row(r"Orders: \d+"),)),
+    Route("company-card", "business", (COMPANY_ROW,)),
     Route("company-applications", "business", ("Applications",)),
-    Route("specialist", "specialists", (row(r"^Smoke Pro"),)),
+    Route("specialist", "specialists", (SPECIALIST_ROW,)),
     Route("specialist-requests", "specialists", ("Connection requests",)),
     Route("order", "orders", (ORDER_ROW,),
           ("Estimate & extra work", "Specialist", "Photo report", "Communications", "Statuses", "Payment")),
