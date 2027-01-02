@@ -88,7 +88,13 @@ void main() {
     expect(find.byKey(const Key('resend-wait')), findsOneWidget);
     expect(find.byKey(const Key('resend')), findsNothing);
 
+    // 127:102778: «Продолжить» waits for every digit.
+    FilledButton confirm() => t.widget(find.byKey(const Key('confirm')));
+    await t.enterText(find.byKey(const Key('code-field')), '00000');
+    await t.pump();
+    expect(confirm().onPressed, isNull);
     await t.enterText(find.byKey(const Key('code-field')), '000000');
+    await t.pump();
     await t.tap(find.byKey(const Key('confirm')));
     await settle(t);
     expect(find.text('Неверный код. Проверьте SMS и попробуйте ещё раз.'), findsOneWidget);
