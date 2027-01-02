@@ -44,7 +44,8 @@ const controlGapsEn = <String, String>{
   'gapSearchCategory': 'Search category…',
   'gapReach': 'City coverage',
   'gapOf': 'of',
-  'gapCoverageNote': 'Published partner services in the loaded list. A service appears in a city when a partner publishes an offer; the platform has no per-city switch.',
+  'gapCoverageNote':
+      'Published partner services in the loaded list. A service appears in a city when a partner publishes an offer; the platform has no per-city switch.',
   'gapExportCsv': 'Export CSV',
   'gapExported': 'CSV exported (copied to the clipboard on phones)',
 };

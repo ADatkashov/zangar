@@ -89,15 +89,14 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('reviews: the queue first, then published and complaints; no sheet behind the chips', (t) async {
+  testWidgets('reviews: the queue first, then complaints; no sheet behind the chips', (t) async {
     final api = FakeReviews()..items = [_review('r1', false), _review('r2', true)];
     await _pump(t, ReviewsScreen(api: api));
     expect(find.text('На модерации · 1'), findsOneWidget);
     expect(find.text('Оценка 1 из 5'), findsOneWidget);
     expect(find.byKey(const Key('review-r2')), findsNothing);
     expect(find.byKey(const Key('queue-more')), findsNothing);
-    await _tap(t, 'reviews-filter-published');
-    expect(find.byKey(const Key('review-r2')), findsOneWidget);
+    expect(find.byKey(const Key('reviews-filter-published')), findsNothing);
     await _tap(t, 'reviews-complaints');
     expect(find.byKey(const Key('rc-body')), findsOneWidget);
     expect(t.takeException(), isNull);

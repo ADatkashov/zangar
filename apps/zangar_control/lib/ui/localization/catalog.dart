@@ -54,8 +54,7 @@ const catalogKk = <String, String>{
   'categoryEn': 'Атауы (ағылшын)',
   'categoryShown': 'Каталогта көрсету',
   'categoryHidden': 'Жасырын',
-  'catSubtitle':
-      'Платформа серіктестерінің қызметтері, санаттары және қалалары',
+  'catSubtitle': 'Платформа серіктестерінің қызметтері, санаттары және қалалары',
   'catSearchHint': 'Қызметтер бойынша іздеу…',
   'catAllCategories': 'Барлық санаттар',
   'catAllStatuses': 'Барлық күйлер',
@@ -103,8 +102,7 @@ const catalogEn = <String, String>{
   'categoryEn': 'Title (English)',
   'categoryShown': 'Show in the catalog',
   'categoryHidden': 'Hidden',
-  'catSubtitle':
-      'Partner services on the platform, their categories and cities',
+  'catSubtitle': 'Partner services on the platform, their categories and cities',
   'catSearchHint': 'Search services…',
   'catAllCategories': 'All categories',
   'catAllStatuses': 'All statuses',

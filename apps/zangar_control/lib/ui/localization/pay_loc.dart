@@ -2,7 +2,10 @@
 /// business or specialist and is never worded as a bank verification.
 library;
 
+import 'package:zangar_control/ui/localization/pay_order_loc.dart';
+
 const payRu = <String, String>{
+  ...payOrderRu,
   'pay.v31.bannerTitle': 'Прямая оплата: комиссия 0%',
   'pay.v31.bannerBody': 'Клиент платит компании напрямую. ZANGAR не принимает и не переводит деньги клиентов.',
   'pay.v31.direct': 'Напрямую',
@@ -52,15 +55,6 @@ const payRu = <String, String>{
   'pay.filter.allMethods': 'Все способы',
   'pay.filter.state': 'Состояние',
   'pay.mode.direct': 'Прямая оплата',
-  'pay.order.mode': 'Режим оплаты',
-  'pay.order.direct': 'Напрямую',
-  'pay.order.cancelNote': 'Отмена заказа не возвращает деньги.',
-  'pay.order.clientPayment': 'Платёж клиента',
-  'pay.order.refunded': 'Возврат клиенту',
-  'pay.order.returnRequested': 'Возврат запрошен',
-  'pay.order.accrued': 'Начислено компании',
-  'pay.order.noAccrual': 'нет начислений',
-  'pay.order.note': 'Прямая оплата: ZANGAR не получает и не переводит деньги клиента.',
   'pay.mode.online': 'Онлайн',
   'pay.method': 'Способ оплаты',
   'pay.method.kaspi_qr': 'Kaspi QR',
@@ -170,6 +164,7 @@ const payRu = <String, String>{
 };
 
 const payKk = <String, String>{
+  ...payOrderKk,
   'pay.v31.bannerTitle': 'Тікелей төлем: комиссия 0%',
   'pay.v31.bannerBody': 'Клиент компанияға тікелей төлейді. ZANGAR клиенттердің ақшасын қабылдамайды және аудармайды.',
   'pay.v31.direct': 'Тікелей',
@@ -219,15 +214,6 @@ const payKk = <String, String>{
   'pay.filter.allMethods': 'Барлық тәсіл',
   'pay.filter.state': 'Күйі',
   'pay.mode.direct': 'Тікелей төлем',
-  'pay.order.mode': 'Төлем режимі',
-  'pay.order.direct': 'Тікелей',
-  'pay.order.cancelNote': 'Тапсырыстан бас тарту ақшаны қайтармайды.',
-  'pay.order.clientPayment': 'Клиент төлемі',
-  'pay.order.refunded': 'Клиентке қайтару',
-  'pay.order.returnRequested': 'Қайтару сұралды',
-  'pay.order.accrued': 'Компанияға есептелді',
-  'pay.order.noAccrual': 'есептеу жоқ',
-  'pay.order.note': 'Тікелей төлем: ZANGAR клиенттің ақшасын алмайды және аудармайды.',
   'pay.mode.online': 'Онлайн',
   'pay.method': 'Төлем тәсілі',
   'pay.method.kaspi_qr': 'Kaspi QR',
@@ -337,6 +323,7 @@ const payKk = <String, String>{
 };
 
 const payEn = <String, String>{
+  ...payOrderEn,
   'pay.v31.bannerTitle': 'Direct payment: 0% commission',
   'pay.v31.bannerBody': 'The client pays the company directly. ZANGAR does not receive or transfer client money.',
   'pay.v31.direct': 'Direct',
@@ -385,15 +372,6 @@ const payEn = <String, String>{
   'pay.filter.allMethods': 'All methods',
   'pay.filter.state': 'State',
   'pay.mode.direct': 'Direct payment',
-  'pay.order.mode': 'Payment mode',
-  'pay.order.direct': 'Direct',
-  'pay.order.cancelNote': 'Cancelling the order does not return money.',
-  'pay.order.clientPayment': 'Client payment',
-  'pay.order.refunded': 'Refund to the client',
-  'pay.order.returnRequested': 'Refund requested',
-  'pay.order.accrued': 'Accrued to the company',
-  'pay.order.noAccrual': 'no accruals',
-  'pay.order.note': 'Direct payment: ZANGAR does not receive or move the client’s money.',
   'pay.mode.online': 'Online',
   'pay.method': 'Payment method',
   'pay.method.kaspi_qr': 'Kaspi QR',

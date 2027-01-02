@@ -14,8 +14,7 @@ extension _ReviewsQueuePhone on _ReviewsQueueViewState {
     tooltip: s['refresh'],
   );
 
-  /// `На модерации · N`, complaints and hidden over flat rows, as the frame has them; the published reviews follow,
-  /// so that one of them can still be found and hidden.
+  /// `На модерации · N`, complaints and hidden over flat rows, as the frame has them.
   Widget _phoneQueue(Strings s) => Column(
     key: const Key('reviews-body'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -37,12 +36,6 @@ extension _ReviewsQueuePhone on _ReviewsQueueViewState {
             label: pq(context, 'hidden'),
             selected: _filter == ReviewState.hidden,
             onTap: () => _setFilter(ReviewState.hidden),
-          ),
-          QueueChip(
-            key: const Key('reviews-filter-published'),
-            label: pq(context, 'published'),
-            selected: _filter == ReviewState.published,
-            onTap: () => _setFilter(ReviewState.published),
           ),
         ],
       ),

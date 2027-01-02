@@ -153,7 +153,8 @@ const _kk = <String, String>{
   'needAction': 'Тапсырыс бойынша әрекетті таңдаңыз: сомамен аяқтау немесе болдырмау.',
   'amountLabel': 'Тапсырыстың толық сомасы, ₸',
   'badAmount': '1-ден 10\u00a0000\u00a0000-ға дейінгі бүтін теңге',
-  'confirmComplete': '{order} тапсырысы {amount} сомасымен аяқталады: бұл тапсырыстың толық сомасы. Шешімді клиент пен компания алады, оны қайтару мүмкін емес.',
+  'confirmComplete':
+      '{order} тапсырысы {amount} сомасымен аяқталады: бұл тапсырыстың толық сомасы. Шешімді клиент пен компания алады, оны қайтару мүмкін емес.',
   'confirmCancel': '{order} тапсырысы айыппұл мен комиссиясыз болдырылмайды. Шешімді клиент пен компания алады, оны қайтару мүмкін емес.',
   'confirmKeep': '{order} тапсырысы бойынша өтініш қабылданбайды. Тапсырыс жұмыста қалады, тараптар жаңа дау аша алады.',
   'noMoneyBack': 'Төленген ақша бұл шешіммен қайтарылмайды.',
@@ -247,7 +248,8 @@ const _en = <String, String>{
   'needAction': 'Choose what happens to the order: complete it for an amount or cancel it.',
   'amountLabel': 'Whole order amount, ₸',
   'badAmount': 'Whole tenge from 1 to 10\u00a0000\u00a0000',
-  'confirmComplete': 'Order {order} will be completed for {amount}: this is the whole order amount. The client and the company receive the decision; it cannot be undone.',
+  'confirmComplete':
+      'Order {order} will be completed for {amount}: this is the whole order amount. The client and the company receive the decision; it cannot be undone.',
   'confirmCancel': 'Order {order} will be cancelled with no penalties or commission. The client and the company receive the decision; it cannot be undone.',
   'confirmKeep': 'The claim on order {order} will be rejected. The order stays in progress; the parties can open a new dispute.',
   'noMoneyBack': 'This decision does not return money already paid.',

@@ -10,11 +10,7 @@ class AdminStrings {
   const AdminStrings(this.lang);
   final String lang;
 
-  static const _t = <String, Map<String, String>>{
-    'ru': adminRu,
-    'kk': adminKk,
-    'en': adminEn,
-  };
+  static const _t = <String, Map<String, String>>{'ru': adminRu, 'kk': adminKk, 'en': adminEn};
 
   static AdminStrings of(BuildContext context) {
     final code = Localizations.localeOf(context).languageCode;

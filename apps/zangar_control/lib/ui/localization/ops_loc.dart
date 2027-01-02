@@ -51,8 +51,7 @@ const opsRu = <String, String>{
   'op.refundConfirm': 'Подтвердить возврат',
   'op.refundBadAmount': 'Укажите сумму от 1 до',
   'op.refundBadReason': 'Укажите причину (до 300 символов).',
-  'op.refundUnknown':
-      'Ответ не получен. Повторите: тот же ключ не даст вернуть деньги дважды.',
+  'op.refundUnknown': 'Ответ не получен. Повторите: тот же ключ не даст вернуть деньги дважды.',
   'op.refundRejected': 'Сервер отклонил возврат',
   'op.refundDone': 'Возврат оформлен',
   'op.showMore': 'Показать ещё',
@@ -143,8 +142,7 @@ const opsKk = <String, String>{
   'op.refundConfirm': 'Қайтарылымды растау',
   'op.refundBadAmount': '1-ден бастап сома енгізіңіз:',
   'op.refundBadReason': 'Себебін көрсетіңіз (300 таңбаға дейін).',
-  'op.refundUnknown':
-      'Жауап алынбады. Қайталаңыз: сол кілт ақшаны екі рет қайтармайды.',
+  'op.refundUnknown': 'Жауап алынбады. Қайталаңыз: сол кілт ақшаны екі рет қайтармайды.',
   'op.refundRejected': 'Сервер қайтарылымды қабылдамады',
   'op.refundDone': 'Қайтарылым рәсімделді',
   'op.showMore': 'Тағы көрсету',
@@ -235,8 +233,7 @@ const opsEn = <String, String>{
   'op.refundConfirm': 'Confirm refund',
   'op.refundBadAmount': 'Enter an amount from 1 to',
   'op.refundBadReason': 'Enter a reason (up to 300 characters).',
-  'op.refundUnknown':
-      'No answer received. Retry: the same key cannot refund twice.',
+  'op.refundUnknown': 'No answer received. Retry: the same key cannot refund twice.',
   'op.refundRejected': 'The server rejected the refund',
   'op.refundDone': 'Refund issued',
   'op.showMore': 'Show more',
