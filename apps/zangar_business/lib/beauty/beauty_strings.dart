@@ -15,6 +15,24 @@ class BeautyStrings {
     return row[lang == 'kk' ? 1 : lang == 'en' ? 2 : 0];
   }
 
+  /// "38 отзывов".
+  String count(String key, int n) => '$n ${word(key, n)}';
+
+  /// The word for [n] things: [key] holds its "one|few|many" forms.
+  String word(String key, int n) {
+    final forms = this[key].split('|');
+    final i = lang == 'en'
+        ? (n == 1 ? 0 : 2)
+        : lang == 'kk'
+            ? 0
+            : (n % 10 == 1 && n % 100 != 11)
+                ? 0
+                : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14))
+                    ? 1
+                    : 2;
+    return forms[forms.length == 1 ? 0 : i];
+  }
+
   /// A server refusal in words; unknown codes get the generic text.
   String error(String code) => table.containsKey('e_$code') ? this['e_$code'] : this['errorBody'];
 
@@ -127,11 +145,11 @@ class BeautyStrings {
     'category': ['Категория', 'Санат', 'Category'],
     'noCategory': ['Без категории', 'Санатсыз', 'No category'],
     'description': ['Описание (RU)', 'Сипаттама (RU)', 'Description (RU)'],
-    'fixedPrice': ['Фиксированная цена', 'Тұрақты баға', 'Fixed price'],
+    'fixedPrice': ['Фиксированная', 'Тұрақты', 'Fixed'],
     'fromPrice': ['Цена «от»', '«Бастап» бағасы', 'Price “from”'],
     'priceTenge': ['Цена, ₸', 'Бағасы, ₸', 'Price, ₸'],
     'duration': ['Длительность, мин', 'Ұзақтығы, мин', 'Duration, min'],
-    'bufferAfter': ['Буфер после услуги, мин', 'Қызметтен кейінгі үзіліс, мин', 'Buffer after, min'],
+    'bufferAfter': ['Буфер, мин', 'Үзіліс, мин', 'Buffer, min'],
     'translations': ['Названия на других языках', 'Басқа тілдердегі атаулар', 'Other languages'],
     'titleKk': ['Название (KK)', 'Атауы (KK)', 'Title (KK)'],
     'titleEn': ['Название (EN)', 'Атауы (EN)', 'Title (EN)'],

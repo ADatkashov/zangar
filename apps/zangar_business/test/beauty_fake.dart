@@ -93,6 +93,16 @@ class FakeBeauty {
     'priceType': 'from', 'priceFromTenge': 9000, 'durationMinutes': 90, 'bufferMinutes': 15, 'active': true, 'suspended': false,
   };
 
+  /// Captures only: a price list over several of the seeded categories, as on BZ-V3-167.
+  bool richServices = false;
+
+  static const _categories = [
+    ('00000000-0000-4000-8000-000000000104', 'Ногти', 'Маникюр с покрытием', 7000, 90),
+    ('00000000-0000-4000-8000-000000000102', 'Волосы', 'Женская стрижка', 7000, 60),
+    ('00000000-0000-4000-8000-000000000105', 'Брови', 'Оформление бровей', 5000, 30),
+    ('00000000-0000-4000-8000-000000000101', 'Барбершоп', 'Укладка', 6000, 45),
+  ];
+
   bool promoEnabled = true;
   final promoCodes = <Map<String, Object?>>[];
 
@@ -186,6 +196,13 @@ class FakeBeauty {
       final id = path.split('/')[3];
       return appointments.cast<Map<String, Object?>>().firstWhere((a) => a['id'] == id);
     }
+    if (richServices && path == '/partner/services' && method == 'GET') {
+      return [
+        for (final (id, _, title, price, minutes) in _categories)
+          {..._service, 'id': id, 'categoryId': id, 'title': title, 'priceType': 'fixed', 'priceFromTenge': price, 'durationMinutes': minutes},
+      ];
+    }
+    if (richServices && path == '/catalog/categories') return [for (final c in _categories) {'id': c.$1, 'title': c.$2}];
     if (path == '/partner/services' && method == 'GET') {
       return list ? [] : [_service, {..._service, 'id': 's2', 'title': 'Маникюр с покрытием', 'priceType': 'fixed', 'priceFromTenge': 7000, 'active': false}];
     }

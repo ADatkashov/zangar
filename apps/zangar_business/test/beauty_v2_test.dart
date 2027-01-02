@@ -10,7 +10,9 @@ import 'package:zangar_business/beauty/alerts/beauty_push.dart';
 import 'package:zangar_business/beauty/beauty_shell.dart';
 import 'package:zangar_business/beauty/beauty_workspace.dart';
 import 'package:zangar_business/beauty/booking_screen.dart';
+import 'package:zangar_business/beauty/beauty_strings.dart';
 import 'package:zangar_business/beauty/calendar/free_windows.dart';
+import 'package:zangar_business/beauty/service_editor.dart';
 import 'package:zangar_business/beauty/media/beauty_media.dart';
 import 'package:zangar_business/beauty/media/gallery_screen.dart';
 import 'package:zangar_business/beauty/money/finance_screen.dart';
@@ -170,13 +172,29 @@ void main() {
     final f = FakeBeauty();
     await _pump(t, SpecialistScheduleScreen(api: f.api, specialist: (await f.api.specialists()).first));
     await _tap(t, 'own-day-2');
-    await _tap(t, 'add-break-2');
+    // One link for every day: its sheet opens on the first day with own hours.
+    await _tap(t, 'add-break');
+    await _tap(t, 'sheet-add-break');
+    await _tap(t, 'day-done');
+    expect(find.text('10:00–19:00 · перерыв 13:00–14:00'), findsOneWidget);
     f.refusals['PUT /partner/specialists/m1/schedule'] = (409, 'schedule_conflicts_bookings');
     await _tap(t, 'master-schedule-save');
     expect(find.textContaining('сначала перенесите'), findsOneWidget);
     final body = f.bodies['PUT /partner/specialists/m1/schedule'] as Map;
     expect(body['days'], [{'weekday': 2, 'startTime': '10:00', 'endTime': '19:00'}]);
     expect(body['breaks'], hasLength(2));
+  });
+
+  testWidgets('a day row opens its hours and breaks, and a break can be removed', (t) async {
+    final f = FakeBeauty();
+    await _pump(t, SpecialistScheduleScreen(api: f.api, specialist: (await f.api.specialists()).first));
+    await _tap(t, 'day-row-1');
+    await _tap(t, 'remove-break-0');
+    await _tap(t, 'day-done');
+    await _tap(t, 'master-schedule-save');
+    final body = f.bodies['PUT /partner/specialists/m1/schedule'] as Map;
+    expect(body['breaks'], isEmpty);
+    expect(body['days'], isEmpty);
   });
 
   testWidgets('finance shows the server totals and works without the report', (t) async {
@@ -351,11 +369,57 @@ void main() {
     await _pump(t, _shell(f));
     await _tap(t, 'beauty-tab-more');
     await _tap(t, 'more-finance');
+    expect(find.byKey(const Key('commission')), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+    // Week, month and quarter only, as on BZ-V3-172.
+    expect(find.byKey(const Key('segment-3')), findsNothing);
     await _tap(t, 'segment-2');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
-    await _tap(t, 'segment-4');
-    await _tap(t, 'period-apply');
+    await _tap(t, 'segment-0');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
+  });
+
+  testWidgets('the hub has the frame rows; settings, notifications, promo codes and sign-out stay reachable', (t) async {
+    final f = FakeBeauty();
+    var signedOut = false;
+    await _pump(t, BeautyShell(api: f.api, settings: AppSettings(), onSignOut: () => signedOut = true));
+    await _tap(t, 'beauty-tab-more');
+    for (final row in ['services', 'salon', 'hours', 'finance', 'analytics', 'reviews', 'promos']) {
+      expect(find.byKey(Key('more-$row')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('more-notifications')), findsNothing);
+    expect(find.byKey(const Key('beauty-sign-out')), findsNothing);
+    expect(find.byKey(const Key('bell')), findsOneWidget);
+    await _tap(t, 'more-settings');
+    expect(find.byKey(const Key('set-lang-kk')), findsOneWidget);
+    await _tap(t, 'open-support');
+    // The salon's support answers for the salon, not for Home Services masters.
+    expect(find.text('Чат поддержки пока не подключён.'), findsOneWidget);
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    await _tap(t, 'sign-out');
+    expect(signedOut, isTrue);
+  });
+
+  testWidgets('a category and translations chosen in their sheets are saved', (t) async {
+    final f = FakeBeauty();
+    await _pump(t, ServiceEditor(api: f.api, service: (await f.api.services()).first));
+    await _tap(t, 'field-category');
+    await _tap(t, 'pick-category-none');
+    await _tap(t, 'translations');
+    await t.enterText(find.byKey(const Key('field-titleEn')), 'Haircut');
+    await _tap(t, 'translations-done');
+    await _tap(t, 'save-service');
+    final body = f.bodies['PUT /partner/services/s1'] as Map;
+    expect(body['categoryId'], isNull);
+    expect(body['titleEn'], 'Haircut');
+    expect(body['titleKk'], 'Шаш қию');
+  });
+
+  test('Russian counts take the right form', () {
+    const ru = BeautyStrings('ru');
+    expect([for (final n in [1, 3, 5, 11, 21, 38]) ru.count('reviewWord', n)],
+        ['1 отзыв', '3 отзыва', '5 отзывов', '11 отзывов', '21 отзыв', '38 отзывов']);
   });
 
   testWidgets('the salon creates a promo code and switches it off', (t) async {

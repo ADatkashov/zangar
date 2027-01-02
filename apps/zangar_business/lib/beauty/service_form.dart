@@ -51,8 +51,7 @@ class ServiceDraft {
 }
 
 class ServiceForm extends StatefulWidget {
-  const ServiceForm({super.key, required this.draft, required this.save, this.photos});
-  final Widget? photos;
+  const ServiceForm({super.key, required this.draft, required this.save});
   final ServiceDraft draft;
   final Future<void> Function(Map<String, Object?> body) save;
 
@@ -66,6 +65,32 @@ class _ServiceFormState extends State<ServiceForm> {
   static const _maxBuffer = 60;
   final _form = GlobalKey<FormState>();
   bool _busy = false;
+
+  /// «Категория» is a chevron row on BZ-V3-168; the choice itself is a sheet.
+  Future<void> _pickCategory() async {
+    final s = BeautyStrings.of(context);
+    final d = widget.draft;
+    final picked = await showSalonSheet<(String?,)>(
+      context,
+      builder: (context) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SalonSheetTitle(s['category']),
+          SalonDivided([
+            for (final (id, title) in [(null, s['noCategory']), for (final c in d.categories) (c.id, c.title)])
+              ZV31ListRow(
+                key: Key('pick-category-${id ?? 'none'}'),
+                title: title,
+                showChevron: false,
+                leading: Icon(id == d.categoryId ? Icons.radio_button_checked : Icons.radio_button_off),
+                onTap: () => Navigator.of(context).pop((id,)),
+              ),
+          ]),
+        ]),
+      ),
+    );
+    if (picked != null && mounted) setState(() => d.categoryId = picked.$1);
+  }
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
@@ -109,20 +134,13 @@ class _ServiceFormState extends State<ServiceForm> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               field('titleRu', s['titleRu'], d.titleRu, max: 120, required: true),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: SalonLabeled(
-                  s['category'],
-                  DropdownButtonFormField<String?>(
-                    initialValue: d.categoryId,
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(s['noCategory'])),
-                      for (final c in d.categories) DropdownMenuItem(value: c.id, child: Text(c.title)),
-                    ],
-                    onChanged: (v) => d.categoryId = v,
-                  ),
-                ),
+              ZV31ListRow(
+                key: const Key('field-category'),
+                title: s['category'],
+                subtitle: d.categories.where((c) => c.id == d.categoryId).firstOrNull?.title ?? s['noCategory'],
+                onTap: _pickCategory,
               ),
+              const SizedBox(height: 8),
               field('description', s['description'], d.description, max: 500),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -139,21 +157,31 @@ class _ServiceFormState extends State<ServiceForm> {
                 Expanded(child: field('buffer', s['bufferAfter'], d.buffer, number: true, most: _maxBuffer)),
               ]),
               if (d.translationsUnknown) ...[BizNote(s['translationsLost'], warning: true), const SizedBox(height: 10)],
-              ExpansionTile(
+              // The fields live in their own sheet; the draft keeps what is typed there.
+              ZV31ListRow(
                 key: const Key('translations'),
-                title: Text(s['translations']),
-                tilePadding: EdgeInsets.zero,
-                maintainState: true,
-                initiallyExpanded: d.translationsUnknown,
-                childrenPadding: const EdgeInsets.only(top: ZSpace.sm),
-                children: [
-                  field('titleKk', s['titleKk'], d.titleKk, max: 120),
-                  field('titleEn', s['titleEn'], d.titleEn, max: 120),
-                  field('descKk', s['descKk'], d.descriptionKk, max: 500),
-                  field('descEn', s['descEn'], d.descriptionEn, max: 500),
-                ],
+                title: s['translations'],
+                subtitle: 'KK, EN',
+                onTap: () => showSalonSheet<void>(
+                  context,
+                  builder: (context) => SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      SalonSheetTitle(s['translations']),
+                      const SizedBox(height: 12),
+                      field('titleKk', s['titleKk'], d.titleKk, max: 120),
+                      field('titleEn', s['titleEn'], d.titleEn, max: 120),
+                      field('descKk', s['descKk'], d.descriptionKk, max: 500),
+                      field('descEn', s['descEn'], d.descriptionEn, max: 500),
+                      FilledButton(
+                          key: const Key('translations-done'),
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(s['apply'])),
+                    ]),
+                  ),
+                ),
               ),
-              ?widget.photos,
+              const SizedBox(height: 8),
               SalonSwitchRow(
                 title: s['visible'],
                 value: d.active,

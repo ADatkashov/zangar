@@ -6,7 +6,6 @@ import 'package:zangar_push/zangar_push.dart';
 import '../shell/app_settings.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
-import 'alerts/notifications_screen.dart';
 import 'hours_screen.dart';
 import 'media/beauty_media.dart';
 import 'money/analytics_screen.dart';
@@ -32,32 +31,36 @@ class MoreTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     void open(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-    Widget menu(String key, String title, String note, IconData icon, Widget screen) => ZV31ListRow(
-        key: Key('more-$key'), leading: SalonIconTile(icon), title: s[title], subtitle: s[note], onTap: () => open(screen));
+    Widget menu(String key, ZV31Glyph icon, Widget screen, {String? note}) => ZV31ListRow(
+        key: Key('more-$key'), icon: icon, title: s[key], subtitle: note == null ? null : s[note], onTap: () => open(screen));
     return BeautyPage(
       title: s['navProfile'],
-      actions: actions,
-      // A short menu is built whole, so sign-out is always there to find.
+      actions: [
+        ZV31IconButton(
+          key: const Key('more-settings'),
+          glyph: ZV31Glyph.settings,
+          label: s['settings'],
+          onPressed: () => open(SettingsScreen(settings: settings, onSignOut: onSignOut, push: push, api: api)),
+        ),
+        ...actions,
+      ],
+      // A short menu is built whole, so every row is there to find.
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-          // A salon that fails to load still leaves the menu and sign-out usable.
+          // A salon that fails to load still leaves the menu and settings usable.
           _SalonCard(api: api),
           _Money(api: api, open: () => open(FinanceScreen(api: api))),
           SalonDivided([
-            menu('services', 'services', 'mServices', Icons.content_cut, ServicesScreen(api: api, media: media)),
-            menu('salon', 'salon', 'mSalon', Icons.storefront_outlined, SalonScreen(api: api, media: media)),
-            menu('hours', 'hours', 'mHours', Icons.schedule, HoursScreen(api: api)),
-            menu('finance', 'finance', 'mFinance', Icons.account_balance_wallet_outlined, FinanceScreen(api: api)),
-            menu('analytics', 'analytics', 'mAnalytics', Icons.bar_chart, AnalyticsScreen(api: api)),
-            menu('reviews', 'reviews', 'mReviews', Icons.star_outline, ReviewsScreen(api: api)),
-            menu('promos', 'promos', 'mPromos', Icons.local_offer_outlined, PromoScreen(api: api)),
-            menu('notifications', 'notifications', 'mNotifications', Icons.notifications_none,
-                SalonNotificationsScreen(api: api)),
-            menu('settings', 'settings', 'mSettings', Icons.settings_outlined,
-                SettingsScreen(settings: settings, push: push, api: api)),
+            menu('services', ZV31Glyph.scissors, ServicesScreen(api: api), note: 'mServices'),
+            menu('salon', ZV31Glyph.store, SalonScreen(api: api, media: media), note: 'mSalon'),
+            menu('hours', ZV31Glyph.clock, HoursScreen(api: api)),
+            menu('finance', ZV31Glyph.wallet, FinanceScreen(api: api), note: 'mFinance'),
+            menu('analytics', ZV31Glyph.chart, AnalyticsScreen(api: api), note: 'mAnalytics'),
+            menu('reviews', ZV31Glyph.starOutline, ReviewsScreen(api: api)),
+            // Not on BZ-V3-171: kept by the owner's separate marketing decision.
+            menu('promos', ZV31Glyph.gift, PromoScreen(api: api), note: 'mPromos'),
           ]),
-          OutlinedButton(key: const Key('beauty-sign-out'), onPressed: onSignOut, child: Text(s['signOut'])),
         ]),
       ),
     );
@@ -121,12 +124,13 @@ class _MoneyState extends State<_Money> {
           if (stats == null) return const SizedBox.shrink();
           final s = BeautyStrings.of(context);
           final claims = stats.payments.where((v) => v.paymentStatus == 'processing').length;
+          final month = s['months'].split(' ')[CityTime.now().month - 1];
           return InkWell(
             key: const Key('more-money'),
             onTap: widget.open,
             child: SalonStats([
-              SalonStat(s['awaitingCheck'], '$claims', warn: claims > 0, note: s['toCheckCount']),
-              SalonStat(s['paidForMonth'], money(stats.paid)),
+              SalonStat(s['awaitingCheck'], '$claims', warn: claims > 0, note: s.word('paymentWord', claims)),
+              SalonStat(s['paidShort'], money(stats.paid), note: s['forMonth'].replaceFirst('{m}', month)),
             ]),
           );
         },

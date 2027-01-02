@@ -6,8 +6,6 @@ import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'invite_card.dart';
 import 'media/beauty_media.dart';
-import 'money/money_model.dart';
-import 'reviews_screen.dart';
 import 'specialist_schedule_screen.dart';
 import 'text_prompt.dart';
 import 'time_off_screen.dart';
@@ -34,19 +32,9 @@ class SpecialistScreen extends StatefulWidget {
 class _SpecialistScreenState extends State<SpecialistScreen> {
   int _revision = 0;
 
-  /// There is no read of one specialist: the list is the source. This week's counts come from the bookings.
-  Future<(Specialist, MoneyStats, bool, ReviewSummaries)> _load() async {
-    final m = (await widget.api.specialists())
-        .firstWhere((m) => m.id == widget.id, orElse: () => throw const BeautyException('specialist_not_found'));
-    final week = periodRange(Period.week, CityTime.now());
-    final visits = await widget.api.appointmentList(from: week.start, to: week.end);
-    return (
-      m,
-      MoneyStats(visits.items.where((v) => v.specialistId == m.id), week),
-      visits.truncated,
-      await ReviewSummaries.load(widget.api),
-    );
-  }
+  /// There is no read of one specialist: the list is the source.
+  Future<Specialist> _load() async => (await widget.api.specialists())
+      .firstWhere((m) => m.id == widget.id, orElse: () => throw const BeautyException('specialist_not_found'));
 
   Future<void> _run(Future<Object?> Function() action) async {
     await beautyRun(context, action);
@@ -74,12 +62,10 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
     final s = BeautyStrings.of(context);
     return BeautyPage(
       title: s['master'],
-      body: BeautyLoad<(Specialist, MoneyStats, bool, ReviewSummaries)>(
+      body: BeautyLoad<Specialist>(
         key: ValueKey(_revision),
         load: _load,
-        builder: (context, data, _) {
-          final (m, week, truncated, ratings) = data;
-          final z = ZV31.of(context);
+        builder: (context, m, _) {
           Widget row(String key, IconData icon, String title, VoidCallback onTap, [String? subtitle]) => ZV31ListRow(
               key: Key(key), leading: SalonIconTile(icon), title: title, subtitle: subtitle, onTap: onTap);
           return BeautyList(children: [
@@ -89,13 +75,9 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
               subtitle: [
                 if (!m.active || m.invited) s[specialistStatus(m).$1],
                 s[m.linked ? 'linked' : 'notLinked'],
-                ?ratings.label(m.id),
               ].join(' · '),
               showChevron: false,
             ),
-            if (!truncated)
-              Text('${s['weekBookings']}: ${week.bookings} · ${s['noShows']}: ${week.noShows}',
-                  style: ZV31Text.caption.copyWith(color: z.inkMuted)),
             if (m.active)
               SalonSwitchRow(
                 switchKey: const Key('available'),
@@ -108,8 +90,6 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
                   () => _push(SpecialistScheduleScreen(api: widget.api, specialist: m)), s['masterScheduleSub']),
               row('time-off', Icons.calendar_today_outlined, s['timeOff'],
                   () => _push(TimeOffScreen(api: widget.api, specialist: m)), s['timeOffSub']),
-              row('master-reviews', Icons.star_outline, s['reviews'],
-                  () => _push(ReviewsScreen(api: widget.api, specialist: m))),
               row(
                   'master-photo',
                   Icons.photo_camera_outlined,
