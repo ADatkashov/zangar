@@ -109,39 +109,23 @@ void main() {
     expect(page.items.single.at, DateTime(2027, 1, 1, 14, 27));
   });
 
-  testWidgets(
-    'shows counts, localized titles, unknown codes as a generic event, and filters by severity',
-    (t) async {
-      await t.binding.setSurfaceSize(const Size(900, 1400));
-      addTearDown(() => t.binding.setSurfaceSize(null));
-      final api = _Api();
-      await t.pumpWidget(_app(EventsScreen(api: api)));
-      await t.pumpAndSettle();
-      expect(find.text('Открыт спор'), findsOneWidget);
-      expect(find.text('Сбой оплаты заказа'), findsOneWidget);
-      expect(
-        find.text('Событие по заказу'),
-        findsOneWidget,
-      ); // unknown code, never a raw key
-      expect(find.textContaining('ev.'), findsNothing);
-      expect(api.calls.single.days, 7);
+  testWidgets('one list of the last 30 days: localized titles, unknown codes as a generic event, no tiles or filters', (t) async {
+    await t.binding.setSurfaceSize(const Size(900, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final api = _Api();
+    await t.pumpWidget(_app(EventsScreen(api: api)));
+    await t.pumpAndSettle();
+    expect(find.text('Открыт спор'), findsOneWidget);
+    expect(find.text('Сбой оплаты заказа'), findsOneWidget);
+    expect(find.text('Событие по заказу'), findsOneWidget); // unknown code, never a raw key
+    expect(find.textContaining('ev.'), findsNothing);
+    expect(api.calls.single.days, 30);
+    expect(api.calls.single.severity, '');
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byKey(const Key('ev-next')), findsNothing); // one page: no pager
+  });
 
-      await t.tap(find.byKey(const Key('ev-tab-critical')));
-      await t.pumpAndSettle();
-      expect(api.calls.last.severity, 'critical');
-      expect(find.text('Сбой оплаты заказа'), findsOneWidget);
-      expect(find.text('Открыт спор'), findsNothing);
-
-      await t.tap(find.byKey(const Key('ev-days-30')));
-      await t.pumpAndSettle();
-      expect(api.calls.last.days, 30);
-      expect(api.calls.last.offset, 0);
-    },
-  );
-
-  testWidgets('empty, error and retry states; paging moves the offset', (
-    t,
-  ) async {
+  testWidgets('empty, error and retry states; paging moves the offset', (t) async {
     await t.binding.setSurfaceSize(const Size(900, 1400));
     addTearDown(() => t.binding.setSurfaceSize(null));
     final api = _Api()
@@ -152,7 +136,7 @@ void main() {
     expect(find.byKey(const Key('ev-empty')), findsOneWidget);
 
     api.failure = Exception('down');
-    await t.tap(find.byKey(const Key('ev-refresh')));
+    await t.fling(find.byKey(const Key('ev-list')), const Offset(0, 400), 1000);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('ev-error')), findsOneWidget);
 
@@ -160,7 +144,7 @@ void main() {
       ..failure = null
       ..total = 120
       ..items = [_event('o1', 'completed', 'confirmation')];
-    await t.tap(find.byKey(const Key('ev-retry')));
+    await t.tap(find.text('Повторить'));
     await t.pumpAndSettle();
     expect(find.text('Заказ выполнен'), findsOneWidget);
     expect(find.text('Страница 1 из 3'), findsOneWidget);
@@ -168,17 +152,6 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls.last.offset, 50);
     expect(find.text('Страница 2 из 3'), findsOneWidget);
-  });
-
-  testWidgets('phone: count tiles sit two per row, not one per row', (t) async {
-    await t.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => t.binding.setSurfaceSize(null));
-    await t.pumpWidget(_app(EventsScreen(api: _Api())));
-    await t.pumpAndSettle();
-    final all = t.getRect(find.byKey(const Key('ev-count-all')));
-    final critical = t.getRect(find.byKey(const Key('ev-count-critical')));
-    expect(critical.top, all.top); // same row
-    expect(all.width, lessThan(180));
   });
 
   testWidgets('Back from the event center returns to the previous screen', (
@@ -203,7 +176,7 @@ void main() {
     );
     await t.tap(find.byKey(const Key('go')));
     await t.pumpAndSettle();
-    expect(find.text('Центр событий'), findsWidgets);
+    expect(find.text('Центр событий'), findsOneWidget);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(find.byKey(const Key('go')), findsOneWidget);

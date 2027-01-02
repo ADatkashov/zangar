@@ -12,6 +12,7 @@ import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import '../realtime/live.dart';
 import '../shell/shell_layout.dart';
+import 'localization/orders_v31_loc.dart';
 import 'localization/wire_strings.dart';
 import 'order_detail_screen.dart';
 import 'orders_header.dart';
@@ -52,9 +53,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   OrderRowsPage? _data;
   DateTime? _updatedAt;
   Object? _error;
-  late OrderServerFilters _filters = widget.problemsOnly
-      ? const OrderServerFilters().copyWith(problem: true)
-      : const OrderServerFilters();
+  late OrderServerFilters _filters = widget.problemsOnly ? const OrderServerFilters().copyWith(problem: true) : const OrderServerFilters();
   int _page = 0;
   int _size = orderPageSizes.first;
   int _generation = 0;
@@ -218,8 +217,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: ControlDestination.orderRoute((full ?? row.toOrder()).id),
-        builder: (_) =>
-            OrderDetailScreen(order: full ?? row.toOrder(), api: widget.api, extrasApi: _extrasApi, initialTab: tab),
+        builder: (_) => OrderDetailScreen(order: full ?? row.toOrder(), api: widget.api, extrasApi: _extrasApi, initialTab: tab),
       ),
     );
   }
@@ -247,9 +245,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     if (data == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          for (var i = 0; i < 5; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 84)),
-        ],
+        children: [for (var i = 0; i < 5; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 84))],
       );
     }
     if (_mapView) {
@@ -285,25 +281,12 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
       return Builder(
         builder: (context) => RefreshIndicator(
           onRefresh: () => _load(reload: true),
-          child: ProblemPhoneList(
-            data: data,
-            page: _page,
-            size: _size,
-            onOpen: _open,
-            onPage: _setPage,
-            onSize: _setSize,
-            note: _updated(context),
-          ),
+          child: ProblemPhoneList(data: data, page: _page, size: _size, onOpen: _open, onPage: _setPage, onSize: _setSize, note: _updated(context)),
         ),
       );
     }
     if (data.items.isEmpty) {
-      return ZStateView(
-        key: const Key('orders-empty'),
-        icon: Icons.inbox_outlined,
-        title: s['ordersEmptyTitle'],
-        message: s['ordersEmptyBody'],
-      );
+      return ZStateView(key: const Key('orders-empty'), icon: Icons.inbox_outlined, title: s['ordersEmptyTitle'], message: s['ordersEmptyBody']);
     }
     return LayoutBuilder(
       builder: (context, bounds) {
@@ -312,6 +295,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
         final row = split ? data.items.where((r) => r.id == _selected).firstOrNull : null;
         // The problem tab on a wide screen: cards, the chosen order and its progress (Figma 127:246004).
         final problems = split && _filters.problem;
+        final pager = OrderPager31(total: data.total, page: _page, size: _size, onPage: _setPage);
         final list = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -319,23 +303,19 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
               child: RefreshIndicator(
                 onRefresh: () => _load(reload: true),
                 child: problems
-                    ? OrderProblemList(
-                        rows: data.items,
-                        selected: row?.id,
-                        onSelect: (r) => setState(() => _selected = r.id),
-                      )
+                    ? OrderProblemList(rows: data.items, selected: row?.id, onSelect: (r) => setState(() => _selected = r.id))
                     : wide
                     ? OrderRowsTable(
                         rows: data.items,
                         selected: row?.id,
                         // A second tap on the selected row opens its card.
-                        onOpen: (r) =>
-                            split && r.id != _selected ? setState(() => _selected = r.id) : unawaited(_open(r)),
+                        onOpen: (r) => split && r.id != _selected ? setState(() => _selected = r.id) : unawaited(_open(r)),
                       )
-                    : OrderRowsCards(rows: data.items, onOpen: _open),
+                    : OrderRowsCards(rows: data.items, onOpen: _open, footer: pager),
               ),
             ),
-            OrderPager31(total: data.total, page: _page, size: _size, onPage: _setPage),
+            // The card list carries the pager under its last row; the phone frame pins nothing under the list.
+            if (wide || problems) pager,
           ],
         );
         if (problems) {
@@ -362,12 +342,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
                   width: 300,
                   child: row == null
                       ? const SizedBox.shrink()
-                      : OrderProblemAside(
-                          key: ValueKey('aside-${row.id}'),
-                          row: row,
-                          api: widget.api,
-                          actions: _actions,
-                        ),
+                      : OrderProblemAside(key: ValueKey('aside-${row.id}'), row: row, api: widget.api, actions: _actions),
                 ),
               ],
             ),
@@ -383,12 +358,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
               Expanded(child: list),
               SizedBox(
                 width: 360,
-                child: OrderSidePanel(
-                  row: row,
-                  actions: _actions,
-                  onOpen: (tab) => unawaited(_open(row, tab)),
-                  onChanged: () => _load(reload: true),
-                ),
+                child: OrderSidePanel(row: row, actions: _actions, onOpen: (tab) => unawaited(_open(row, tab)), onChanged: () => _load(reload: true)),
               ),
             ],
           ),
@@ -400,7 +370,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   Widget _searchField(WireStrings w) => Builder(
     builder: (context) => OrderSearch31(
       controller: _search,
-      hint: w['ordSearchHint'],
+      hint: MediaQuery.sizeOf(context).width < 600 ? orderV31Text(context, 'searchShort') : w['ordSearchHint'],
       maxLength: 120,
       onChanged: _onSearch,
       suffix: MediaQuery.sizeOf(context).width < 880
@@ -447,10 +417,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
             return NestedScrollView(
               headerSliverBuilder: (context, _) => [
                 SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _head(context, s, w, bounds.maxWidth),
-                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _head(context, s, w, bounds.maxWidth)),
                 ),
               ],
               body: _body(s, w),

@@ -97,6 +97,7 @@ const wireKk = <String, String>{
   'spfUnrestrict': 'Шектеуді алу',
   'spfSchedule': 'Кесте',
   'spfSpecialistRating': 'Маман рейтингі',
+  'spfCanSignIn': 'Pro қолданбасына кіре алады',
   'spfWhere': 'Маман қайда',
   'spfNoPosition': 'Орналасу берілмейді',
   'odShortEstimate': 'Смета',

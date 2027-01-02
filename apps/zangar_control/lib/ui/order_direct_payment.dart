@@ -7,13 +7,14 @@ import '../finance/finance_api.dart';
 import 'amount_format.dart';
 import 'finance_display.dart';
 import 'localization/loc.dart';
+import 'localization/orders_v31_loc.dart';
 import 'ops/payment_card.dart';
 import 'ops/refund_dialog.dart';
 import 'order_v31.dart';
 import 'strings.dart';
 
-/// Order payment tab for a direct payment (ADR 019, Figma 127:248702): method, who confirmed receipt and the history.
-/// No settlement or partner accrual: nothing passed through ZANGAR.
+/// Order payment tab for a direct payment (ADR 019, Figma 127:248702): the payment with who confirmed it, its movements
+/// and the commission. Nothing passed through ZANGAR.
 class OrderDirectPaymentCards extends StatelessWidget {
   const OrderDirectPaymentCards({super.key, required this.detail, required this.finance, this.onChanged, this.attempt});
   final FinancePaymentDetail detail;
@@ -44,6 +45,16 @@ class OrderDirectPaymentCards extends StatelessWidget {
     onChanged?.call();
   }
 
+  /// The payment card of the finance section, with the history and the returns of this payment.
+  Future<void> _openCard(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PaymentCardScreen(api: finance, intentId: detail.payment.intentId),
+      ),
+    );
+    onChanged?.call();
+  }
+
   @override
   Widget build(BuildContext context) => OrderV31Theme(builder: _cards);
 
@@ -55,43 +66,15 @@ class OrderDirectPaymentCards extends StatelessWidget {
     final muted = ZV31Text.micro.copyWith(color: z.inkMuted);
     // The same condition as on the payment card of the finance section.
     final canRefund =
-        AccessScope.can(context, Perm.financeWrite) &&
-        detail.refundableTenge > 0 &&
-        (p.status == 'succeeded' || p.status == 'partially_refunded');
-    final tone = switch (p.status) {
-      'succeeded' => ZV31Tone.success,
-      'failed' || 'cancelled' => ZV31Tone.danger,
-      'refunded' || 'partially_refunded' => ZV31Tone.warning,
-      _ => ZV31Tone.info,
-    };
+        AccessScope.can(context, Perm.financeWrite) && detail.refundableTenge > 0 && (p.status == 'succeeded' || p.status == 'partially_refunded');
     final summary = OrderCard31(
-      title: l['pay.mode.direct'],
+      title: s['odTabPayment'],
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ZV31StatusTag(
-            directAwareStatus(l, p.status, mode: p.mode, confirmedByRole: p.confirmedByRole),
-            tone: tone,
-          ),
-        ),
-        const SizedBox(height: 4),
-        OrderLine31(s['payAmount'], formatTenge(p.amountTenge)),
-        OrderLine31(s['payRefunded'], formatTenge(p.refundedTenge)),
-        OrderLine31(l['pay.method'], p.method == null ? '—' : methodLabel(l, p.method!)),
-        OrderLine31(l['pay.commission'], l['pay.commissionZero']),
-        OrderLine31(
-          l['pay.confirmation'],
-          p.confirmedByRole == null
-              ? l['pay.notConfirmed']
-              : [
-                  l['pay.confirmedBy.${p.confirmedByRole}'],
-                  if (p.confirmedAt != null) formatWhen(s.lang, p.confirmedAt!.toLocal()),
-                ].join(', '),
-        ),
-        if (p.openReturns > 0) OrderLine31(l['pay.openReturns'], '${p.openReturns}'),
-        Text('${l['pay.notice']} ${l['pay.receipt']}', style: muted),
-        const SizedBox(height: 4),
-        Text(s['oaCancelNote'], style: muted),
+        OrderLine31(s['payStatus'], directAwareStatus(l, p.status, mode: p.mode, confirmedByRole: p.confirmedByRole)),
+        OrderLine31(s['payAmount'], formatTenge(p.amountTenge), shortValue: true),
+        OrderLine31(s['payRefunded'], formatTenge(p.refundedTenge), shortValue: true),
+        OrderLine31(l['pay.order.mode'], l['pay.order.direct']),
+        Text(l['pay.order.cancelNote'], style: muted),
         if (canRefund) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -103,35 +86,43 @@ class OrderDirectPaymentCards extends StatelessWidget {
         ],
       ],
     );
-    final history = OrderCard31(
-      title: l['pay.history'],
+    // A movement opens the payment card; the frame draws no separate link to it.
+    Widget movement(String key, String title, DateTime at, int amountTenge) => InkWell(
+      key: Key(key),
+      onTap: () => _openCard(context),
+      child: OrderTileRow31(glyph: ZV31Glyph.wallet, title: title, subtitle: formatWhen(s.lang, at.toLocal()), trailing: formatTenge(amountTenge)),
+    );
+    final movements = OrderCard31(
+      key: const Key('pay-movements'),
+      title: orderV31Text(context, 'moves'),
       children: [
-        for (final e in detail.timeline)
-          OrderTileRow31(
-            glyph: ZV31Glyph.clock,
-            title: directEventLabel(l, e.type),
-            subtitle: [
-              if (e.actorRole != null) roleLabel(l, e.actorRole!),
-              formatWhen(s.lang, e.createdAt.toLocal()),
-              if ((e.reason ?? '').isNotEmpty) e.reason!,
-            ].join(' · '),
-            trailing: e.amountTenge == null ? null : formatTenge(e.amountTenge),
-          ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            key: const Key('pay-open-card'),
-            onPressed: () async {
-              await Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(builder: (_) => PaymentCardScreen(api: finance, intentId: p.intentId)),
-              );
-              onChanged?.call();
-            },
-            child: Text(s['finDetails']),
-          ),
-        ),
+        movement('pay-open-card', l['pay.order.clientPayment'], p.createdAt, p.amountTenge),
+        for (final r in detail.returns)
+          if (r.state != 'cancelled')
+            movement(
+              'pay-move-${r.id}',
+              l[r.state == 'confirmed' ? 'pay.order.refunded' : 'pay.order.returnRequested'],
+              r.closedAt ?? r.createdAt,
+              r.amountTenge,
+            ),
       ],
     );
-    return OrderColumns31(key: const Key('pay-direct'), start: [summary], end: [history]);
+    final commission = OrderCard31(
+      key: const Key('pay-commission'),
+      title: orderV31Text(context, 'commission'),
+      children: [
+        OrderLine31(s['payCommission'], '${formatTenge(p.commissionTenge)} · ${_percent(p.commissionTenge, p.amountTenge)} %', shortValue: true),
+        OrderLine31(
+          l['pay.order.accrued'],
+          detail.partnerPayableTenge == 0 ? l['pay.order.noAccrual'] : formatTenge(detail.partnerPayableTenge),
+          shortValue: true,
+        ),
+        OrderLine31(s['payPlatform'], formatTenge(detail.platformCommissionTenge), shortValue: true),
+        Text(l['pay.order.note'], style: muted),
+      ],
+    );
+    return OrderColumns31(key: const Key('pay-direct'), startWidth: 420, start: [summary], end: [movements, commission]);
   }
+
+  static int _percent(int part, int whole) => whole == 0 ? 0 : (part * 100 / whole).round();
 }

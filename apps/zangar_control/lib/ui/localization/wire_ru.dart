@@ -97,6 +97,7 @@ const wireRu = <String, String>{
   'spfUnrestrict': 'Снять ограничение',
   'spfSchedule': 'Расписание',
   'spfSpecialistRating': 'Рейтинг специалиста',
+  'spfCanSignIn': 'может войти в приложение Pro',
   'spfWhere': 'Где специалист',
   'spfNoPosition': 'Положение не передаётся',
   'odShortEstimate': 'Смета',

@@ -28,6 +28,9 @@ String clientOrderPrice(Strings s, ClientOrder o) {
 
 String _day(AdminStrings s, DateTime t) => shortDate(s.lang, t);
 
+/// The address table drops the year of the current year, as the frame does.
+String _lastUsed(AdminStrings s, DateTime t) => t.toLocal().year == DateTime.now().year ? formatWhen(s.lang, t.toLocal()).split(',').first : _day(s, t);
+
 /// The order cell of the frames: "№", the number, and the service after a dot.
 class _Order extends StatelessWidget {
   const _Order(this.number, [this.service]);
@@ -35,13 +38,7 @@ class _Order extends StatelessWidget {
   final String? service;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    children: [
-      const Text('№'),
-      Text(number),
-      if (service != null) Text(' · $service'),
-    ],
-  );
+  Widget build(BuildContext context) => Wrap(children: [const Text('№'), Text(number), if (service != null) Text(' · $service')]);
 }
 
 PTone _orderTone(String status) => switch (status) {
@@ -101,13 +98,7 @@ class ClientOrdersTab extends StatelessWidget {
       topics: LiveTopics.orders,
       fetch: (offset, limit) => api.orders(subject, limit: limit, offset: offset),
       emptyText: a['cdEmptyOrders'],
-      columns: [
-        pFlex(p['colOrder'], 4),
-        pFlex(p['colCompany'], 2),
-        pFixed(p['colVisit'], 160),
-        pFixed(p['colSum'], 120),
-        pFixed(p['colStatus'], 160),
-      ],
+      columns: [pFlex(p['colOrder'], 4), pFlex(p['colCompany'], 2), pFixed(p['colVisit'], 160), pFixed(p['colSum'], 120), pFixed(p['colStatus'], 160)],
       row: (o) {
         final title = _Order(o.orderNumber, o.serviceTitle);
         final visit = _when(a, o.slotStart);
@@ -117,7 +108,13 @@ class ClientOrdersTab extends StatelessWidget {
           key: Key('client-order-${o.id}'),
           onTap: null,
           selected: false,
-          cells: [PTitleCell(title: title), Text(o.partnerName), Text(visit), Text(price), tag],
+          cells: [
+            PTitleCell(title: title),
+            Text(o.partnerName),
+            Text(visit),
+            Text(price),
+            tag,
+          ],
           narrow: PNarrowRow(title: title, lines: [o.partnerName, '${a['cdVisit']}: $visit · $price'], trailing: tag),
         );
       },
@@ -149,27 +146,17 @@ class ClientAddressesTab extends StatelessWidget {
         pFixed(p['colLastUsed'], 175),
       ],
       row: (x) {
-        final last = _day(a, x.lastUsedAt);
+        final last = _lastUsed(a, x.lastUsedAt);
         return (
           key: Key('client-address-${x.street}-${x.apartment}'),
           onTap: null,
           selected: false,
-          cells: [
-            Text(x.street),
-            Text(x.apartment),
-            Text(x.entrance ?? '—'),
-            Text(x.floor ?? '—'),
-            Text('${x.orders}'),
-            Text(last),
-          ],
+          cells: [Text(x.street), Text(x.apartment), Text(x.entrance ?? '—'), Text(x.floor ?? '—'), Text('${x.orders}'), Text(last)],
           narrow: PNarrowRow(
             title: Text('${x.street}, ${a['cdApt']} ${x.apartment}'),
             lines: [
               if (x.entrance != null || x.floor != null)
-                [
-                  if (x.entrance != null) '${a['cdEntrance']} ${x.entrance}',
-                  if (x.floor != null) '${a['cdFloor']} ${x.floor}',
-                ].join(', '),
+                [if (x.entrance != null) '${a['cdEntrance']} ${x.entrance}', if (x.floor != null) '${a['cdFloor']} ${x.floor}'].join(', '),
               '${a['cdUsed']}: ${x.orders} · ${a['cdLastUsed']}: $last',
             ],
           ),
@@ -193,26 +180,23 @@ class ClientReviewsTab extends StatelessWidget {
       topics: LiveTopics.reviews,
       fetch: (offset, limit) => api.reviews(subject, limit: limit, offset: offset),
       emptyText: a['cdEmptyReviews'],
-      columns: [
-        pFlex(p['colOrder'], 2),
-        pFixed(p['colRating'], 100),
-        pFlex(p['colComment'], 3),
-        pFixed(p['colStatus'], 170),
-      ],
+      columns: [pFlex(p['colOrder'], 2), pFixed(p['colRating'], 100), pFlex(p['colComment'], 3), pFixed(p['colStatus'], 170)],
       row: (r) {
         final title = _Order(r.orderNumber);
         final date = _day(a, r.createdAt);
         final comment = r.comment == null || r.comment!.isEmpty ? '—' : r.comment!;
-        final tag = PTag(
-          tone: r.published ? PTone.success : PTone.neutral,
-          label: r.published ? a['cdVisible'] : a['cdHidden'],
-        );
+        final tag = PTag(tone: r.published ? PTone.success : PTone.neutral, label: r.published ? a['cdVisible'] : a['cdHidden']);
         final rating = Text('${r.rating}', semanticsLabel: '${r.rating} / 5');
         return (
           key: Key('client-review-${r.id}'),
           onTap: null,
           selected: false,
-          cells: [PTitleCell(title: title, caption: date), rating, Text(comment), tag],
+          cells: [
+            PTitleCell(title: title, caption: date),
+            rating,
+            Text(comment),
+            tag,
+          ],
           narrow: PNarrowRow(title: title, lines: ['${p['colRating']}: ${r.rating} · $date', comment], trailing: tag),
         );
       },
@@ -246,12 +230,7 @@ class ClientDisputesTab extends StatelessWidget {
       topics: LiveTopics.disputes,
       fetch: (offset, limit) => api.disputes(subject, limit: limit, offset: offset),
       emptyText: a['cdEmptyDisputes'],
-      columns: [
-        pFlex(p['colDispute'], 2),
-        pFlex(p['colReason'], 2),
-        pFixed(p['colOpened'], 160),
-        pFixed(p['colStatus'], 160),
-      ],
+      columns: [pFlex(p['colDispute'], 2), pFlex(p['colReason'], 2), pFixed(p['colOpened'], 160), pFixed(p['colStatus'], 160)],
       row: (d) {
         final title = _Order(d.orderNumber);
         final closed = d.resolvedAt == null ? null : '${a['cdResolvedAt']}: ${_day(a, d.resolvedAt!)}';
@@ -261,7 +240,12 @@ class ClientDisputesTab extends StatelessWidget {
           key: Key('client-dispute-${d.id}'),
           onTap: null,
           selected: false,
-          cells: [PTitleCell(title: title, caption: closed), Text(d.reason), Text(opened), tag],
+          cells: [
+            PTitleCell(title: title, caption: closed),
+            Text(d.reason),
+            Text(opened),
+            tag,
+          ],
           narrow: PNarrowRow(title: title, lines: [d.reason, opened, ?closed], trailing: tag),
         );
       },
