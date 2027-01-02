@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 import dev_beauty_chain
 import dev_control_tour
 import dev_estimate_chain
+import dev_pro_accounts
 import dev_offline
 import dev_pro_job_tour
 import dev_pro_time_off
@@ -324,6 +325,8 @@ def wait_for_challenge():
 
 
 def signed_in(tree, role):
+    if role == "pro" and labelled(tree, dev_pro_accounts.UNLINKED_TITLES) is not None:
+        return True  # an account state without tabs
     profile = BUSINESS_PROFILE if role == "business" else PROFILE | (CONTROL_MORE if role == "control" else set())
     return (
         labelled(tree, HOME_LABELS[role]) is not None
@@ -2281,7 +2284,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS}
 
 
 def run_chain_step(step, package, output, number):
@@ -2370,7 +2373,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_png(output.with_name(output.stem.replace("-home", "-phone") + output.suffix))
         tap(field)
         time.sleep(1)
-        phone = FIXTURE_NUMBERS[role]
+        phone = dev_pro_accounts.ACCOUNTS.get(chain_step) or FIXTURE_NUMBERS[role]
         # The shared field already shows +7; typed digits (unlike a paste) are not stripped of a leading country code,
         # so a full number would overflow its 10 national digits. Type the national part only.
         enter(phone.removeprefix("+7"))
@@ -2427,7 +2430,8 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             home = {"Главная"} if role == "client" else PRO_HOME_TAB - {"Today", "Бүгін"}
             wait_for(
                 package,
-                lambda tree: labelled(tree, home) is not None and labelled(tree, {"Профиль"}) is not None,
+                lambda tree: labelled(tree, dev_pro_accounts.UNLINKED_TITLES) is not None
+                or (labelled(tree, home) is not None and labelled(tree, {"Профиль"}) is not None),
                 "Russian navigation",
             )
         if role == "business" and business_locale:
