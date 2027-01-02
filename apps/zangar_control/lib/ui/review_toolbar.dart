@@ -69,13 +69,12 @@ class ReviewToolbar extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (wide) Flexible(child: Text('${s['rvRating']}  ', style: ZV31Text.label.copyWith(color: c.ink))),
               Text(
-                rating == null ? '${s['reviewsAll']} ' : '$rating ',
+                rating == null ? (wide ? '${s['rvRating']} ' : '${s['reviewsAll']} ') : '$rating ',
                 key: const Key('rv-rating-label'),
                 style: ZV31Text.label.copyWith(color: c.ink),
               ),
-              Icon(Icons.star, size: 16, color: c.warningFg),
+              if (rating != null || !wide) Icon(Icons.star, size: 16, color: c.warningFg),
               Icon(Icons.expand_more, size: 16, color: c.ink),
             ],
           ),

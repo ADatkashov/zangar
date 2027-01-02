@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-02, Control reviews by company
+
+- `GET /api/v1/control/reviews` takes an optional `partnerId` (the «Компания» filter of Figma 127:246153, asked by ZANGAR-CONTROL). Without it the list is unchanged.
+
 ## 2027-01-02, Control can add a city; city and banner writes work under the runtime role
 
 - `POST /api/v1/control/cities` (CATALOG_WRITE, audited `city.create`): slug, names RU/KK/EN, centre, box; 409 `city_exists`; hidden unless `active` is true (Figma 127:246827, asked by ZANGAR-CONTROL). A city cannot be deleted and its slug cannot change. The platform city directory is loaded by import, so a new city shows as missing in the global reconciliation until it is imported there.

@@ -42,9 +42,10 @@ class ControlReviewController {
                                        @RequestParam(required = false) java.time.OffsetDateTime to,
                                        @RequestParam(required = false) UUID offerId,
                                        @RequestParam(required = false) UUID specialistId,
+                                       @RequestParam(required = false) UUID partnerId,
                                        @RequestParam(defaultValue = "200") int limit,
                                        @RequestParam(defaultValue = "0") int offset) {
-        return service.list(published, rating, q, from, to, offerId, specialistId, limit, offset);
+        return service.list(published, rating, q, from, to, offerId, specialistId, partnerId, limit, offset);
     }
 
     @GetMapping("/control/reviews/{id}")

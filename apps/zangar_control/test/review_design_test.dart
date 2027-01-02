@@ -81,13 +81,12 @@ void main() {
     );
   }
 
-  testWidgets('desktop keeps the five KPI cards and the table', (t) async {
-    final api = FakeReviews()..items = [_r('1', 5, published: true)];
+  testWidgets('desktop queue follows frame 127:246153: no summary numbers', (t) async {
+    final api = FakeReviews()..items = [_r('1', 5)];
     await _pump(t, api, const Size(1500, 900));
-    expect(find.byKey(const Key('rv-summary')), findsOneWidget);
-    expect(find.byKey(const Key('rv-summary-bar')), findsNothing);
+    expect(find.byKey(const Key('rv-summary')), findsNothing);
     expect(find.byKey(const Key('reviews-list')), findsOneWidget);
-    expect(find.byKey(const Key('review-unpublish-1')), findsOneWidget);
+    expect(find.byKey(const Key('review-publish-1')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -102,9 +101,10 @@ void main() {
     expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
   });
 
-  testWidgets('failed summary is retryable on desktop', (t) async {
+  testWidgets('failed summary is retryable on a phone', (t) async {
     final api = _SummaryFailing()..items = [_r('1', 4)];
-    await _pump(t, api, const Size(1500, 900));
+    await _pump(t, api, const Size(360, 780));
+    await _openSheet(t);
     expect(find.byKey(const Key('rv-summary-retry')), findsOneWidget);
     expect(find.byKey(const Key('rv-summary')), findsNothing);
     api.fail = false;
@@ -122,7 +122,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('rv-rating')),
-          matching: find.text('All '),
+          matching: find.text('Rating '),
         ),
         findsOneWidget,
       );

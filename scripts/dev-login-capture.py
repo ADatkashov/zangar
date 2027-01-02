@@ -1789,6 +1789,10 @@ def label_dump(package):
     print("Visible labels: " + " | ".join(seen[:60]), flush=True)
 
 
+# The first welcome page, before and after it became the single screen of 127:102731.
+WELCOME_TITLES = {"Все услуги для вашего дома", "All home services in one place", "Заказывайте в несколько касаний", "Book in a few taps"}
+
+
 def address_field(tree):
     """The checkout address field, or the restored address in it.
 
@@ -2228,7 +2232,7 @@ def _capture_client_guest_inner(package, output):
     # Wait for something renderable first: an empty early dump must not break the loop before the app draws.
     wait_for(
         package,
-        lambda tree: labelled(tree, {"Все услуги для вашего дома", "All home services in one place"}) is not None or labelled(tree, {"Главная", "Home"}) is not None,
+        lambda tree: labelled(tree, WELCOME_TITLES) is not None or labelled(tree, {"Главная", "Home"}) is not None,
         "welcome carousel or guest shell",
         220,
     )
@@ -2350,7 +2354,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             wait_for(
                 package,
                 lambda tree: form(tree, code_labels) is not None
-                or labelled(tree, {"Все услуги для вашего дома", "All home services in one place"}) is not None,
+                or labelled(tree, WELCOME_TITLES) is not None,
                 "phone form or welcome carousel",
                 120,
             )

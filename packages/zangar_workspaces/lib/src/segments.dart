@@ -18,6 +18,17 @@ class DomainSegmentedControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = WorkspaceStrings.of(context);
+    // V3.1 draws this as `V3/Segmented`: labels only (127:141359, 127:142446).
+    if (Theme.of(context).extension<ZV31>() != null) {
+      return ZV31Segmented<WorkspaceDomain>(
+        segments: {for (final domain in domains) domain: s.shortDomain(domain)},
+        selected: selected,
+        keyOf: (domain) => Key('domain-${domain.id}'),
+        onSelected: (domain) {
+          if (domain != selected) onSelected(domain);
+        },
+      );
+    }
     final z = ZangarColors.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Container(
