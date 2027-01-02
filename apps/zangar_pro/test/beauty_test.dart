@@ -347,9 +347,12 @@ void main() {
       expect(fake.api.clientOf('1'), isNull);
     });
 
-    testWidgets('bookings: status chips and search', (t) async {
+    testWidgets('bookings: rows with day and status, status chips and search', (t) async {
       await _boot(t, FakeBeauty().workspace());
       await _tap(t, 'beauty-tab-bookings');
+      expect(find.text('12:00 · Окрашивание волос'), findsOneWidget);
+      expect(find.text('Сегодня · Ожидает подтверждения'), findsOneWidget);
+      expect(find.text('Вчера · Клиент не пришёл'), findsOneWidget);
       expect(find.byKey(const Key('visit-4')), findsOneWidget);
       await _tap(t, 'filterDone');
       expect(find.byKey(const Key('visit-3')), findsOneWidget);
@@ -364,16 +367,47 @@ void main() {
       expect(find.text('Ничего не найдено'), findsOneWidget);
     });
 
-    testWidgets('calendar: the day, then the week', (t) async {
+    testWidgets('calendar: the day, another week, then the week that opens a day', (t) async {
       await _boot(t, FakeBeauty().workspace());
       await _tap(t, 'beauty-tab-calendar');
       expect(find.byKey(const Key('block-1')), findsOneWidget);
-      await _tap(t, 'week-next');
+      expect(find.text('Назначена · 90 мин'), findsNothing);
+      expect(find.text('Ожидает подтверждения · 90 мин'), findsOneWidget);
+      expect(find.text('График ведёт салон в ZANGAR Business.'), findsOneWidget);
+      await _tap(t, 'day-next-week');
       expect(find.text('Записей нет'), findsOneWidget);
-      await _tap(t, 'calendar-mode');
-      expect(find.text('На этой неделе записей нет'), findsOneWidget);
-      await _tap(t, 'week-prev');
+      await _tap(t, 'calendar-week');
+      expect(find.textContaining('запис'), findsNothing); // an empty week has no counts
+      expect(find.text('Выходной'), findsOneWidget); // the salon is closed on Sunday
+      await _tap(t, 'calendar-day');
+      await _tap(t, 'day-prev-week');
+      await _tap(t, 'calendar-week');
+      final today = CityTime.now().weekday;
+      expect(
+        find.descendant(of: find.byKey(Key('week-day-$today')), matching: find.text('3 записи')),
+        findsOneWidget,
+      );
+      await _tap(t, 'week-day-$today');
       expect(find.byKey(const Key('block-2')), findsOneWidget);
+    });
+
+    testWidgets('the calendar week words time off, full or partial', (t) async {
+      final now = CityTime.now();
+      final sunday = DateTime(now.year, now.month, now.day + (7 - now.weekday));
+      final monday = DateTime(sunday.year, sunday.month, sunday.day + 1);
+      final tuesday = DateTime(sunday.year, sunday.month, sunday.day + 2);
+      String wire(DateTime d, int hour) => CityTime.toWire(DateTime(d.year, d.month, d.day, hour));
+      final fake = FakeBeauty()
+        ..timeOff = [
+          {'id': 'o1', 'specialistId': 'm1', 'startsAt': wire(monday, 0), 'endsAt': wire(monday, 23)},
+          {'id': 'o2', 'specialistId': 'm1', 'startsAt': wire(tuesday, 13), 'endsAt': wire(tuesday, 15)},
+        ];
+      await _boot(t, fake.workspace());
+      await _tap(t, 'beauty-tab-calendar');
+      await _tap(t, 'day-next-week');
+      await _tap(t, 'calendar-week');
+      expect(find.text('Отсутствие'), findsOneWidget);
+      expect(find.text('Отсутствие 13:00–15:00'), findsOneWidget);
     });
 
     testWidgets('income counts only paid visits and says whose money it is', (t) async {
@@ -395,7 +429,9 @@ void main() {
       await _tap(t, 'beauty-schedule');
       expect(find.text('Выходной'), findsOneWidget);
       expect(find.text('10:00–19:00'), findsNWidgets(6));
-      await _tap(t, 'beauty-back');
+      expect(find.text('Ваш график ведёт салон.'), findsOneWidget);
+      await t.tap(find.byType(ZV31IconButton));
+      await t.pumpAndSettle();
       await _tap(t, 'beauty-settings');
       expect(find.byKey(const Key('beauty-sign-out')), findsOneWidget);
     });
@@ -421,8 +457,11 @@ void main() {
       expect(asked.last, contains('page=3'));
     });
 
-    testWidgets('the schedule shows own hours, breaks and time off', (t) async {
-      final soon = FakeBeauty.at(3, 9), later = FakeBeauty.at(4, 18);
+    testWidgets('the schedule shows own hours, breaks and the time off of the next seven days', (t) async {
+      final now = CityTime.now();
+      // The next Monday, today included: the only working day of these own hours.
+      final monday = DateTime(now.year, now.month, now.day + (1 - now.weekday) % 7);
+      String wire(int hour) => CityTime.toWire(DateTime(monday.year, monday.month, monday.day, hour));
       final fake = FakeBeauty()
         ..ownDays = [
           {'weekday': 1, 'startTime': '11:00:00', 'endTime': '15:00:00'},
@@ -431,14 +470,21 @@ void main() {
           {'weekday': 1, 'startTime': '13:00', 'endTime': '13:30'},
         ]
         ..timeOff = [
-          {'id': 'o1', 'specialistId': 'm1', 'startsAt': soon, 'endsAt': later, 'reason': 'Отпуск'},
+          {'id': 'o1', 'specialistId': 'm1', 'startsAt': wire(11), 'endsAt': wire(12), 'reason': 'Отпуск'},
         ];
       await _boot(t, fake.workspace());
       await _tap(t, 'beauty-tab-profile');
       await _tap(t, 'beauty-schedule');
-      expect(find.text('11:00–15:00 · перерыв 13:00–13:30'), findsOneWidget);
+      expect(find.text('11:00–15:00 · перерыв 13:00–13:30 · отсутствие 11:00–12:00'), findsOneWidget);
       expect(find.text('Выходной'), findsNWidgets(6));
-      expect(find.byKey(const Key('time-off-o1')), findsOneWidget);
+      expect(fake.log.where((l) => l.startsWith('GET /api/v1/public/salons')), isEmpty);
+      fake.timeOff = [
+        {'id': 'o2', 'specialistId': 'm1', 'startsAt': wire(0), 'endsAt': wire(23)},
+      ];
+      await t.tap(find.byType(ZV31IconButton));
+      await t.pumpAndSettle();
+      await _tap(t, 'beauty-schedule');
+      expect(find.text('Отсутствие'), findsOneWidget);
     });
 
     testWidgets('a start before the visit time is refused in words', (t) async {

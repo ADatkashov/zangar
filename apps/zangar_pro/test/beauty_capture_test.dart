@@ -15,6 +15,7 @@ const _screens = <String, List<String>>{
   'home': [],
   'bookings': ['beauty-tab-bookings'],
   'calendar': ['beauty-tab-calendar'],
+  'calendar-week': ['beauty-tab-calendar', 'calendar-week'],
   'income': ['beauty-tab-income'],
   'profile': ['beauty-tab-profile'],
   'detail': ['visit-1'],
