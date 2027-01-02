@@ -367,8 +367,6 @@ APPS = {
     "apps/zangar_control/lib/ui/specialist_profile_extra.dart": [
         F("specialists/application/ControlSpecialistProfileDtos.java", "ProfileInput.specialtyRu"),
         F("specialists/application/ControlSpecialistProfileDtos.java", "ProfileInput.name"), ui(2)],
-    "apps/zangar_control/lib/ui/specialist_requests_view.dart": [query],
-    "apps/zangar_control/lib/ui/specialist_services_view.dart": [query],
     "apps/zangar_control/lib/ui/support_reply_screen.dart": [support_reply],
     "apps/zangar_pro/lib/beauty/invite.dart": [beauty("partner/application/InviteAccept.java", "InviteAccept.code")],
     # The income screen asks one payment per order, so it reads only this many of the newest.
