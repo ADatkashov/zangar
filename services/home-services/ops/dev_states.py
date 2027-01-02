@@ -56,7 +56,7 @@ def ensure_numbers():
 
 def main():
     state = os.environ["STATE"]
-    assert state in ("accounts", "clean", "new", "solo", "control"), state
+    assert state in ("accounts", "clean", "new", "solo", "control", "pair"), state
     assert sm.kc.REALM == "zangar-dev" and sm.HS == "https://zangar-dev-home-services.onrender.com"
     sm.ds._install_header_and_tolerant_admin()
     assert sm.call("GET", "/actuator/health/readiness", timeout=120)[0] == 200, "Home Services DEV not ready"
@@ -119,20 +119,35 @@ def main():
             return
         call("PUT", "/pro/availability", pro, {"available": True})
 
+    need_accept = False
+    if state == "pair":  # one accepted and one not yet accepted job of today, for the same master
+        mine = [j for j in call("GET", "/pro/jobs", pro) if j["slot"][:10] == today.isoformat() and j["id"] in notes]
+        pending = [j for j in mine if j["status"] == "assigned"]
+        need_accept = not any(j["status"] == "accepted" for j in mine)
+        if need_accept and pending:
+            call("POST", f"/pro/jobs/{pending.pop()['id']}/accept", pro)
+            need_accept = False
+        if pending and not need_accept:
+            print("DEV_STATE " + json.dumps({"pair": "ready", "waiting": pending[0].get("orderNumber")}))
+            return
+
     title = df.OFFERS[0][0]
     offer = {r["title"]: r for r in call("GET", "/partner/services", business)}[title + " · DEV"]["id"]
     free = [r["start"] for r in call("GET", f"/services/{offer}/slots?date={today}", client) if r["available"]]
     for slot in free:
         order = call("POST", "/booking-requests", client, {
             "serviceId": offer, "slot": slot, "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": "70",
-            "note": (NEW_MARK if state == "new" else SOLO_MARK).format(today) + " тестовый заказ", "latitude": 43.2389, "longitude": 76.8897,
+            "note": (SOLO_MARK if state == "solo" else NEW_MARK).format(today) + " тестовый заказ", "latitude": 43.2389, "longitude": 76.8897,
         }, statuses=(201,), key="pro-new-" + secrets.token_hex(8))
         call("POST", f"/partner/booking-requests/{order['id']}/confirm", business)
         status, _ = sm.call("POST", f"/api/v1/partner/booking-requests/{order['id']}/assign", business, {"specialistId": team[master]["id"]})
         if status == 200:
-            if state == "solo":
+            if state == "solo" or need_accept:
                 call("POST", f"/pro/jobs/{order['id']}/accept", pro)
             print("DEV_STATE " + json.dumps({state: order.get("orderNumber")}))
+            if need_accept:  # that one is the accepted job; the next is left waiting
+                need_accept = False
+                continue
             return
         assert status == 409, f"assign: HTTP {status}"
         call("POST", f"/booking-requests/{order['id']}/cancel", client, {"reason": "Тестовые данные: мастер занят"}, statuses=(200, 204))
