@@ -250,3 +250,10 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 - 127:203055: no kind switch and no description. The app sends `extra` once an `estimate` is approved, else `estimate`.
 - 127:203188: no «Фото-подтверждение» add line; evidence photos that already exist are still shown.
 - 127:203412: the chat row appears only when the order has a chat to read; «Возникла проблема» is absent because the server takes a report only for an active job.
+
+## DEV captures on APK 41aa9cd8 (2027-01-02)
+
+- 53254432004 (specialist …0003): the #1512 screens, problem, reschedule, stages, today-working, general tour.
+- 53253662340 (`chain_step=pro-empty`): empty notifications, orders (new, active, history), reviews, Today.
+- 53254135882 (`chain_step=pro-unlinked`): «Ожидание подключения».
+- Not yet captured: 010/029/031 (a «В работе» order with an unanswered estimate covers the accepted one on Today), 025/043/045/049 (`chain_step=pro-order-states`).
