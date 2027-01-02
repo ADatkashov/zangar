@@ -322,7 +322,14 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
                           v31OpenRecord(
                             context,
                             r.name,
-                            SpecialistRequestRecord(api: widget.api, request: r, cities: _cities, onDecided: _load, onDone: navigator.pop),
+                            SpecialistRequestRecord(
+                              api: widget.api,
+                              request: r,
+                               cities: _cities,
+                              onDecided: _load,
+                              onDone: navigator.pop,
+                              company: Builder(builder: (context) => _company(context, r)),
+                            ),
                           );
                         }),
                       ),

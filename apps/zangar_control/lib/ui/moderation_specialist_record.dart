@@ -13,7 +13,7 @@ import 'wire_errors.dart';
 /// One connection request and its decision (frame 127:246117). Approving verifies the specialist, rejecting needs a
 /// reason and restricts the account.
 class SpecialistRequestRecord extends StatefulWidget {
-  const SpecialistRequestRecord({super.key, required this.api, required this.request, required this.onDecided, this.onDone, this.cities = const {}});
+  const SpecialistRequestRecord({super.key, required this.api, required this.request, required this.onDecided, this.onDone, this.cities = const {}, this.company});
 
   /// City slug to name.
   final Map<String, String> cities;
@@ -23,6 +23,9 @@ class SpecialistRequestRecord extends StatefulWidget {
 
   /// Closes the narrow page after a decision.
   final VoidCallback? onDone;
+
+  /// The company block of the frame, under the record on a narrow screen (wide, it is the side panel).
+  final Widget? company;
 
   @override
   State<SpecialistRequestRecord> createState() => _SpecialistRequestRecordState();
@@ -144,6 +147,7 @@ class _SpecialistRequestRecordState extends State<SpecialistRequestRecord> {
             ),
           ),
         ],
+        if (widget.company case final company?) ...[const SizedBox(height: ZSpace.md), company],
       ],
     );
   }
