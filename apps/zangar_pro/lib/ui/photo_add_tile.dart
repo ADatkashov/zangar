@@ -56,6 +56,7 @@ class PhotoAddTile extends StatelessWidget {
     final z = ZV31.of(context);
     final label = Strings.of(context)['photoShoot'];
     return Semantics(
+      container: true, // merged with the row, the Android node spanned the screen and a tap on it missed the tile
       button: true,
       label: label,
       excludeSemantics: true,
