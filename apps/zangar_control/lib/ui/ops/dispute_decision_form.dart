@@ -23,6 +23,7 @@ class CaseDecisionForm extends StatefulWidget {
     required this.detail,
     required this.onDecided,
     required this.onStale,
+    this.phone = false,
   });
   final DisputeCasesApi api;
   final DisputeCaseDetail detail;
@@ -31,11 +32,16 @@ class CaseDecisionForm extends StatefulWidget {
   /// The dispute was decided or removed meanwhile.
   final VoidCallback onStale;
 
+  /// Frame 127:245781: short labels, no refund field, and the submit button is pinned by the screen.
+  final bool phone;
+
   @override
-  State<CaseDecisionForm> createState() => _CaseDecisionFormState();
+  State<CaseDecisionForm> createState() => CaseDecisionFormState();
 }
 
-class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepAliveClientMixin {
+const _short = {'forClient': 'forClientShort', 'reject': 'rejectShort'};
+
+class CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepAliveClientMixin {
   /// The typed decision and its key survive scrolling the card away and back.
   @override
   bool get wantKeepAlive => true;
@@ -105,8 +111,8 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
     if ((reload ?? false) && mounted) widget.onStale();
   }
 
-  Future<void> _submit() async {
-    if (_busy) return;
+  Future<void> submit() async {
+    if (_busy || _invalid != null) return;
     final l = Loc.of(context);
     final text = _resolution.text.trim();
     final unfinished = _unfinished;
@@ -223,6 +229,8 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
       'order_action_required' => 'actionRequired',
       'order_action_invalid' => 'actionInvalid',
       'idempotency_conflict' => 'keyConflict',
+      // Support may complete only at the amount the client agreed to; another amount needs finance.
+      'amount_needs_finance' => 'needsFinance',
       _ => null,
     };
     return own == null ? failureText(l, e) : dv(context, own);
@@ -234,10 +242,10 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
     final locked = _busy || _key != null;
     final z = ZV31.of(context);
     final ending = _unfinished && _outcome == 'resolved';
-    final submit = FilledButton(
+    final button = FilledButton(
       key: const Key('decide'),
       style: FilledButton.styleFrom(minimumSize: const Size(200, 56)),
-      onPressed: _busy || _invalid != null ? null : _submit,
+      onPressed: _busy || _invalid != null ? null : submit,
       child: Text(dv(context, 'submit')),
     );
     Widget? fieldError(String field) => _invalid == field
@@ -260,7 +268,7 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
               decoration: InputDecoration(error: fieldError('amount')),
             ),
           )
-        : !_unfinished && _outcome == 'resolved' && _refundable > 0
+        : !widget.phone && !_unfinished && _outcome == 'resolved' && _refundable > 0
         ? V31Field(
             label: dv(context, 'refundLabel'),
             invalid: _invalid == 'refund',
@@ -284,7 +292,7 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
         for (final (value, key, label) in options)
           V31Choice(
             key: Key(key),
-            label: dv(context, label),
+            label: dv(context, widget.phone ? (_short[label] ?? label) : label),
             selected: selected == value,
             onSelected: locked ? null : (_) => pick(value),
           ),
@@ -319,7 +327,7 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
         ],
         const SizedBox(height: 12),
         V31Field(
-          label: dv(context, 'explain'),
+          label: dv(context, widget.phone ? 'explainShort' : 'explain'),
           invalid: _invalid == 'text',
           child: TextField(
             key: const Key('resolution'),
@@ -342,7 +350,10 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
               style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg),
             ),
           ),
-        LayoutBuilder(
+        if (widget.phone)
+          money ?? const SizedBox.shrink()
+        else
+          LayoutBuilder(
           builder: (context, c) =>
               money != null && c.maxWidth >= 400 && MediaQuery.textScalerOf(context).scale(16) <= 20
               ? Row(
@@ -352,7 +363,7 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
                   children: [
                     Expanded(child: money),
                     const SizedBox(width: 12),
-                    submit,
+                    button,
                   ],
                 )
               : Column(
@@ -361,9 +372,9 @@ class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepA
                     if (money != null) ...[money, const SizedBox(height: 12)],
                     // Without a money field the button keeps its own width on a wide pane (Figma 9417:740260).
                     if (money == null && c.maxWidth >= 400)
-                      Align(alignment: AlignmentDirectional.centerStart, child: submit)
+                      Align(alignment: AlignmentDirectional.centerStart, child: button)
                     else
-                      submit,
+                      button,
                   ],
                 ),
         ),

@@ -153,18 +153,27 @@ class DisputeStatusTag extends StatelessWidget {
 
 /// Subject, context line and the customer's claim: the head of the record.
 class DisputeEssenceCard extends StatelessWidget {
-  const DisputeEssenceCard({super.key, required this.dispute, this.openedBy});
+  const DisputeEssenceCard({super.key, required this.dispute, this.openedBy, this.brief = false});
   final Dispute dispute;
 
   /// consumer or business; unknown before the card is read.
   final String? openedBy;
+
+  /// The phone frame's context line: company, specialist, amount.
+  final bool brief;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final d = dispute;
-    final meta = [
+    final meta = brief
+        ? [
+            if (d.partnerName.isNotEmpty) d.partnerName,
+            if ((d.specialistName ?? '').isNotEmpty) d.specialistName!,
+            disputePrice(s, d),
+          ].join(' · ')
+        : [
       reasonLabel(s, d.reason),
       if (openedBy != null) dv(context, openedBy == 'business' ? 'openedCompany' : 'openedClient'),
       if (d.partnerName.isNotEmpty) d.partnerName,
@@ -210,27 +219,20 @@ class DisputeEssenceCard extends StatelessWidget {
 
 /// «Заказ №…»: what the dispute data says about the order.
 class DisputeOrderCard extends StatelessWidget {
-  const DisputeOrderCard({super.key, required this.dispute, this.slotOnly = false});
+  const DisputeOrderCard({super.key, required this.dispute});
   final Dispute dispute;
-
-  /// The dispute card carries only the visit slot, no completion time.
-  final bool slotOnly;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final d = dispute;
-    final done = d.completedAt ?? d.slot;
     return Column(
       key: const Key('dispute-order'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         disputeCardTitle(context, '${s['dspOrder']} ${d.orderNumber.isEmpty ? '' : '№${d.orderNumber}'}'.trim()),
         if (d.partnerName.isNotEmpty) V31Line(dv(context, 'company'), d.partnerName),
-        if ((d.specialistName ?? '').isNotEmpty) V31Line(dv(context, 'specialist'), d.specialistName!),
-        V31Line(s['dspService'], d.serviceTitle.isEmpty ? '—' : d.serviceTitle),
         V31Line(s['dspCost'], disputePrice(s, d)),
-        V31Line(slotOnly ? dv(context, 'visitAt') : s['dspDoneAt'], done == null ? '—' : formatWhen(s.lang, done)),
       ],
     );
   }

@@ -54,12 +54,9 @@ class DisputeScreen extends StatefulWidget {
 class _DisputeScreenState extends State<DisputeScreen> {
   DisputeOutcome _outcome = DisputeOutcome.resolved;
   final _resolution = TextEditingController();
-  final _message = TextEditingController();
-  final _messageFocus = FocusNode();
-  final _messageKey = GlobalKey();
+  /// The case decision form, so the phone layout can submit it from its pinned button.
+  final _form = GlobalKey<CaseDecisionFormState>();
   bool _sending = false;
-  bool _sendingMessage = false;
-  final _outbox = MessageOutbox();
   String? _error;
   List<ThreadMessage>? _thread;
   bool _threadFailed = false;
@@ -127,8 +124,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
   @override
   void dispose() {
     _resolution.dispose();
-    _message.dispose();
-    _messageFocus.dispose();
     super.dispose();
   }
 
@@ -145,30 +140,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
     } catch (_) {
       if (mounted && !quiet) setState(() => _threadFailed = true);
     }
-  }
-
-  Future<void> _sendMessage() async {
-    final body = _message.text.trim();
-    if (body.isEmpty || _sendingMessage) return;
-    setState(() => _sendingMessage = true);
-    try {
-      await _outbox.send(widget.api, widget.dispute.id, body);
-      _message.clear();
-      await _loadThread();
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['dirActionFailed'])));
-      }
-    } finally {
-      if (mounted) setState(() => _sendingMessage = false);
-    }
-  }
-
-  /// «Запросить дополнительные данные»: the real channel is the dispute thread, so this moves the operator to its
-  /// composer (position: executor/customer card) instead of faking a separate request flow.
-  void _requestData() {
-    Scrollable.ensureVisible(_messageKey.currentContext ?? context, duration: const Duration(milliseconds: 250));
-    _messageFocus.requestFocus();
   }
 
   Future<void> _decide() async {
@@ -235,6 +206,9 @@ class _DisputeScreenState extends State<DisputeScreen> {
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
+    // The phone frame (127:245781): the record and the decision only, the button held at the bottom. It draws a finished
+    // order; one still in progress has no phone frame and keeps everything its decision needs.
+    final phone = !widget.embedded && !_unfinished && MediaQuery.sizeOf(context).width < 600;
     final z = ZV31.of(context);
     final d = _dispute;
     final detail = _case;
@@ -242,7 +216,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
     final main = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DisputeEssenceCard(dispute: d, openedBy: detail?.openedBy),
+        DisputeEssenceCard(dispute: d, openedBy: detail?.openedBy, brief: phone),
         const SizedBox(height: 12),
         if (detail == null)
           DisputeEvidenceCard(dispute: d, api: widget.api, thread: _thread, threadFailed: _threadFailed)
@@ -250,7 +224,8 @@ class _DisputeScreenState extends State<DisputeScreen> {
           CaseEvidenceCard(detail: detail, api: widget.api),
         const SizedBox(height: 12),
         _threadBlock(context, s),
-        if (_sources != null) ...[
+        // Proposed amounts and the order chat are drawn only for an order still in progress (frame 03a).
+        if (_sources != null && _unfinished) ...[
           const SizedBox(height: 12),
           CaseOffersCard(items: _offers, failed: _offersFailed, onRetry: _loadOffers),
           if (AccessScope.can(context, Perm.chatReview)) ...[
@@ -259,13 +234,13 @@ class _DisputeScreenState extends State<DisputeScreen> {
           ],
         ],
         const Divider(height: 25),
-        _decisionBlock(context, s),
+        _decisionBlock(context, s, phone),
       ],
     );
     final side = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DisputeOrderCard(dispute: d, slotOnly: detail != null),
+        DisputeOrderCard(dispute: d),
         if (_cases == null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -276,7 +251,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
         else
           CaseFinanceCard(
             detail: detail,
-            offered: _offers?.where((e) => e.status != 'withdrawn').lastOrNull?.amountTenge,
+            offered: _unfinished ? _offers?.where((e) => e.status != 'withdrawn').lastOrNull?.amountTenge : null,
           ),
         const SizedBox(height: 12),
         DisputeTimelineCard(dispute: d, thread: _thread),
@@ -314,12 +289,27 @@ class _DisputeScreenState extends State<DisputeScreen> {
           style: ZV31Text.subtitle.copyWith(color: z.ink),
         ),
       ),
+      bottomNavigationBar: phone && d.isOpen && detail != null && AccessScope.can(context, Perm.disputesResolve)
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: FilledButton(
+                  key: const Key('decide'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: () => _form.currentState?.submit(),
+                  child: Text(dv(context, 'submit')),
+                ),
+              ),
+            )
+          : null,
       body: ListView(
         key: const Key('dispute-detail'),
         padding: const EdgeInsets.all(16),
         children: [
           LayoutBuilder(
-            builder: (context, bounds) => bounds.maxWidth < 900
+            builder: (context, bounds) => phone
+                ? main
+                : bounds.maxWidth < 900
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [main, const Divider(height: 33), side],
@@ -351,28 +341,18 @@ class _DisputeScreenState extends State<DisputeScreen> {
         )
       : const ZSkeleton(height: 72);
 
-  Widget _decisionBlock(BuildContext context, Strings s) {
+  Widget _decisionBlock(BuildContext context, Strings s, bool phone) {
     final z = ZV31.of(context);
     final d = _dispute;
     final detail = _case;
     final canResolve = AccessScope.can(context, Perm.disputesResolve);
     // With the case backend the decision needs the loaded card; never fall back to the legacy call.
     final caseWait = _cases != null && detail == null;
-    final requestData = Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton.icon(
-        key: const Key('request-data'),
-        onPressed: _sending ? null : _requestData,
-        icon: const Icon(Icons.chat_bubble_outline, size: 18),
-        label: Text(s['dspRequestData']),
-      ),
-    );
     return Column(
       key: const Key('dispute-actions'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        V31Heading(dv(context, 'decision')),
-        const SizedBox(height: 4),
+        if (!phone) ...[V31Heading(dv(context, 'decision')), const SizedBox(height: 4)],
         if (d.isOpen && !canResolve)
           Text(
             s['oaNoPerm'],
@@ -382,9 +362,14 @@ class _DisputeScreenState extends State<DisputeScreen> {
         else if (d.isOpen && caseWait)
           _caseState(s)
         else if (d.isOpen && detail != null) ...[
-          CaseDecisionForm(api: _cases!, detail: detail, onDecided: _decided, onStale: _loadCase),
-          const SizedBox(height: 4),
-          requestData,
+          CaseDecisionForm(
+            key: _form,
+            api: _cases!,
+            detail: detail,
+            onDecided: _decided,
+            onStale: _loadCase,
+            phone: phone,
+          ),
         ] else if (d.isOpen) ...[
           Wrap(
             spacing: 8,
@@ -430,8 +415,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
             onPressed: _sending ? null : _decide,
             child: Text(dv(context, 'submit')),
           ),
-          const SizedBox(height: 4),
-          requestData,
         ] else ...[
           V31Message(
             author: [

@@ -607,7 +607,8 @@ void main() {
   testWidgets(
     'dispute card: payment, evidence by author, decision with refund',
     (t) async {
-      _phone(t, size: const Size(400, 3200));
+      // The phone frame draws no refund field; the card with it is the wide one.
+      _phone(t, size: const Size(800, 3200));
       final cases = FakeCases();
       await t.pumpWidget(_app(QueueScreen(api: FakeApi([]), cases: cases)));
       await t.pumpAndSettle();
