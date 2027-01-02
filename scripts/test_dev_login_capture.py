@@ -368,6 +368,21 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertIs(capture_script["first_found"](None, leaf), leaf)
         self.assertIsNone(capture_script["first_found"](None, None))
 
+    def test_the_address_field_is_not_the_screen_title_of_the_same_text(self):
+        def tree(title):
+            return ElementTree.fromstring(
+                f"""<hierarchy>
+                  <node text="{title}" bounds="[200,100][800,160]"/>
+                  <node text="Улица и дом" bounds="[50,900][400,940]"/>
+                  <node content-desc="Укажите адрес" bounds="[50,950][1000,1060]"/>
+                </hierarchy>"""
+            ).findall("node")
+
+        for title in ("Адрес выполнения", "Укажите адрес"):  # the old and the new build
+            nodes = tree(title)
+            self.assertIs(capture_script["address_field"](nodes), nodes[2])
+        self.assertIsNone(capture_script["address_field"](tree("Укажите адрес")[:1]))
+
     def test_no_lookup_is_chained_with_or(self):
         source = (Path(__file__).parent / "dev-login-capture.py").read_text(encoding="utf-8")
         self.assertEqual([], re.findall(r"(?:containing|labelled|tightest)\(tree[^\n]*?\) or (?:containing|labelled|tightest)\(", source))
