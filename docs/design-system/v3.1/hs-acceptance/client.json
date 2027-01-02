@@ -29,7 +29,8 @@
   "53243257058",
   "53242581176",
   "53248331862",
-  "53248929425"
+  "53248929425",
+  "53251456652"
  ],
  "screens": {
   "CL-HS-001": {
@@ -104,14 +105,14 @@
    "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen."
   },
   "CL-HS-014": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53251456652",
+   "note": "Compared with 127:103830. Minor: button «Отправить запрос» (frame «Перенести заказ»), shown disabled with no slot picked; slot list is data."
   },
   "CL-HS-015": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Runs 53122696801 / 53183562211 show only the change/cancel bottom sheet, not the cancel form."
+   "status": "match",
+   "run": "53251456652",
+   "note": "Compared with 127:103813. Minor: comment placeholder and 0/300 counter, longer warning text, link «Вернуться к заказу» (frame «Оставить заказ»)."
   },
   "CL-HS-016": {
    "status": "match",
@@ -310,9 +311,9 @@
   }
  },
  "totals": {
-  "match": 24,
+  "match": 26,
   "differs": 10,
-  "not_captured": 13,
+  "not_captured": 11,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
   "total": 52
