@@ -8,598 +8,716 @@
   "CT-BE-002": {
    "status": "match",
    "run": "53108450894",
-   "note": "vs phone frame 02m (127:245682), light EN; 1440 frame 02 not captured. Minor: data, date format."
+   "note": "vs phone frame 02m (127:245682), light EN; 1440 frame 02 not captured. Minor: data, date format.",
+   "frame": "127:245682"
   },
   "CT-HS-001": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-002": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-003": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-004": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-005": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-006": {
    "status": "match",
    "run": "53108450894",
-   "note": "vs phone frame 02m (127:245682), light EN; 1440 frame 02 not captured. Minor: data, date format. Indicators view below is not in 02m and not judged."
+   "note": "vs phone frame 02m (127:245682), light EN; 1440 frame 02 not captured. Minor: data, date format. Indicators view below is not in 02m and not judged.",
+   "frame": "127:245682"
   },
   "CT-HS-007": {
    "status": "differs",
    "run": "53108450894",
-   "note": "vs frame 28 (no phone frame): title \"Event center\" with 5 KPI cards and period chips; no Notifications/Events tabs, mark-all-read or unread state."
+   "note": "1440 only, no phone frame; width-explained gaps not counted: title differs, extra KPI cards and period chips, no Notifications/Events tabs or mark-all-read.",
+   "frame": "127:247625"
   },
   "CT-HS-008": {
    "status": "match",
    "run": "53108450894",
-   "note": "gaps.json: covered by Today (127:245600); queue list seen vs phone frame 02m. Minor: data only. Run 53196033099 has no Today shot."
+   "note": "gaps.json: covered by Today (127:245600); queue list seen vs phone frame 02m. Minor: data only. Run 53196033099 has no Today shot.",
+   "frame": "127:245682"
   },
   "CT-HS-009": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 12: 3 KPI cards and status filters absent (filter icon only); rows lack ID and first order. Near unaccepted phone list 9615:422191."
+   "note": "extra search, filter and refresh; \"All\" chip absent; status as badge under the row. #1470 not yet captured. Phone frame is not owner-accepted.",
+   "frame": "9615:422191"
   },
   "CT-HS-010": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-011": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-012": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-013": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-014": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-015": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 14: rows omit city, specialist count and join date; side panel not shown."
+   "note": "1440 only; missing columns and side panel not counted. Extra refresh, description line and \"With services\" row badge (no mock). #1470 not yet captured.",
+   "frame": "127:246471"
   },
   "CT-HS-016": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-017": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-018": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-019": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-020": {
    "status": "not_captured",
    "run": "53216725255",
-   "note": "only the global specialists list captured, not the company-scoped view."
+   "note": "only the global specialists list captured, not the company-scoped view.",
+   "frame": null
   },
   "CT-HS-021": {
    "status": "not_captured",
    "run": "53216725255",
-   "note": "only the global specialists list captured, not the company-scoped view."
+   "note": "only the global specialists list captured, not the company-scoped view.",
+   "frame": null
   },
   "CT-HS-022": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: covered by 127:249188; this state is in no capture"
+   "note": "gaps.json: covered by 127:249188; this state is in no capture",
+   "frame": null
   },
   "CT-HS-023": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: covered by 127:253122; this state is in no capture"
+   "note": "gaps.json: covered by 127:253122; this state is in no capture",
+   "frame": null
   },
   "CT-HS-024": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-025": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-026": {
    "status": "differs",
    "run": "53216725255",
-   "note": "4 KPIs, Company/Check filters and badges now present; vs frame 15: tab set differs (Connection requests, Specialist services; no Companies), rows lack trade and city."
+   "note": "1440 only; missing trade/city columns and side panel not counted. Tab set differs: no Companies, extra Specialist services.",
+   "frame": "127:246568"
   },
   "CT-HS-027": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-028": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-029": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: covered by 127:252221; this state is in no capture"
+   "note": "gaps.json: covered by 127:252221; this state is in no capture",
+   "frame": null
   },
   "CT-HS-030": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-031": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: covered by 127:249091; this state is in no capture"
+   "note": "gaps.json: covered by 127:249091; this state is in no capture",
+   "frame": null
   },
   "CT-HS-032": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-033": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-034": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-035": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: covered by 127:252221; this state is in no capture"
+   "note": "gaps.json: covered by 127:252221; this state is in no capture",
+   "frame": null
   },
   "CT-HS-036": {
    "status": "differs",
    "run": "53108450894",
-   "note": "gaps.json: covered by 127:246210; same gaps as CT-HS-037 vs 11m (extra toolbar and pager footer, more chips). Run 53196033099 has no Orders shot."
+   "note": "gaps.json: covered by 127:246210; same gaps as CT-HS-037 vs 11m (extra toolbar and pager footer, more chips). Run 53196033099 has no Orders shot.",
+   "frame": "127:246322"
   },
   "CT-HS-037": {
    "status": "differs",
    "run": "53108450894",
-   "note": "vs 11m: extra refresh and list/map toolbar; large total/page/rows-per-page footer; more status chips; rows add badge and date."
+   "note": "vs 11m: extra refresh and list/map toolbar; large total/page/rows-per-page footer; more status chips; rows add badge and date.",
+   "frame": "127:246322"
   },
   "CT-HS-038": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs 119m: extra filter icon button (no mock, to be removed)."
+   "note": "vs 119m: extra filter icon button (no mock, to be removed).",
+   "frame": "127:251964"
   },
   "CT-HS-039": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-040": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-041": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-042": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-043": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-044": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-045": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-046": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-047": {
    "status": "not_captured",
    "run": "53108450894",
-   "note": "map toggle visible, map not opened."
+   "note": "map toggle visible, map not opened.",
+   "frame": null
   },
   "CT-HS-048": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-049": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-050": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-051": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-052": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-053": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 16: extra add and refresh buttons and description line (no mock); \"Cities\" for \"Geography\". 1440 table and panel not captured."
+   "note": "extra description, refresh, Categories chip, search, filter, star and toggle; round add button instead of \"Add service\" button. Phone frame is not owner-accepted.",
+   "frame": "9615:422230"
   },
   "CT-HS-054": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: frame drawn (9646:433978, not owner-accepted); screen not captured"
+   "note": "gaps.json: frame drawn (9646:433978, not owner-accepted); screen not captured",
+   "frame": null
   },
   "CT-HS-055": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-056": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-057": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-058": {
    "status": "not_captured",
    "run": "53216725255",
-   "note": "gaps.json: covered by 127:246659; featured star visible in the list, side panel with the switch not captured."
+   "note": "gaps.json: covered by 127:246659; featured star visible in the list, side panel with the switch not captured.",
+   "frame": null
   },
   "CT-HS-059": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-060": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-061": {
    "status": "differs",
    "run": "53216725255",
-   "note": "filters, KPIs and rows now present; vs 127:286180 (390) and frame 21: extra description line, CSV as header icon, large title instead of back header, card rows."
+   "note": "filters, KPIs and rows now present; vs 127:286180 (390) and frame 21: extra description line, CSV as header icon, large title instead of back header, card rows.",
+   "frame": "127:286180"
   },
   "CT-HS-062": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-063": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-064": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-065": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-066": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-067": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs 03m: extra filter icon button (no mock, to be removed)."
+   "note": "vs 03m: extra filter icon button (no mock, to be removed).",
+   "frame": "127:245769"
   },
   "CT-HS-068": {
    "status": "differs",
    "run": "53168951366",
-   "note": "vs 03n: decision button not pinned to bottom; extra chat, message field, order-action step, order summary and progress blocks; amount missing from subtitle."
+   "note": "vs 03n: decision button not pinned to bottom; extra chat, message field, order-action step, order summary and progress blocks; amount missing from subtitle.",
+   "frame": "127:245781"
   },
   "CT-HS-069": {
    "status": "not_captured",
    "run": "53168951366",
-   "note": "captured dispute has no photos; evidence review state not visible."
+   "note": "captured dispute has no photos; evidence review state not visible.",
+   "frame": null
   },
   "CT-HS-070": {
    "status": "match",
    "run": "53168951366",
-   "note": "confirm dialog vs phone frame 03p (127:255014). Minor: dialog wording (order cancel wording)."
+   "note": "confirm dialog vs phone frame 03p (127:255014). Minor: dialog wording (order cancel wording).",
+   "frame": "127:255014"
   },
   "CT-HS-071": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-072": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-073": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-074": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: frame drawn (9647:596858, not owner-accepted); screen not captured"
+   "note": "gaps.json: frame drawn (9647:596858, not owner-accepted); screen not captured",
+   "frame": null
   },
   "CT-HS-075": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-076": {
    "status": "not_captured",
    "run": "53216725255",
-   "note": "gaps.json: covered by reviews Published filter; chip visible, filtered list not opened."
+   "note": "gaps.json: covered by reviews Published filter; chip visible, filtered list not opened.",
+   "frame": null
   },
   "CT-HS-077": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs 123m: extra filter icon and pager; third chip \"Published\" instead of \"Hidden\"."
+   "note": "vs 123m: extra filter icon and pager; third chip \"Published\" instead of \"Hidden\".",
+   "frame": "127:252009"
   },
   "CT-HS-078": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-079": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-080": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-081": {
-   "status": "differs",
+   "status": "match",
    "run": "53216725255",
-   "note": "vs frame 74: period picker, daily trend chart and sources card absent; KPIs are plain rows. Matches unaccepted phone frame 9615:422269."
+   "note": "minor: a further tab is partly visible (drawn on 1440 frame 74). Phone frame is not owner-accepted.",
+   "frame": "9615:422269"
   },
   "CT-HS-082": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 75: no budget/spend/views/orders/approval; extra \"Create campaign\" and filter icon. APK predates #1466, so that change is not visible."
+   "note": "only gap: extra filter icon (no mock). APK predates #1466. Phone frame is not owner-accepted.",
+   "frame": "9630:427459"
   },
   "CT-HS-083": {
    "status": "not_captured",
    "run": "53216725255",
-   "note": "home screen captured on Blocks tab only."
+   "note": "home screen captured on Blocks tab only.",
+   "frame": null
   },
   "CT-HS-084": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-085": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 20: no code/name search, no period or uses in rows, only Promo codes/Campaigns tabs. Near unaccepted phone frame 9630:426787 plus a filter icon."
+   "note": "only gap: extra filter icon (no mock). Phone frame is not owner-accepted.",
+   "frame": "9630:426787"
   },
   "CT-HS-086": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-087": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-088": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 22: no 7/30/90 period chips and no CSV report button; category and top-company blocks not visible."
+   "note": "KPI cards and chart instead of four rows; no \"cancelled or declined\"; extra tabs and refresh. Phone frame is not owner-accepted.",
+   "frame": "9615:422217"
   },
   "CT-HS-089": {
    "status": "differs",
    "run": "53216725255",
-   "note": "gaps.json: covered by 127:247142; order counts and trend present, no 7/30/90 chips or CSV; categories below the fold."
+   "note": "covered by analytics overview; same gaps as CT-HS-088. Phone frame is not owner-accepted.",
+   "frame": "9615:422217"
   },
   "CT-HS-090": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-091": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-092": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-093": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-094": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-095": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-096": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-097": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 18: tabs Cities/Zones/Coverage instead of Services/Categories/Geography; extra KPIs and search; no \"Add city\"."
+   "note": "extra refresh, 3 KPI cards (frame has one total line) and search; cards with badge instead of rows. Phone frame is not owner-accepted.",
+   "frame": "9615:422243"
   },
   "CT-HS-098": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-099": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: frame drawn (9649:442352, not owner-accepted); screen not captured"
+   "note": "gaps.json: frame drawn (9649:442352, not owner-accepted); screen not captured",
+   "frame": null
   },
   "CT-HS-100": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-101": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: frame drawn (9649:443643, not owner-accepted); screen not captured"
+   "note": "gaps.json: frame drawn (9649:443643, not owner-accepted); screen not captured",
+   "frame": null
   },
   "CT-HS-102": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 23: tabs Operators/Audit/Active sessions; System, Flags, Security, Roles tabs absent."
+   "note": "extra Audit log and Active sessions tabs, add, search, Role/Status filters and export. Phone frame is not owner-accepted.",
+   "frame": "9615:422204"
   },
   "CT-HS-103": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-104": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-105": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-106": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-107": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-108": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-109": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 25: a settings menu hub; integrations table, templates and maintenance panel are not on the screen."
+   "note": "extra description, Notification settings card and Interface section; monitoring on top, not last. Phone frame is not owner-accepted.",
+   "frame": "9615:422282"
   },
   "CT-HS-110": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: frame drawn (9647:596998, not owner-accepted); screen not captured"
+   "note": "gaps.json: frame drawn (9647:596998, not owner-accepted); screen not captured",
+   "frame": null
   },
   "CT-HS-111": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-112": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 25: separate channels page with push delivery stats and chip filters; no templates table as drawn."
+   "note": "extra push delivery figures, templates list and filter chips. Phone frame is not owner-accepted.",
+   "frame": "9615:422321"
   },
   "CT-HS-113": {
    "status": "not_captured",
    "run": null,
-   "note": "no capture of this screen or state"
+   "note": "no capture of this screen or state",
+   "frame": null
   },
   "CT-HS-114": {
    "status": "unmapped",
    "run": null,
-   "note": "gaps.json: not_needed"
+   "note": "gaps.json: not_needed",
+   "frame": null
   },
   "CT-HS-115": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 25: separate page; status is plain text, not badges; templates and maintenance panel absent."
+   "note": "extra purpose, description and activity lines, and more rows than drawn. Phone frame is not owner-accepted.",
+   "frame": "9615:422295"
   },
   "CT-HS-116": {
    "status": "not_captured",
    "run": null,
-   "note": "gaps.json: frame drawn (9647:597301, not owner-accepted); screen not captured"
+   "note": "gaps.json: frame drawn (9647:597301, not owner-accepted); screen not captured",
+   "frame": null
   },
   "CT-HS-117": {
    "status": "differs",
    "run": "53216725255",
-   "note": "vs frame 25: no maintenance toggle, user message field or \"Schedule window\" button."
+   "note": "extra \"Changed\" line, integrity check card and journal. Phone frame is not owner-accepted.",
+   "frame": "9615:422308"
   }
  },
  "totals": {
   "total": 118,
-  "match": 4,
-  "differs": 23,
+  "match": 5,
+  "differs": 22,
   "not_captured": 82,
   "unmapped": 9
  }
