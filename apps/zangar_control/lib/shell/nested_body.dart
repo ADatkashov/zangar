@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 /// What lies over a section: nothing, a pushed page, or a pushed page that draws the bottom tabs itself.
 enum NestedPage { none, pushed, ownTabs }
 
+/// The shell's [tabs], or nothing while the page over the section draws its own.
+Widget? shellTabs(NestedPage page, Widget tabs) => page == NestedPage.ownTabs ? null : tabs;
+
 /// Route name of a page that draws the bottom tabs itself, so the shell takes its own away.
 const ownTabsRoute = 'own-tabs';
 

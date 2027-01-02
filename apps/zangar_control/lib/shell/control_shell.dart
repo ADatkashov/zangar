@@ -410,7 +410,7 @@ class _ControlShellState extends State<ControlShell> {
             ),
           ),
           body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), detail: (i) => _detail(ControlSection.values[i]), build: (i) => PhoneSubPageSlot(page: _subPages.of(ControlSection.values[i]), child: ShellTitle(child: _body(s, ControlSection.values[i]))))),
-          bottomNavigationBar: _detail(_section).value == NestedPage.ownTabs ? null : ControlPhoneNav(
+          bottomNavigationBar: shellTabs(_detail(_section).value, ControlPhoneNav(
             tabs: [
               for (final (_, tab) in tabs) tab,
               ControlPhoneTab(key: const Key('tab-more'), glyph: null, label: s['tabMore'], active: active < 0),
@@ -422,7 +422,7 @@ class _ControlShellState extends State<ControlShell> {
                 _compactScaffoldKey.currentState?.openDrawer();
               }
             },
-          ),
+          )),
           ),
         );
       },
