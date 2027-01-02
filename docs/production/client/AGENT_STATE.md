@@ -15,7 +15,18 @@ Start every report with the identifier. Subagents use it as a prefix.
 ## Current task
 Figma V3.1: closing the remaining frame differences, then DEV captures.
 
-## 2027-01-02, 00:10 UTC (current)
+## 2027-01-02, 07:30 UTC (current)
+- Merged since the entry below: #1469, #1471, #1478, #1483, #1488, #1494, #1507, #1517, #1525, #1532, #1539, #1547.
+- Standing go-ahead (owner, until the V3.1 port ends): ZANGAR-CLIENT merges its own app-only pull requests once checks
+  are green and there are no conflicts or review findings.
+- Acceptance, ZANGAR-FIGMA ledger `client.json` at `8b74aee3` (before #1547 was re-captured): 30 match, 9 differ,
+  6 not captured, 5 without a frame, 2 wait for frame acceptance (52).
+- The differences left are recorded deviations or DEV data; 009 waits for a new capture. The promo code card stays on
+  payment although its frame has none (owner, 2026-12-30: promo codes work in Direct Payment Mode).
+- Tests at #1547: 611 passed, about 104 opt-in skipped, repository tests passed.
+- Next: ZANGAR-QA captures (024, 027, 033, 042, 046, 051 and a re-capture of 009), then fix what ZANGAR-FIGMA finds.
+
+## 2027-01-02, 00:10 UTC
 - Merged since the entry below: #1409, #1421, #1424, #1440, #1460 (`f4b59b40`). #1448 closed: main was fixed by #1451.
 - #1460 removed what the V3.1 frames do not draw (owner, 2027-01-01: remove it, do not ask). This replaces the earlier
   "no frame, unchanged" list. The referral screen is deleted; the master invite screen has no entry.
