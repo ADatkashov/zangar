@@ -11,6 +11,9 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import dev_beauty_chain
+import dev_business_captures_orders
+import dev_business_captures_services
+import dev_business_captures_team
 import dev_control_tour
 import dev_estimate_chain
 import dev_pro_accounts
@@ -23,6 +26,7 @@ import dev_pro_tour
 import dev_cross_app
 import dev_dispute_chain
 import dev_client_states
+import dev_control_states
 
 FIXTURE_NUMBERS = {
     "client": "+77019990001",
@@ -1382,6 +1386,9 @@ def _business_flow(package, output):
         _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_HOME_ORDERS), "Business home")
         time.sleep(3)
         capture_png(screen("today"))
+    # Further V3.1 screens, read only; each screenshot is optional on its own.
+    for extra in (dev_business_captures_orders, dev_business_captures_team, dev_business_captures_services):
+        extra.capture(globals(), package, screen)
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
@@ -2275,7 +2282,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS, **dev_pro_finish.STEPS, **dev_client_states.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS, **dev_pro_finish.STEPS, **dev_client_states.STEPS, **dev_control_states.STEPS}
 # Steps that sign in another synthetic account than the role's fixture.
 STEP_ACCOUNTS = {**dev_pro_accounts.ACCOUNTS, **dev_client_states.ACCOUNTS}
 
