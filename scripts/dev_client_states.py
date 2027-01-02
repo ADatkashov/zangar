@@ -60,7 +60,7 @@ def empty(ui, package, number, shot):
     if offered:
         tour.shot("registration")
         tour.back()
-    tour.shot("empty-home")
+    tour.step("empty-home", lambda: (tour.tab("Главная"), tour.shot("empty-home")))  # closing the form leaves Profile
 
     def orders():
         tour.tab("Заказы")
