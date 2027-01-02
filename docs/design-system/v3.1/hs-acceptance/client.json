@@ -33,7 +33,9 @@
   "53251456652",
   "53253479538",
   "53257211236",
-  "53259347533"
+  "53259347533",
+  "53261051352",
+  "53261642879"
  ],
  "screens": {
   "CL-HS-001": {
@@ -96,12 +98,12 @@
   "CL-HS-012": {
    "status": "pending_frame_acceptance",
    "run": "53259347533",
-   "note": "Matches 127:103853; minor: order/service line, «Ждёт вашего решения», time. ZANGAR-FIGMA changed the frame text (client.md, смета); not listed in frame-edits.md."
+   "note": "Matches 127:103853; minor: order/service line, «Ждёт вашего решения», time. ZANGAR-FIGMA changed the frame text (client.md, смета) (listed in frame-edits.md)."
   },
   "CL-HS-013": {
    "status": "pending_frame_acceptance",
    "run": "53248929425",
-   "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen. Frame 127:103878 text was changed by ZANGAR-FIGMA («Согласованная сумма», client.md); not listed in frame-edits.md."
+   "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen. Frame 127:103878 text was changed by ZANGAR-FIGMA («Согласованная сумма», client.md) (listed in frame-edits.md)."
   },
   "CL-HS-014": {
    "status": "match",
@@ -161,11 +163,9 @@
    "note": "Splash shots in runs 53175880616 / 53174239572 are white or the saved previous screen; not counted."
   },
   "CL-HS-025": {
-   "status": "differs",
-   "run": "53253479538",
-   "note": "Icon on a lilac block instead of the photo art; extra RU pill, page dots and «Нет аккаунта? Зарегистрироваться»; body text differs. Frame draws one slide, app shows three.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md: no photo or 3D art; welcome keeps three slides, language and register."
+   "status": "match",
+   "run": "53261642879",
+   "note": "Art, text and buttons as 127:102731 (#1532). Minor: smaller «Войти в аккаунт»."
   },
   "CL-HS-026": {
    "status": "differs",
@@ -180,9 +180,9 @@
    "note": ""
   },
   "CL-HS-028": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53261051352",
+   "note": "Compared with 127:102812 (empty form). Minor: «(необязательно)» placeholder, legal links coloured."
   },
   "CL-HS-029": {
    "status": "unmapped",
@@ -286,9 +286,11 @@
    "note": "Minor: longer body copy."
   },
   "CL-HS-048": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Demo account has orders; empty state not captured."
+   "status": "differs",
+   "run": "53261051352",
+   "note": "Flat icon instead of the 3D clipboard art; texts, tabs and button as 127:104140 (all three tabs seen).",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md: no 3D art that the assets do not provide."
   },
   "CL-HS-049": {
    "status": "match",
@@ -312,9 +314,9 @@
   }
  },
  "totals": {
-  "match": 28,
+  "match": 30,
   "differs": 9,
-  "not_captured": 8,
+  "not_captured": 6,
   "unmapped": 5,
   "pending_frame_acceptance": 2,
   "total": 52
