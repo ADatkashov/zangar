@@ -6,7 +6,8 @@
   "53221338173",
   "53223810001",
   "53239346056",
-  "53247827849"
+  "53247827849",
+  "53254060263"
  ],
  "screens": {
   "CT-BE-002": {
@@ -71,20 +72,20 @@
   },
   "CT-HS-010": {
    "status": "differs",
-   "run": "53247827849",
-   "note": "header, rows, recent orders, note and Block match the frame; only the bottom nav is missing. Light only.",
+   "run": "53254060263",
+   "note": "content matches the frame; only the bottom nav is still missing. Light only.",
    "frame": "127:252051"
   },
   "CT-HS-011": {
    "status": "differs",
-   "run": "53247827849",
-   "note": "1440 only; tabs now follow the phone card. City missing under the order, extra pager. Light only.",
+   "run": "53254060263",
+   "note": "1440 only; city missing under the order, extra pager. Light only.",
    "frame": "127:248868"
   },
   "CT-HS-012": {
    "status": "differs",
-   "run": "53247827849",
-   "note": "1440 only; entrance and floor not shown (apartment only). Light only.",
+   "run": "53254060263",
+   "note": "1440 only; entrance and floor not shown, pager. Light only.",
    "frame": "127:248918"
   },
   "CT-HS-013": {
@@ -119,8 +120,8 @@
   },
   "CT-HS-018": {
    "status": "differs",
-   "run": "53247827849",
-   "note": "rows and specialist list follow the frame; phone row missing, no bottom nav. History/rating buttons are gone and the frame draws none. Light only.",
+   "run": "53254060263",
+   "note": "phone row missing, no bottom nav. Light only.",
    "frame": "127:252077"
   },
   "CT-HS-019": {
@@ -173,9 +174,9 @@
   },
   "CT-HS-027": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "extra section tab row and filter icon; bottom nav highlights More instead of Queues; list rows match. Light only.",
-   "frame": "127:252000"
+   "run": "53254060263",
+   "note": "application record (1440 only): no specialization, phone or company panel; extra \"Take into review\"; no bottom nav. List not captured in this run (earlier: extra tabs and filter vs 127:252000). Light only.",
+   "frame": "127:246117"
   },
   "CT-HS-028": {
    "status": "differs",
@@ -245,8 +246,8 @@
   },
   "CT-HS-039": {
    "status": "differs",
-   "run": "53247827849",
-   "note": "header, tabs, rows, progress and Cancel/Move follow the frame; bottom nav missing. Light only.",
+   "run": "53254060263",
+   "note": "header, tabs, rows, progress match; bottom nav missing. Light only.",
    "frame": "127:252021"
   },
   "CT-HS-040": {
@@ -257,8 +258,8 @@
   },
   "CT-HS-041": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; header icons instead of cancel/reschedule, no qty/unit/price; additional-works and materials blocks absent (may be data). Light only.",
+   "run": "53254060263",
+   "note": "1440 only; estimate lines have no qty/unit/price, no additional-works or materials blocks (may be data); no bottom nav on the phone card. Light only.",
    "frame": "127:248496"
   },
   "CT-HS-042": {
@@ -269,14 +270,14 @@
   },
   "CT-HS-043": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; before/after cards match; header has extra icons and lacks cancel/reschedule. Light only.",
+   "run": "53254060263",
+   "note": "1440 only; before/after cards match; no bottom nav on the phone card. Light only.",
    "frame": "127:248620"
   },
   "CT-HS-044": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; extra client-specialist chat card (frame allows chat only via dispute/support), raw event codes such as estimate_rejected. Light only.",
+   "run": "53254060263",
+   "note": "1440 only; chat card and raw event codes are gone; no bottom nav on the phone card. Light only.",
    "frame": "127:248646"
   },
   "CT-HS-045": {
@@ -340,9 +341,9 @@
    "frame": "9646:433978"
   },
   "CT-HS-055": {
-   "status": "differs",
-   "run": "53223810001",
-   "note": "1440 only; visible fields match in order; extra \"cannot be moved to another company\" hint. Parameters, attributes and Save are below the fold, not seen. Light only.",
+   "status": "not_captured",
+   "run": "53254060263",
+   "note": "visible upper half now matches (extra hint gone); parameters, attributes and Save are below the fold, not seen. Light only.",
    "frame": "127:250774"
   },
   "CT-HS-056": {
@@ -365,8 +366,8 @@
   },
   "CT-HS-059": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; frame is a category x city matrix, app shows a city list with counts. Light only.",
+   "run": "53254060263",
+   "note": "1440 only; matrix is there, but no By category/By city chips, only the Almaty column visible and no coverage column; section tabs, description, refresh and \"+\" above it. Light only.",
    "frame": "127:250814"
   },
   "CT-HS-060": {
@@ -653,8 +654,8 @@
   },
   "CT-HS-107": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; extra Access/Other chips and pager; cards with uneven widths instead of a table. Light only.",
+   "run": "53254060263",
+   "note": "1440 only; Access/Other chips gone; entries are still uneven cards with a pager instead of one table. Light only.",
    "frame": "127:247364"
   },
   "CT-HS-108": {
@@ -721,8 +722,8 @@
  "totals": {
   "total": 118,
   "match": 7,
-  "differs": 66,
-  "not_captured": 35,
+  "differs": 65,
+  "not_captured": 36,
   "unmapped": 9,
   "pending_frame_acceptance": 1
  }
