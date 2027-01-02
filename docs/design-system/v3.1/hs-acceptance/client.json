@@ -31,7 +31,8 @@
   "53248331862",
   "53248929425",
   "53251456652",
-  "53253479538"
+  "53253479538",
+  "53257211236"
  ],
  "screens": {
   "CL-HS-001": {
@@ -51,22 +52,20 @@
   },
   "CL-HS-004": {
    "status": "differs",
-   "run": "53248331862",
-   "note": "Three steps instead of one screen (no address block, button «Далее», not «Отправить заказ»); extra «Выберите дату» link and «Занято» label; service photo blank (data). #1517 merged, not yet captured.",
+   "run": "53257211236",
+   "note": "Three steps instead of one screen (no address block here; button «Далее», not «Отправить заказ»). Extra link and «Занято» label gone (#1517). Service photo blank (data).",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md: checkout stays three steps, no payment or promo row."
   },
   "CL-HS-005": {
-   "status": "differs",
-   "run": "53248331862",
-   "note": "Title «Адрес выполнения» (frame «Укажите адрес»), button «Далее» (frame «Сохранить адрес»), street field has a chevron. #1517 merged, not yet captured.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md: checkout stays three steps, no payment or promo row."
+   "status": "match",
+   "run": "53257211236",
+   "note": "Title, button and street field now as 127:103507 (#1517). Minor: save-address checkbox unchecked by default in the captured state; map is real data."
   },
   "CL-HS-006": {
-   "status": "differs",
-   "run": "53248331862",
-   "note": "Wording differs: «принят» (frame «отправлен») although the order still awaits the partner; four steps renamed with sublabels (frame: Заказ отправлен / Партнёр подтвердит заказ / Выполнение услуги / Оплата после выполнения). #1517 merged, not yet captured."
+   "status": "match",
+   "run": "53257211236",
+   "note": "Wording and steps now as 127:103554 (#1517). Minor: tighter spacing between steps."
   },
   "CL-HS-007": {
    "status": "match",
@@ -312,8 +311,8 @@
   }
  },
  "totals": {
-  "match": 27,
-  "differs": 10,
+  "match": 29,
+  "differs": 8,
   "not_captured": 10,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
