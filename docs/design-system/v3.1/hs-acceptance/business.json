@@ -9,19 +9,19 @@
   "53220873816",
   "53215894487",
   "53252723935",
-  "53252372178"
+  "53252372178",
+  "53253922267"
  ],
  "screens": {
   "BZ-HS-001": {
-   "status": "differs",
-   "run": "53175928089",
-   "note": "major: four-petal logo stacked over a large wordmark, frame has the Z mark inline; lighter gradient with wave shapes, frame is dark navy/violet with soft glows; tagline and dots sit much lower. splash-1..3 are blank white before it. STALE: captured before PR #1392 changed the splash; recapture"
+   "status": "match",
+   "run": "53253922267",
+   "note": "welcome screen, dark capture against the frame (a single dark design). Lockup, tagline, dots and glows follow it"
   },
   "BZ-HS-002": {
    "status": "differs",
-   "run": "53220873816",
-   "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Disabled button is the empty state Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent).",
-   "deviation": "recorded"
+   "run": "53253922267",
+   "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent)."
   },
   "BZ-HS-003": {
    "status": "not_captured",
@@ -30,39 +30,38 @@
   },
   "BZ-HS-004": {
    "status": "differs",
-   "run": "53220873816",
-   "note": "light+dark. Unmocked DEV test-consent line. \"Условия\"/\"Конфиденциальность\" links not shown: expected on DEV (hidden when consent policy is testOnly), unverified Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent).",
-   "deviation": "recorded"
+   "run": "53253922267",
+   "note": "light+dark. Unmocked DEV test-consent line; \"Условия\"/\"Конфиденциальность\" links hidden for test consent, unverified. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent)."
   },
   "BZ-HS-005": {
    "status": "match",
-   "run": "53220873816",
+   "run": "53253922267",
    "note": "light+dark (empty form). minor: tighter vertical spacing"
   },
   "BZ-HS-006": {
    "status": "match",
-   "run": "53220873816",
+   "run": "53253922267",
    "note": "light+dark (empty form). minor: tighter vertical spacing"
   },
   "BZ-HS-007": {
-   "status": "differs",
-   "run": "53220873816",
-   "note": "light+dark. Unmocked: briefcase image under \"Компания\"; extra rows \"Официальное название\", \"Сфера деятельности\", \"Описание\" #1477 merged for this item, not recaptured on DEV."
+   "status": "match",
+   "run": "53253922267",
+   "note": "light+dark. The unmocked image and extra rows are gone. minor: no \"Должность\" line (the DEV fixture leaves it empty, so not verified)"
   },
   "BZ-HS-008": {
-   "status": "differs",
-   "run": "53220873816",
-   "note": "light+dark. major: the current step \"Проверка данных\" is not marked (frame: filled radio and bold). minor: tighter row spacing #1477 merged for this item, not recaptured on DEV."
+   "status": "match",
+   "run": "53253922267",
+   "note": "light+dark. Current step is now marked. minor: tighter row spacing"
   },
   "BZ-HS-009": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53253922267",
+   "note": "light+dark. Unmocked: \"Что нужно исправить\" block with its list (frame has reason and saved-data text only)"
   },
   "BZ-HS-010": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "53253922267",
+   "note": "light+dark"
   },
   "BZ-HS-011": {
    "status": "not_captured",
@@ -92,7 +91,7 @@
   "BZ-HS-016": {
    "status": "differs",
    "run": "53252723935",
-   "note": "Switch and violet status chip now match. Unmocked: red \"Срочный\" in row subtitle, icons inside the direction switch"
+   "note": "Switch and violet status chip now match. Unmocked: red \"Срочный\" in row subtitle, icons inside the direction switch PR #1522 fixes items here; not recaptured on DEV."
   },
   "BZ-HS-017": {
    "status": "differs",
@@ -132,7 +131,7 @@
   "BZ-HS-024": {
    "status": "differs",
    "run": "53252723935",
-   "note": "major: \"Перенести\" missing (\"Открыть спор\" instead); unmocked rows \"Комментарий и фото клиента\", \"Фотоотчёт\", \"История заказа\". Card top not visible (scrolled). Frame 127:141527 was also changed by ZANGAR-FIGMA (not owner-accepted)"
+   "note": "major: \"Перенести\" missing (\"Открыть спор\" instead); unmocked rows \"Комментарий и фото клиента\", \"Фотоотчёт\", \"История заказа\". Card top not visible (scrolled). Frame 127:141527 was also changed by ZANGAR-FIGMA (not owner-accepted) Deviation: BUSINESS will not add \"Перенести\" (the server cannot reschedule an order in progress); status stays differs. PR #1522 fixes items here; not recaptured on DEV."
   },
   "BZ-HS-025": {
    "status": "not_captured",
@@ -157,7 +156,7 @@
   "BZ-HS-029": {
    "status": "differs",
    "run": "53252723935",
-   "note": "Unmocked: actor line under every history step. \"Комментарии и примечания\" where frame says \"Комментарии\". \"Изменения\" row absent (DEV order has no reschedule shown)"
+   "note": "Unmocked: actor line under every history step. \"Комментарии и примечания\" where frame says \"Комментарии\". \"Изменения\" row absent (DEV order has no reschedule shown) PR #1522 fixes items here; not recaptured on DEV."
   },
   "BZ-HS-030": {
    "status": "not_captured",
@@ -327,7 +326,7 @@
   "BZ-HS-063": {
    "status": "differs",
    "run": "53252723935",
-   "note": "major: \"Вид деятельности\" field and \"Логотип\" row missing. Fields empty on DEV"
+   "note": "major: \"Вид деятельности\" field and \"Логотип\" row missing. Fields empty on DEV PR #1522 fixes items here; not recaptured on DEV."
   },
   "BZ-HS-064": {
    "status": "not_captured",
@@ -362,9 +361,9 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 10,
-  "differs": 13,
-  "not_captured": 36,
+  "match": 14,
+  "differs": 11,
+  "not_captured": 34,
   "unmapped": 8,
   "pending_frame_acceptance": 2
  }
