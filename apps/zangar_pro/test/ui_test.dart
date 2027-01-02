@@ -137,7 +137,7 @@ void main() {
     expect(find.text('Нет подключения к интернету'), findsOneWidget);
   });
 
-  testWidgets('waiting dashboard accepts the company invite then loads the profile', (t) async {
+  testWidgets('«check again» on the waiting dashboard accepts the company invite then loads the profile', (t) async {
     final api = FakeApi([])
       ..meError = const JobsApiException(403, 'not_a_specialist')
       ..acceptClearsError = true;
@@ -150,9 +150,10 @@ void main() {
     ));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-waiting')), findsOneWidget);
-    await t.ensureVisible(find.text('Принять приглашение компании'));
+    expect(find.text('Принять приглашение компании'), findsNothing);
+    await t.ensureVisible(find.text('Проверить снова'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Принять приглашение компании'));
+    await t.tap(find.text('Проверить снова'));
     await t.pumpAndSettle();
     expect(api.acceptInviteCalled, isTrue);
     expect(api.calls, contains('acceptInvite'));

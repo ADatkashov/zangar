@@ -98,6 +98,7 @@ flutter:
   assets:
     - assets/today_empty.png
     - assets/state_bell.png
+    - assets/state_lock.png
     - assets/state_offline.png
     - assets/state_reviews.png
     - assets/state_server.png

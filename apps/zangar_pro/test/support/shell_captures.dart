@@ -594,9 +594,9 @@ void registerShellCaptures() {
       logical: const Size(450, 800),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.ensureVisible(find.byKey(const Key('account-waiting-accept')));
+        await t.ensureVisible(find.byKey(const Key('account-waiting-check')));
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('account-waiting-accept')));
+        await t.tap(find.byKey(const Key('account-waiting-check')));
         await t.pumpAndSettle();
       },
     );
