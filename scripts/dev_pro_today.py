@@ -6,6 +6,7 @@ The on-site captures of dev_pro_finish follow, then the company's working hours,
 import time
 from types import SimpleNamespace
 
+import dev_offline
 import dev_pro_finish as finish
 import dev_pro_job_tour as tour
 import dev_pro_order_states as states
@@ -65,6 +66,22 @@ def today(walker, package, screen):
         walker.capture_png(screen(name))
         if name == "today-enroute":
             _share(walker, package, screen)
+
+
+def solo(ui, package, number, shot):
+    """The Home Services only master (no domain chip): 010, 029, 031, 033, then offline 086. It starts the work."""
+    time.sleep(8)
+    folder = ui["splash_output"].parent
+    walker = SimpleNamespace(**ui)
+    screen = lambda name: folder / f"pro-{name}.png"  # noqa: E731
+    try:
+        today(walker, package, screen)
+        _slide(walker, package, "Начать работу")
+        walker.capture_png(screen("today-progress"))
+    except walker.PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro today: solo skipped: {walker.redact_log_line(str(error))}", flush=True)
+        shot("solo-failure")
+    dev_offline.splash_and_offline(ui, package, number, shot)
 
 
 def schedule(walker, package, screen):
