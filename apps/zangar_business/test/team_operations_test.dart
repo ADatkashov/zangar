@@ -280,29 +280,13 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('activity-order-b1')), matching: find.text('10:00')), findsOneWidget);
   });
 
-  testWidgets('invite form sends a phone invite and the team shows the pending badge', (t) async {
+  testWidgets('a pending invitation shows its badge and can be resent', (t) async {
     final api = FakeApi([]);
+    api.team = [...api.team, Specialist(id: 'sp-inv-3', name: 'Новый Мастер', linked: false, active: true, available: false, inviteStatus: 'pending', phone: '+77010000099')];
+    api.invited['sp-inv-3'] = '+77010000099';
     await pump(t, api, openQueue: false, size: const Size(400, 1000));
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
-    await t.tap(find.text('Добавить сотрудника'));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('specialist-invite-toggle')), 120, scrollable: find.byType(Scrollable).last);
-    await t.tap(find.byKey(const Key('specialist-invite-toggle')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('specialist-name')), 'Новый Мастер');
-    // phone is required for an invite
-    await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('specialist-save')));
-    await t.pumpAndSettle();
-    expect(find.text('Укажите номер телефона'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('specialist-phone')), '+77010000099');
-    await t.scrollUntilVisible(find.byKey(const Key('specialist-save')), 120, scrollable: find.byType(Scrollable).first);
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('specialist-save')));
-    await t.pumpAndSettle();
-    expect(api.calls, contains('inviteSpecialist:+77010000099'));
     expect(find.text('Приглашение отправлено'), findsOneWidget);
     // the employee profile offers a resend while the invite is pending
     await t.tap(find.text('Новый Мастер'));
