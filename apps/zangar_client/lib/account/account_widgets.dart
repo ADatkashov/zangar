@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/text_fit.dart';
+
 import '../ui/client_theme.dart';
 
 /// Puts a ported screen or block under the shared V3.1 theme (colours, Golos Text, shapes). Where that theme is
@@ -136,4 +138,49 @@ class AccountPage extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// The V3.1 segmented control (127:104328, 127:104551): keyed segments, stacked once a word no longer fits.
+class AccountSegments<T> extends StatelessWidget {
+  const AccountSegments({super.key, required this.segments, required this.selected, required this.onSelected});
+  final List<(Key, String, T)> segments;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) => AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        final radius = BorderRadius.circular(z.radiusControl);
+        Widget segment(Key key, String label, T value) {
+          final on = selected == value;
+          return Semantics(
+            button: true,
+            selected: on,
+            inMutuallyExclusiveGroup: true,
+            child: InkWell(
+              key: key,
+              borderRadius: radius,
+              onTap: () => onSelected(value),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: on ? BoxDecoration(color: z.surface, borderRadius: radius, border: Border.all(color: z.controlBorder)) : null,
+                child: Text(label, textAlign: TextAlign.center, style: ZV31Text.label.copyWith(color: on ? z.ink : z.inkMuted)),
+              ),
+            ),
+          );
+        }
+
+        return Material(
+          color: z.surfaceAlt,
+          borderRadius: radius,
+          child: LayoutBuilder(builder: (context, box) {
+            // One above another once a share of the width (less padding and border) is narrower than a word.
+            final beside = wordsFit(context, [for (final e in segments) e.$2], ZV31Text.label, box.maxWidth / segments.length - 18);
+            final drawn = [for (final (key, label, value) in segments) segment(key, label, value)];
+            return beside ? Row(children: [for (final w in drawn) Expanded(child: w)]) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: drawn);
+          }),
+        );
+      });
 }

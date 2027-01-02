@@ -5,6 +5,7 @@ import '../ui/draft_photo.dart';
 import '../ui/photo_source_sheet.dart';
 import '../ui/strings.dart';
 import 'thread_controller.dart';
+import 'threads_api.dart';
 
 class ThreadComposer extends StatelessWidget {
   const ThreadComposer({
@@ -27,15 +28,17 @@ class ThreadComposer extends StatelessWidget {
     final ctl = controller;
     final s = Strings.of(context);
     final z = ZV31.of(context);
+    // 127:104020 (dispute) draws the photo button, 127:104559 (support) does not and fills the field instead.
+    final support = ctl.ref is SupportThreadRef;
     Future<void> attach() async {
       final from = await pickPhotoSource(context,
           galleryKey: 'thread-photo-gallery', galleryLabel: s['thPhotoFromGallery'], cameraKey: 'thread-photo-camera', cameraLabel: s['thPhotoFromCamera']);
       if (from != null) await ctl.addPhoto(from);
     }
-    return ZV31Composer(
+    final composer = ZV31Composer(
       soft: true,
       controller: text,
-      hint: s['thWriteHint'],
+      hint: s[support ? 'thSupportHint' : 'thWriteHint'],
       sendLabel: s['thSend'],
       inputKey: const Key('thread-input'),
       sendKey: const Key('thread-send'),
@@ -45,7 +48,7 @@ class ThreadComposer extends StatelessWidget {
       onChanged: (_) => onChanged(),
       onSend: onSend,
       leading: [
-        IconButton(key: const Key('thread-attach'), tooltip: s['thAttach'], onPressed: ctl.sending ? null : attach, icon: Icon(Icons.image_outlined, color: z.ink)),
+        if (!support) IconButton(key: const Key('thread-attach'), tooltip: s['thAttach'], onPressed: ctl.sending ? null : attach, icon: Icon(Icons.image_outlined, color: z.ink)),
       ],
       above: ctl.photos.isEmpty
           ? null
@@ -60,6 +63,13 @@ class ThreadComposer extends StatelessWidget {
                   onRemove: () => ctl.removePhoto(p),
                 ),
             ]),
+    );
+    if (!support) return composer;
+    final theme = Theme.of(context);
+    final flat = OutlineInputBorder(borderRadius: BorderRadius.circular(z.radiusControl), borderSide: BorderSide.none);
+    return Theme(
+      data: theme.copyWith(inputDecorationTheme: theme.inputDecorationTheme.copyWith(filled: true, fillColor: z.surfaceAlt, border: flat, enabledBorder: flat)),
+      child: composer,
     );
   }
 }
