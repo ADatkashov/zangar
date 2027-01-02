@@ -217,7 +217,8 @@ def support(call, client, control, orders, operator):
 def application(call, control):
     """One company application waiting for Control, sent by the client that never ordered."""
     rows = call("GET", "/control/business-applications?size=100", control)
-    if any(r.get("tradeName") == APPLICATION_NAME and r.get("status") in ("SUBMITTED", "UNDER_REVIEW") for r in rows):
+    if any((r.get("profile") or {}).get("tradeName") == APPLICATION_NAME and r["status"] in ("SUBMITTED", "UNDER_REVIEW")
+           for r in rows):
         return
     import dev_business_onboarding as onboarding  # pulls in the native sign-in helpers only when needed
 
