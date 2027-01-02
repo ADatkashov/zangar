@@ -88,11 +88,6 @@ const _translations = <String, List<String>>{
   "logoutBody": ["Несохранённые данные на этом шаге пропадут.", "Бұл қадамдағы сақталмаған деректер жоғалады.", "Unsaved data on this step will be lost."],
   "logoutKeep": ["Остаться", "Қалу", "Stay"],
   "reason": ["Причина", "Себебі", "Reason"],
-  "corrections": [
-    "Что нужно исправить",
-    "Түзету қажет",
-    "What needs correcting",
-  ],
   "fix": ["Исправить данные", "Деректерді түзету", "Correct information"],
   "support": [
     "Связаться с поддержкой",

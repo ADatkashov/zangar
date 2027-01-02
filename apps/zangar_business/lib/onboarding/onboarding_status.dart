@@ -100,7 +100,10 @@ class RejectedApplication extends StatelessWidget {
     String text(String k) => onboardingText(context, k);
     final z = ZV31.of(context);
     final reason = application['rejectionReason']?.toString() ?? '';
-    final corrections = application['corrections'] as List? ?? const [];
+    final details = [
+      if (reason.isNotEmpty) reason,
+      for (final correction in application['corrections'] as List? ?? const []) '• $correction',
+    ].join('\n');
     return OnboardingFrame(
       title: null,
       busy: busy,
@@ -121,17 +124,9 @@ class RejectedApplication extends StatelessWidget {
           child: Text(text('rejected'), style: ZV31Text.headline.copyWith(color: z.ink)),
         ),
         const SizedBox(height: 16),
-        if (reason.isNotEmpty) ...[
-          ZV31Banner(title: text('reason'), text: reason, tone: ZV31Tone.danger),
-          const SizedBox(height: 16),
-        ],
-        if (corrections.isNotEmpty) ...[
-          Text(text('corrections'), style: ZV31Text.subtitle.copyWith(color: z.ink)),
-          for (final correction in corrections)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('• $correction', style: ZV31Text.body.copyWith(color: z.ink)),
-            ),
+        // BZ-V3-010 draws one block: what to correct reads inside the reason.
+        if (details.isNotEmpty) ...[
+          ZV31Banner(title: text('reason'), text: details, tone: ZV31Tone.danger),
           const SizedBox(height: 16),
         ],
         Text(text('rejectedNote'), style: ZV31Text.body.copyWith(color: z.inkMuted)),

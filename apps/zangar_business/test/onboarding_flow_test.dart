@@ -110,6 +110,14 @@ void main() {
     }
   }
 
+  testWidgets('a rejection shows the corrections inside the reason block', (tester) async {
+    await tester.pumpWidget(
+      app(OnboardingFlow(api: apiFor(() => applicationFor(OnboardingStep.rejected)), onSignOut: () async {}, cabinet: (_) => const SizedBox())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Please verify the address\n• Update the address'), findsOneWidget);
+  });
+
   testWidgets('the first step asks before signing out', (tester) async {
     var signedOut = 0;
     await tester.pumpWidget(
