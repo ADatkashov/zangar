@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53300878487",
   "53299694234",
   "53293775414",
   "53292783025",
@@ -106,14 +107,14 @@
    "note": "Availability sheet matches (same frame as 060)."
   },
   "PR-HS-013": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53300878487",
+   "note": "Break state matches 127:203593: toggle off, banner, 'Стать доступным', 'Дальше', summary. 'Дальше' also lists an unaccepted new order (data; the frame shows only an accepted one; PRO will recapture). Minor: extra direction chip (dual-direction DEV master)."
   },
   "PR-HS-014": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53300878487",
+   "note": "New assignment matches 127:202559: order card, 'Дальше', summary, 'Отклонить' / 'Принять' (Z-100257 is still unaccepted despite the file name pro-today-accepted.png). Minor: extra direction chip; card text smaller."
   },
   "PR-HS-015": {
    "status": "match",
@@ -293,12 +294,12 @@
   "PR-HS-050": {
    "status": "differs",
    "run": "53299694234",
-   "note": "Layout matches 127:203207 (tiles, 'Загрузка' badge, banner, 'Готово'). Differs: banner says 'Не закрывайте экран' with an 'Загружено 0 из 1 100%' line, frame says uploads run in the background and work can continue; a cancel 'x' on the uploading tile is not drawn. Minor: photos and counts are fixture data."
+   "note": "Layout matches 127:203207 (tiles, 'Загрузка' badge, banner, 'Готово'). Differs: banner says 'Не закрывайте экран' with an 'Загружено 0 из 1 100%' line, frame says uploads run in the background and work can continue; a cancel 'x' on the uploading tile is not drawn. Minor: photos and counts are fixture data. PRO records a deviation: the app has no background upload. #1633 removed the tile cross and count line; not captured since."
   },
   "PR-HS-051": {
    "status": "differs",
    "run": "53299694234",
-   "note": "Dialog gone; 'Ошибка' badge and inline banner match 127:203228. Differs: banner carries 'Повторить' / 'Убрать' actions not drawn, and its text asks to try again where the frame says the photo is saved and will be resent. Minor: fixture photo and counts."
+   "note": "Dialog gone; 'Ошибка' badge and inline banner match 127:203228. Differs: banner carries 'Повторить' / 'Убрать' actions not drawn, and its text asks to try again where the frame says the photo is saved and will be resent. Minor: fixture photo and counts. PRO records a deviation: the app has no automatic resend."
   },
   "PR-HS-052": {
    "status": "match",
@@ -494,10 +495,10 @@
  },
  "totals": {
   "screens": 89,
-  "match": 70,
+  "match": 72,
   "differs": 8,
   "pending_frame_acceptance": 0,
-  "not_captured": 2,
+  "not_captured": 0,
   "unmapped": 9
  }
 }
