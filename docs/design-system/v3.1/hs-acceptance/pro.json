@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53258053093",
   "53254432004",
   "53253662340",
   "53254135882",
@@ -50,7 +51,7 @@
   "PR-HS-005": {
    "status": "differs",
    "run": "53254135882",
-   "note": "Waiting for company: clock icon instead of the 3D lock art; extra \"Принять приглашение компании\", \"У меня есть код салона\" and \"Связаться с поддержкой\" actions not in frame 127:203775."
+   "note": "Waiting for company: clock icon instead of the 3D lock art; extra \"Принять приглашение компании\", \"У меня есть код салона\" and \"Связаться с поддержкой\" actions not in frame 127:203775. Reported by ZANGAR-FIGMA: #1533 fixes this, recapture pending; the Beauty build keeps the salon-code action."
   },
   "PR-HS-006": {
    "status": "not_captured",
@@ -238,9 +239,9 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "PR-HS-043": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "pending_frame_acceptance",
+   "run": "53258053093",
+   "note": "Waiting-for-client estimate matches 127:203136. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-044": {
    "status": "pending_frame_acceptance",
@@ -248,9 +249,9 @@
    "note": "Approved estimate matches 127:203148 (no materials on this order). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-045": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "pending_frame_acceptance",
+   "run": "53258053093",
+   "note": "Declined estimate matches 127:203160. Minor: banner second line wording differs. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-046": {
    "status": "match",
@@ -478,8 +479,8 @@
   "screens": 89,
   "match": 47,
   "differs": 3,
-  "pending_frame_acceptance": 7,
-  "not_captured": 23,
+  "pending_frame_acceptance": 9,
+  "not_captured": 21,
   "unmapped": 9
  }
 }
