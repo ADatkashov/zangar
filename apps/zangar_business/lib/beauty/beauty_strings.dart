@@ -99,7 +99,7 @@ class BeautyStrings {
     'complete': ['Завершить', 'Аяқтау', 'Complete'],
     'noShow': ['Неявка', 'Келмеді', 'No-show'],
     'noShowAsk': ['Отметить неявку?', 'Келмеді деп белгілеу керек пе?', 'Mark as no-show?'],
-    'noShowLater': ['Отметить неявку можно только после начала времени записи.', 'Келмегенін жазба уақыты басталғаннан кейін ғана белгілеуге болады.', 'No-show can be marked only after the booked time starts.'],
+    'noShowLater': ['Отметить можно только после начала времени записи.', 'Жазба уақыты басталғаннан кейін ғана белгілеуге болады.', 'It can be marked only after the booked time starts.'],
     'reschedule': ['Перенести', 'Ауыстыру', 'Reschedule'],
     'rescheduleTitle': ['Перенести запись', 'Жазбаны ауыстыру', 'Reschedule booking'],
     'now': ['Сейчас', 'Қазір', 'Now'],

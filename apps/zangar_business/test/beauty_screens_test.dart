@@ -149,7 +149,7 @@ void main() {
     final f = FakeBeauty()..appointmentStatus = 'assigned';
     await _pump(t, BookingScreen(api: f.api, id: '1'));
     await _tap(t, find.byKey(const Key('act-no-show')));
-    expect(find.text('Отметить неявку можно только после начала времени записи.'), findsOneWidget);
+    expect(find.text('Отметить можно только после начала времени записи.'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(f.log.where((l) => l.startsWith('POST')), isEmpty);
   });

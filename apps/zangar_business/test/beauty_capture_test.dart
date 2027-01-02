@@ -81,6 +81,8 @@ void main() {
     'final-price-input': ((f) => BookingScreen(api: (f..appointmentStatus = 'in_progress'..finalPrice = FakeBeauty.amounts()).api, id: '1'), ['final-price-edit']),
     'assign-sheet': ((f) => BookingScreen(api: f.api, id: '1'), ['act-master']),
     'cancel-dialog': ((f) => BookingScreen(api: (f..appointmentStatus = 'confirmed').api, id: '1'), ['act-cancel']),
+    'decline-dialog': ((f) => BookingScreen(api: f.api, id: '1'), ['act-decline']),
+    'no-show-dialog': ((f) => BookingScreen(api: (f..appointmentStatus = 'assigned'..firstDay = -1).api, id: '1'), ['act-no-show']),
     'reschedule': ((f) => BookingScreen(api: (f..appointmentStatus = 'confirmed').api, id: '1'), ['act-reschedule', 'slot-16:00']),
     'services': ((f) => ServicesScreen(api: f.api), []),
     'service-editor': ((f) => ServicesScreen(api: f.api), ['service-s1']),
