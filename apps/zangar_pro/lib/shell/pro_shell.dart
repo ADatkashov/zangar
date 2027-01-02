@@ -15,7 +15,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/restricted_state.dart';
 import '../ui/schedule_screen.dart';
 import '../ui/strings.dart';
-import '../ui/schedule_format.dart' show formatWeekdayName;
+import '../ui/pro_home_brand.dart';
 import 'app_settings.dart';
 import 'profile_screen.dart';
 
@@ -181,7 +181,7 @@ class _ProShellState extends State<ProShell> {
                   toolbarHeight: _tab == 0 ? 56 : 66,
                   titleSpacing: 20,
                   title: _tab == 0
-                      ? const _HomeBrand()
+                      ? const ProHomeBrand()
                       : Text(s[_titles[_tab]], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.headline),
                   actions: [
                     ProV31(
@@ -226,64 +226,4 @@ class _DomainFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SafeArea(top: false, child: ProDomainSwitch());
-}
-
-/// «ZANGAR Pro» and today's date over the home tab.
-class _HomeBrand extends StatelessWidget {
-  const _HomeBrand();
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    final s = Strings.of(context);
-    final now = CityTime.now();
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.2,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            label: 'ZANGAR PRO',
-            child: ExcludeSemantics(
-              // With the mark the lockup is wider than a 320 dp header leaves: it shrinks instead of overflowing.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(width: 26, height: 22, child: CustomPaint(painter: ZangarMarkPainter(z.primary))),
-                    const SizedBox(width: 7),
-                    Text(
-                      'ZANGAR',
-                      style: TextStyle(
-                        fontFamily: zV31FontFamily,
-                        color: z.ink,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 20,
-                        height: 1.2,
-                        letterSpacing: .4,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                      decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(999)),
-                      child: Text('PRO', style: TextStyle(color: z.onPrimary, fontWeight: FontWeight.w800, fontSize: 12)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Text(
-            '${formatWeekdayName(s.lang, now.weekday)}, ${formatDayLong(s.lang, now)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ZV31Text.micro.copyWith(fontWeight: FontWeight.w500, height: 1.25, color: z.muted),
-          ),
-        ],
-      ),
-    );
-  }
 }

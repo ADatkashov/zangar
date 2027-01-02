@@ -32,6 +32,12 @@ class BookingFilter {
 /// A cancelled or declined booking takes no time; it is only drawn when the user filters for it.
 bool occupies(Appointment a) => a.status != 'cancelled' && a.status != 'declined';
 
+/// The first name as the V3.1 frames write specialists; the whole name when two of [all] share it.
+String shortName(String name, Iterable<String> all) {
+  final first = name.split(' ').first;
+  return all.where((n) => n.split(' ').first == first).length > 1 ? name : first;
+}
+
 DateTime weekStart(DateTime d) => DateUtils.addDaysToDate(DateUtils.dateOnly(d), 1 - d.weekday);
 
 /// The dates loaded for a view: the week around the day, or the whole weeks of the month.

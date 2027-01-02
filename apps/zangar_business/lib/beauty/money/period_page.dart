@@ -5,45 +5,31 @@ import 'package:zangar_design/zangar_design.dart';
 import '../beauty_kit.dart';
 import '../beauty_strings.dart';
 import 'money_model.dart';
-import 'period_sheet.dart';
 
-/// A page whose header chooses the period and whose body shows the totals of it.
+/// A page that chooses the period on top and shows the totals of it (BZ-V3-172 and 173).
 class PeriodPage extends StatefulWidget {
-  const PeriodPage({super.key, required this.api, required this.title, required this.periods, required this.builder,
-      this.initial = Period.month, this.actions});
+  const PeriodPage({super.key, required this.api, required this.title, required this.builder});
   final BeautyApi api;
   final String title;
-  final List<Period> periods;
-  final Period initial;
-  final List<Widget>? actions;
+
   /// [report] is the server's totals of the period, null on a server without reports.
   final List<Widget> Function(BuildContext context, MoneyStats stats, FinanceReport? report, Future<void> Function() reload) builder;
+
+  static const periods = [Period.week, Period.month, Period.quarter];
 
   @override
   State<PeriodPage> createState() => _PeriodPageState();
 }
 
 class _PeriodPageState extends State<PeriodPage> {
-  late Period _period = widget.initial;
-  DateTimeRange? _custom;
-
-  Future<void> _select(int index) async {
-    final next = widget.periods[index];
-    if (next == Period.custom) {
-      final picked = await showPeriodSheet(context, periodRange(_period, CityTime.now(), _custom));
-      if (picked == null || !mounted) return;
-      _custom = picked;
-    }
-    setState(() => _period = next);
-  }
+  Period _period = Period.month;
 
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final range = periodRange(_period, CityTime.now(), _custom);
+    final range = periodRange(_period, CityTime.now());
     return BeautyPage(
       title: widget.title,
-      actions: widget.actions,
       body: BeautyLoad<(AppointmentList, FinanceReport?)>(
         key: ValueKey('${range.start}-${range.end}'),
         load: () async => (
@@ -52,17 +38,14 @@ class _PeriodPageState extends State<PeriodPage> {
         ),
         builder: (context, data, reload) => BeautyList(children: [
           SalonSegments(
-            labels: [for (final p in widget.periods) s[p == Period.custom ? 'period' : p.name]],
-            selected: widget.periods.indexOf(_period),
-            onSelected: _select,
+            labels: [for (final p in PeriodPage.periods) s[p.name]],
+            selected: PeriodPage.periods.indexOf(_period),
+            onSelected: (i) => setState(() => _period = PeriodPage.periods[i]),
           ),
           if (data.$1.truncated) BizNote(s['truncated'], warning: true),
-          Text('${day(context, range.start)} – ${day(context, range.end)}',
-              style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
           ...widget.builder(context, MoneyStats(data.$1.items, range), data.$2, reload),
         ]),
       ),
     );
   }
 }
-

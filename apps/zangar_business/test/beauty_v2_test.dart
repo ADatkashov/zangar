@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +10,9 @@ import 'package:zangar_business/beauty/alerts/beauty_push.dart';
 import 'package:zangar_business/beauty/beauty_shell.dart';
 import 'package:zangar_business/beauty/beauty_workspace.dart';
 import 'package:zangar_business/beauty/booking_screen.dart';
+import 'package:zangar_business/beauty/beauty_strings.dart';
+import 'package:zangar_business/beauty/calendar/free_windows.dart';
+import 'package:zangar_business/beauty/service_editor.dart';
 import 'package:zangar_business/beauty/media/beauty_media.dart';
 import 'package:zangar_business/beauty/media/gallery_screen.dart';
 import 'package:zangar_business/beauty/money/finance_screen.dart';
@@ -16,6 +21,7 @@ import 'package:zangar_business/beauty/specialist_schedule_screen.dart';
 import 'package:zangar_business/shell/app_settings.dart';
 import 'package:zangar_business/ui/service_photos.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
@@ -42,6 +48,22 @@ Future<void> _tap(WidgetTester t, String key) async {
   await t.tap(find.byKey(Key(key)));
   await t.pumpAndSettle();
 }
+
+/// The day-strip key of the day [ahead] of today.
+String _dayKey(int ahead) {
+  final d = DateUtils.addDaysToDate(CityTime.now(), ahead);
+  return 'day-${d.month}-${d.day}';
+}
+
+Future<void> _tapFreeWindow(WidgetTester t) async {
+  final window = find.byWidgetPredicate((w) => '${w.key}'.startsWith("[<'free-m1")).first;
+  await t.ensureVisible(window);
+  await t.pumpAndSettle();
+  await t.tap(window);
+  await t.pumpAndSettle();
+}
+
+FilledButton _saveButton(WidgetTester t) => t.widget<FilledButton>(find.byKey(const Key('visit-save')));
 
 Widget _shell(FakeBeauty f, {ValueNotifier<String?>? opening}) =>
     BeautyShell(api: f.api, settings: AppSettings(), onSignOut: () {}, opening: opening);
@@ -122,12 +144,18 @@ void main() {
   });
 
   testWidgets('a walk-in visit is sent with the chosen service, start, name and an idempotency key', (t) async {
-    final f = FakeBeauty();
+    // Open seven days, so tomorrow always has a free window.
+    final f = FakeBeauty()..weekdays = 7;
     await _pump(t, _shell(f));
     await _tap(t, 'beauty-tab-calendar');
-    await _tap(t, 'add-visit');
-    expect(t.widget<FilledButton>(find.byKey(const Key('visit-save'))).onPressed, isNull);
+    await _tap(t, _dayKey(1));
+    expect(find.byKey(const Key('add-visit')), findsNothing, reason: 'the frame adds from a free window');
+    await _tapFreeWindow(t);
+    await _tap(t, 'free-add-visit');
+    expect(_saveButton(t).onPressed, isNull);
+    await _tap(t, 'visit-services');
     await _tap(t, 'visit-service-s1');
+    await _tap(t, 'visit-services-done');
     await _tap(t, 'slot-16:00');
     await t.enterText(find.byKey(const Key('visit-name')), 'Алия');
     await t.pumpAndSettle();
@@ -144,13 +172,29 @@ void main() {
     final f = FakeBeauty();
     await _pump(t, SpecialistScheduleScreen(api: f.api, specialist: (await f.api.specialists()).first));
     await _tap(t, 'own-day-2');
-    await _tap(t, 'add-break-2');
+    // One link for every day: its sheet opens on the first day with own hours.
+    await _tap(t, 'add-break');
+    await _tap(t, 'sheet-add-break');
+    await _tap(t, 'day-done');
+    expect(find.text('10:00–19:00 · перерыв 13:00–14:00'), findsOneWidget);
     f.refusals['PUT /partner/specialists/m1/schedule'] = (409, 'schedule_conflicts_bookings');
     await _tap(t, 'master-schedule-save');
     expect(find.textContaining('сначала перенесите'), findsOneWidget);
     final body = f.bodies['PUT /partner/specialists/m1/schedule'] as Map;
     expect(body['days'], [{'weekday': 2, 'startTime': '10:00', 'endTime': '19:00'}]);
     expect(body['breaks'], hasLength(2));
+  });
+
+  testWidgets('a day row opens its hours and breaks, and a break can be removed', (t) async {
+    final f = FakeBeauty();
+    await _pump(t, SpecialistScheduleScreen(api: f.api, specialist: (await f.api.specialists()).first));
+    await _tap(t, 'day-row-1');
+    await _tap(t, 'remove-break-0');
+    await _tap(t, 'day-done');
+    await _tap(t, 'master-schedule-save');
+    final body = f.bodies['PUT /partner/specialists/m1/schedule'] as Map;
+    expect(body['breaks'], isEmpty);
+    expect(body['days'], isEmpty);
   });
 
   testWidgets('finance shows the server totals and works without the report', (t) async {
@@ -192,28 +236,115 @@ void main() {
     expect(find.byKey(const Key('booking-3')), findsNothing);
   });
 
-  testWidgets('calendar: the day, its views and blocking time', (t) async {
-    final f = FakeBeauty();
+  testWidgets('calendar: the day, its views and blocking time from a free window', (t) async {
+    final f = FakeBeauty()..weekdays = 7;
     await _pump(t, _shell(f));
     await _tap(t, 'beauty-tab-calendar');
     expect(f.log, contains(matches(r'GET /partner/appointments\?from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d&page=0&size=200')));
-    final today = DateUtils.dateOnly(CityTime.now());
-    final tomorrow = DateUtils.addDaysToDate(today, 1);
-    if (tomorrow.weekday != 1) {
-      await _tap(t, 'week-day-${tomorrow.weekday - 1}');
-      expect(find.byKey(const Key('agenda-1')), findsOneWidget);
-      expect(find.byKey(const Key('block-1')), findsOneWidget);
-      expect(find.byKey(const Key('column-m1')), findsOneWidget);
-    } else {
-      await _tap(t, 'calendar-next');
-    }
-    await _tap(t, 'view-week');
-    expect(find.byKey(const Key('week-row-1')), findsOneWidget);
-    await _tap(t, 'view-month');
-    expect(find.byKey(Key('month-${today.month}-${today.day}')), findsOneWidget);
-    await _tap(t, 'block-time');
+    final tomorrow = DateUtils.addDaysToDate(DateUtils.dateOnly(CityTime.now()), 1);
+    await _tap(t, _dayKey(1));
+    expect(find.byKey(const Key('agenda-1')), findsOneWidget);
+    expect(find.byKey(const Key('block-1')), findsOneWidget);
+    expect(find.byKey(const Key('column-m1')), findsOneWidget);
+    await _tapFreeWindow(t);
+    await _tap(t, 'free-block');
+    expect(find.byKey(const Key('time-off-master')), findsNothing, reason: 'the window already names the specialist');
     await _tap(t, 'save-time-off');
     expect(f.log.where((l) => l.startsWith('POST /partner/specialists/m1/time-off')), hasLength(1));
+
+    await _tap(t, 'view-week');
+    expect(find.byKey(Key('week-bar-${tomorrow.weekday}')), findsOneWidget);
+    await _tap(t, 'week-bar-${tomorrow.weekday}');
+    expect(find.byKey(const Key('agenda-1')), findsOneWidget, reason: 'a bar opens its day');
+    await _tap(t, 'view-month');
+    expect(find.byKey(Key('month-${tomorrow.month}-${tomorrow.day}')), findsOneWidget);
+    await _tap(t, 'month-day');
+    expect(find.byKey(const Key('day-strip')), findsOneWidget, reason: 'the heading of the chosen day opens it');
+  });
+
+  testWidgets('calendar: a day without free windows keeps adding and blocking; other periods stay reachable', (t) async {
+    // No working days at all, so no free window exists.
+    final f = FakeBeauty()..weekdays = 0;
+    await _pump(t, _shell(f));
+    await _tap(t, 'beauty-tab-calendar');
+    await _tap(t, 'block-time');
+    await _tap(t, 'time-off-master-m2');
+    await _tap(t, 'save-time-off');
+    expect(f.log.where((l) => l.startsWith('POST /partner/specialists/m2/time-off')), hasLength(1));
+    await _tap(t, 'add-visit');
+    expect(find.byKey(const Key('visit-save')), findsOneWidget);
+    await _tap(t, 'biz-back');
+
+    int reads() => f.log.where((l) => l.startsWith('GET /partner/appointments?')).length;
+    await _tap(t, 'view-month');
+    var before = reads();
+    await t.fling(find.byKey(const Key('calendar-swipe')), const Offset(-200, 0), 1000);
+    await t.pumpAndSettle();
+    expect(reads(), before + 1, reason: 'a swipe loads the next month');
+    before = reads();
+    await _tap(t, 'view-week');
+    await t.fling(find.byKey(const Key('calendar-swipe')), const Offset(200, 0), 1000);
+    await t.pumpAndSettle();
+    expect(reads(), greaterThan(before));
+    await _tap(t, 'calendar-period');
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+  });
+
+  testWidgets('today says the specialist is free only when nothing is over the requested time', (t) async {
+    final f = FakeBeauty()..weekdays = 7;
+    await _pump(t, _shell(f));
+    expect(find.byKey(const Key('waiting-free')), findsOneWidget);
+    expect(find.text('Айгерим: это время свободно'), findsOneWidget);
+    expect(find.byKey(const Key('booking-3')), findsNothing, reason: 'one request card, the earliest');
+
+    // A day off, a refused source and a specialist who takes no visits each leave the card silent.
+    for (final silent in [
+      FakeBeauty()..weekdays = 0,
+      FakeBeauty()
+        ..weekdays = 7
+        ..refusals['GET /partner/specialists/m1/time-off'] = (500, 'boom'),
+    ]) {
+      await t.pumpWidget(const SizedBox());
+      await _pump(t, _shell(silent));
+      expect(find.byKey(const Key('booking-1')), findsOneWidget);
+      expect(find.byKey(const Key('waiting-free')), findsNothing);
+    }
+  });
+
+  test('a specialist is not free over a break, an absence or another booking with its buffer', () async {
+    final f = FakeBeauty()..weekdays = 7;
+    final all = (await f.api.appointmentList()).items;
+    final request = all.first;
+    final salon = await f.api.schedule();
+    const none = SpecialistSchedule([], []);
+    bool free({SpecialistSchedule own = none, List<TimeOff> away = const [], List<Appointment>? visits}) =>
+        isFreeFor(visit: request, salonHours: salon, own: own, visits: visits ?? all, away: away);
+    String hhmm(DateTime d) => '${'${d.hour}'.padLeft(2, '0')}:${'${d.minute}'.padLeft(2, '0')}';
+    expect(free(), isTrue);
+    expect(free(own: SpecialistSchedule(const [], [WorkingDay(request.start.weekday, '12:00', '13:00')])), isFalse);
+    expect(free(away: [TimeOff('t', request.start, request.end, null)]), isFalse);
+    // Starts the minute the request ends: inside the request's 15-minute buffer.
+    final next = Appointment.fromJson({
+      ...f.visit('9', 'confirmed', 1, 12, 'Маникюр', 'Айгерим С.', 7000),
+      'slotStart': CityTime.toWire(request.end),
+      'slotEnd': CityTime.toWire(request.end.add(const Duration(hours: 1))),
+    });
+    expect(hhmm(next.start), hhmm(request.end));
+    expect(free(visits: [request, next]), isFalse);
+  });
+
+  testWidgets('a standing visit nobody takes asks to be assigned', (t) async {
+    final f = FakeBeauty()..appointmentStatus = 'confirmed';
+    final nobody = {...f.visit('5', 'confirmed', 1, 16, 'Брови', null, 5000)};
+    final api = BeautyApi(
+        baseUrl: 'http://beauty',
+        send: (build) async => build().url.path.endsWith('/partner/appointments')
+            ? http.Response.bytes(utf8.encode(jsonEncode([nobody])), 200)
+            : f.send(build));
+    await _pump(t, BeautyShell(api: api, settings: AppSettings(), onSignOut: () {}));
+    await _tap(t, 'beauty-tab-bookings');
+    expect(find.text('Назначить'), findsOneWidget);
+    expect(find.text('Без мастера'), findsOneWidget);
   });
 
   test('money counts only confirmed payments of the period', () async {
@@ -238,11 +369,57 @@ void main() {
     await _pump(t, _shell(f));
     await _tap(t, 'beauty-tab-more');
     await _tap(t, 'more-finance');
+    expect(find.byKey(const Key('commission')), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+    // Week, month and quarter only, as on BZ-V3-172.
+    expect(find.byKey(const Key('segment-3')), findsNothing);
     await _tap(t, 'segment-2');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
-    await _tap(t, 'segment-4');
-    await _tap(t, 'period-apply');
+    await _tap(t, 'segment-0');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
+  });
+
+  testWidgets('the hub has the frame rows; settings, notifications, promo codes and sign-out stay reachable', (t) async {
+    final f = FakeBeauty();
+    var signedOut = false;
+    await _pump(t, BeautyShell(api: f.api, settings: AppSettings(), onSignOut: () => signedOut = true));
+    await _tap(t, 'beauty-tab-more');
+    for (final row in ['services', 'salon', 'hours', 'finance', 'analytics', 'reviews', 'promos']) {
+      expect(find.byKey(Key('more-$row')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('more-notifications')), findsNothing);
+    expect(find.byKey(const Key('beauty-sign-out')), findsNothing);
+    expect(find.byKey(const Key('bell')), findsOneWidget);
+    await _tap(t, 'more-settings');
+    expect(find.byKey(const Key('set-lang-kk')), findsOneWidget);
+    await _tap(t, 'open-support');
+    // The salon's support answers for the salon, not for Home Services masters.
+    expect(find.text('Чат поддержки пока не подключён.'), findsOneWidget);
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    await _tap(t, 'sign-out');
+    expect(signedOut, isTrue);
+  });
+
+  testWidgets('a category and translations chosen in their sheets are saved', (t) async {
+    final f = FakeBeauty();
+    await _pump(t, ServiceEditor(api: f.api, service: (await f.api.services()).first));
+    await _tap(t, 'field-category');
+    await _tap(t, 'pick-category-none');
+    await _tap(t, 'translations');
+    await t.enterText(find.byKey(const Key('field-titleEn')), 'Haircut');
+    await _tap(t, 'translations-done');
+    await _tap(t, 'save-service');
+    final body = f.bodies['PUT /partner/services/s1'] as Map;
+    expect(body['categoryId'], isNull);
+    expect(body['titleEn'], 'Haircut');
+    expect(body['titleKk'], 'Шаш қию');
+  });
+
+  test('Russian counts take the right form', () {
+    const ru = BeautyStrings('ru');
+    expect([for (final n in [1, 3, 5, 11, 21, 38]) ru.count('reviewWord', n)],
+        ['1 отзыв', '3 отзыва', '5 отзывов', '11 отзывов', '21 отзыв', '38 отзывов']);
   });
 
   testWidgets('the salon creates a promo code and switches it off', (t) async {

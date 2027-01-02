@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_business/beauty/beauty_shell.dart';
 import 'package:zangar_business/beauty/booking_screen.dart';
+import 'package:zangar_business/beauty/money/finance_screen.dart';
 import 'package:zangar_business/beauty/hours_screen.dart';
+import 'package:zangar_business/beauty/media/gallery_screen.dart';
 import 'package:zangar_business/beauty/reviews_screen.dart';
 import 'package:zangar_business/beauty/salon_screen.dart';
 import 'package:zangar_business/beauty/services_screen.dart';
@@ -21,8 +23,13 @@ import 'support/shot.dart';
 
 const _phone = Size(390, 844);
 
-/// The fake bookings start tomorrow; on a Sunday the strip has no tomorrow and the selected day stays.
-final _tomorrow = 'week-day-${CityTime.now().weekday % 7}';
+String _day(int ahead) {
+  final d = DateUtils.addDaysToDate(CityTime.now(), ahead);
+  return 'day-${d.month}-${d.day}';
+}
+
+/// The fake bookings start tomorrow.
+final _tomorrow = _day(1);
 
 /// Client fields are filled so the captures show the layout of a server that sends them.
 FakeBeauty _fake() => FakeBeauty()..withClient = true;
@@ -54,11 +61,15 @@ void main() {
       };
 
   final shots = <String, (Widget Function(FakeBeauty), List<String>)>{
-    'home': (shell, []),
+    // Seven working days, so the first request's time is inside working hours and the card can say so.
+    'home': ((f) => shell(f..weekdays = 7), []),
     'home-today': ((f) => shell(f..firstDay = 0), []),
     'bookings': (shell, ['beauty-tab-bookings']),
     'booking-new': ((f) => BookingScreen(api: f.api, id: '1'), []),
     'booking-payment': ((f) => BookingScreen(api: f.api, id: '4'), []),
+    'booking-assigned': ((f) => BookingScreen(api: (f..appointmentStatus = 'assigned'..firstDay = 0).api, id: '1'), []),
+    'booking-running': ((f) => BookingScreen(api: (f..appointmentStatus = 'in_progress'..firstDay = 0..finalPrice = FakeBeauty.amounts()).api, id: '1'), []),
+    'reschedule-accepted': ((f) => BookingScreen(api: (f..appointmentStatus = 'accepted'..firstDay = 0).api, id: '1'), ['act-reschedule', 'slot-16:00']),
     for (final (name, status, amounts) in [
       ('open', 'in_progress', FakeBeauty.amounts()),
       ('wait', 'in_progress', FakeBeauty.amounts(proposed: 12000, status: 'proposed')),
@@ -70,28 +81,33 @@ void main() {
     'final-price-input': ((f) => BookingScreen(api: (f..appointmentStatus = 'in_progress'..finalPrice = FakeBeauty.amounts()).api, id: '1'), ['final-price-edit']),
     'assign-sheet': ((f) => BookingScreen(api: f.api, id: '1'), ['act-master']),
     'cancel-dialog': ((f) => BookingScreen(api: (f..appointmentStatus = 'confirmed').api, id: '1'), ['act-cancel']),
+    'decline-dialog': ((f) => BookingScreen(api: f.api, id: '1'), ['act-decline']),
+    'no-show-dialog': ((f) => BookingScreen(api: (f..appointmentStatus = 'assigned'..firstDay = -1).api, id: '1'), ['act-no-show']),
     'reschedule': ((f) => BookingScreen(api: (f..appointmentStatus = 'confirmed').api, id: '1'), ['act-reschedule', 'slot-16:00']),
     'services': ((f) => ServicesScreen(api: f.api), []),
     'service-editor': ((f) => ServicesScreen(api: f.api), ['service-s1']),
+    'services-frame': ((f) => ServicesScreen(api: (f..richServices = true).api), []),
     'team': (shell, ['beauty-tab-team']),
-    'specialist': ((f) => SpecialistScreen(api: f.api, id: 'm2'), []),
+    'specialist': ((f) => SpecialistScreen(api: f.api, id: 'm3'), []),
     'time-off': ((f) => TimeOffScreen(api: f.api, specialist: _master), []),
     'calendar': (shell, ['beauty-tab-calendar', _tomorrow]),
     'calendar-today': ((f) => shell(f..firstDay = 0), ['beauty-tab-calendar']),
     'calendar-week': (shell, ['beauty-tab-calendar', 'view-week']),
     'calendar-month': (shell, ['beauty-tab-calendar', 'view-month']),
-    'block-time': (shell, ['beauty-tab-calendar', 'block-time']),
+    'block-time': ((f) => shell(f..weekdays = 7), ['beauty-tab-calendar', _day(7), 'free-first', 'free-block']),
     // Next week: late in the day or on a Sunday there is no free window left today.
-    'free-window': ((f) => shell(f..weekdays = 7), ['beauty-tab-calendar', 'calendar-next', 'free-first']),
+    'free-window': ((f) => shell(f..weekdays = 7), ['beauty-tab-calendar', _day(7), 'free-first']),
     'filters': (shell, ['beauty-tab-bookings', 'calendar-filters']),
     'finance': (shell, ['beauty-tab-more', 'more-finance']),
+    'finance-paid': ((f) => FinanceScreen(api: (f..paymentStatus = 'succeeded').api), []),
     'analytics': (shell, ['beauty-tab-more', 'more-analytics']),
-    'notifications': (shell, ['beauty-tab-more', 'more-notifications']),
+    'notifications': (shell, ['beauty-tab-more', 'bell']),
+    'settings': (shell, ['beauty-tab-more', 'more-settings']),
     'hub': (shell, ['beauty-tab-more']),
-    'gallery': ((f) => ServicesScreen(api: f.api), ['service-s1', 'service-photos']),
+    'gallery': ((f) => GalleryScreen(api: f.api, service: _service), []),
     'more': (shell, ['beauty-tab-more']),
-    'walk-in': ((f) => WalkInScreen(api: f.api), ['visit-service-s1', 'slot-16:00']),
-    'master-schedule': ((f) => SpecialistScheduleScreen(api: f.api, specialist: _master), ['own-day-2', 'add-break-2']),
+    'walk-in': ((f) => WalkInScreen(api: f.api), ['visit-services', 'visit-service-s1', 'visit-services-done', 'slot-16:00']),
+    'master-schedule': ((f) => SpecialistScheduleScreen(api: f.api, specialist: _master), ['own-day-2']),
     'salon': ((f) => SalonScreen(api: f.api), []),
     'hours': ((f) => HoursScreen(api: f.api), []),
     'new-specialist': ((f) => NewSpecialistScreen(api: f.api), []),
@@ -133,6 +149,7 @@ Widget _pushed(Widget screen) => Navigator(
       ],
     );
 
+const _service = SalonService('s1', 'Стрижка и укладка', null, null, false, 9000, 90, 15, true, false);
 const _master = Specialist('m1', 'Айгерим С.', null, true, true, true, null, false);
 
 class _Member implements MembershipProbe {

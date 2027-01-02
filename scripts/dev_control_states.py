@@ -10,14 +10,14 @@ import dev_control_tour as tour
 from dev_control_tour import Route, row
 
 SPECIALIST_ROW = row(r"^Smoke Pro")  # the newest ones come first; the demo specialist is far down the pages
-OPEN_ORDER = row(r"№Z-100253\b")  # a demo order with a visit ahead, near the top of the list
+OPEN_ORDER = row(r"№Z-100264\b")  # a demo order with a visit ahead, near the top of the list
 SERVICE_ROW = row(r"^from [\d\s]+₸")
 UNLINKED_ROW = row(r"^Not linked$")
 APPLICATION_ROW = row(r"(?i)^(LLP|Sole trader) · ")  # the overline of an application row
 ZONE_ROW = row(r" · Districts: \d+")
 
 # Drawer entries the section sweep does not list.
-MORE_SECTIONS = (("trust", {"Security & Trust"}), ("flags", {"Feature Flags"}))
+MORE_SECTIONS = (("trust", {"Security & Trust"}),)
 
 # A section keeps its chip between routes, so a route on another chip comes after the ones on the first chip.
 # The phone profile of a specialist opens from Companies: the «Specialists» section is the queue of connection requests.
@@ -33,15 +33,14 @@ ROUTES = (
     Route("order-overview-actions", "orders", (OPEN_ORDER,), scroll=1, backs=1),
     Route("order-reschedule", "orders", (OPEN_ORDER, "Move"), backs=2),
     Route("order-cancel", "orders", (OPEN_ORDER, "Cancel"), backs=2),
+    Route("service-attributes", "catalog", (row(r"Замена кухонного смесителя"),), scroll=3, backs=1),
     Route("service-edit", "catalog", (SERVICE_ROW,), scroll=3, backs=1),
     # Z-100159 has an open dispute with a client photo; the named service has filled attributes (both DEV data).
     Route("dispute-evidence", "disputes", (row(r"№Z-100159\b"),), scroll=2, backs=1),
     Route("disputes-resolved", "disputes", (row(r"^Open · "), row(r"^Resolved"))),
-    Route("service-attributes", "catalog", (row(r"Замена кухонного смесителя"),), scroll=3, backs=1),
+    Route("support-sla", "today", (row(r"^Support$"), "Filters", "Priority"), backs=1),  # the figures sit in the sheet; first, at the top of the list
     Route("support", "today", (row(r"^Support$"),), scroll=1),  # on a phone support opens from Today
     Route("support-ticket", "today", (row(r"^Support$"), row(r"^Order №Z-\d+")), scroll=1, backs=1),
-    Route("support-sla", "today", (row(r"^Support$"), "Filters", "Priority"), backs=1),  # the figures sit in the sheet
-    Route("reviews-published", "reviews", (row(r"^Published"),)),
     Route("review-analytics", "reviews", ("Complaints", "Analytics"), scroll=1),
     Route("banner-new-lower", "home-screen", ("Banners", "Create banner"), scroll=2, backs=1),
     Route("marketing-mailings", "marketing", (), ("Dashboard", "Mailings")),
@@ -49,7 +48,6 @@ ROUTES = (
     Route("trust-roles", "trust", (), ("Overview", "Roles and permissions")),
     # Direct payment has no «Refunds» chip, so the row of chips is entered through «Payments».
     Route("finance-tabs", "finance", (), ("Payments", "Payment mode", "Partner payouts")),
-    Route("feature-flags", "flags"),
     Route("settings-all", "settings", (), scroll=3),
 )
 

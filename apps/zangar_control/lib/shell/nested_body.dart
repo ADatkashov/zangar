@@ -6,7 +6,7 @@ enum NestedPage { none, pushed, ownTabs }
 /// The shell's [tabs], or nothing while the page over the section draws its own.
 Widget? shellTabs(NestedPage page, Widget tabs) => page == NestedPage.ownTabs ? null : tabs;
 
-/// Route name of a page that draws the bottom tabs itself, so the shell takes its own away.
+/// Route name of a page that draws the bottom tabs itself, or has none in its frame, so the shell takes its own away.
 const ownTabsRoute = 'own-tabs';
 
 /// Hosts a section in its own Navigator so detail screens it pushes (order,
@@ -30,36 +30,48 @@ class NestedBody extends StatefulWidget {
 }
 
 class NestedBodyState extends State<NestedBody> {
-  late final ValueNotifier<Widget> _child = ValueNotifier(widget.child);
+  /// A navigator moves to a new state when the shell changes layout around it; its observer and the root page's child
+  /// move with it, or the shell would lose count of the open pages and the section would stop updating.
+  static final _kept = Expando<({_PageObserver pages, ValueNotifier<Widget> child})>();
 
-  late final _PageObserver _pages = _PageObserver((open) {
-    final detail = widget.detail;
-    if (detail == null) return;
+  late final _own = _kept[widget.navigatorKey] ??= (pages: _PageObserver(), child: ValueNotifier(widget.child));
+
+  @override
+  void initState() {
+    super.initState();
+    _own.pages.onChanged = _tell;
+    _show(widget.child);
+    _own.pages._report();
+  }
+
+  void _tell(NestedPage open) {
     // Routes change while the navigator builds, so the shell is told after the frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) detail.value = open;
+      if (mounted) widget.detail?.value = open;
     });
-  });
+  }
+
+  /// The root page may already listen, so it is not told while the tree builds.
+  void _show(Widget child) {
+    if (identical(_own.child.value, child)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _own.child.value = widget.child;
+    });
+  }
 
   @override
   void didUpdateWidget(NestedBody oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _child.value = widget.child;
-  }
-
-  @override
-  void dispose() {
-    _child.dispose();
-    super.dispose();
+    _own.child.value = widget.child;
   }
 
   @override
   Widget build(BuildContext context) => Navigator(
     key: widget.navigatorKey,
-    observers: [_pages],
+    observers: [_own.pages],
     onGenerateRoute: (_) => MaterialPageRoute<void>(
       builder: (_) => ValueListenableBuilder<Widget>(
-        valueListenable: _child,
+        valueListenable: _own.child,
         builder: (_, w, _) => w,
       ),
     ),
@@ -68,11 +80,10 @@ class NestedBodyState extends State<NestedBody> {
 
 /// Follows the pages of a section's navigator; dialogs, sheets and menus are not pages.
 class _PageObserver extends NavigatorObserver {
-  _PageObserver(this.onChanged);
-  final ValueChanged<NestedPage> onChanged;
+  ValueChanged<NestedPage>? onChanged;
   final List<Route<dynamic>> _open = [];
 
-  void _report() => onChanged(
+  void _report() => onChanged?.call(
     _open.length < 2
         ? NestedPage.none
         : _open.last.settings.name == ownTabsRoute

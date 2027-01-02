@@ -19,16 +19,16 @@ class _SalonNotificationsScreenState extends State<SalonNotificationsScreen> {
   int _revision = 0;
 
   static const _icons = {
-    'create': Icons.event_available_outlined,
-    'cancel': Icons.close,
-    'decline': Icons.close,
-    'reschedule': Icons.swap_horiz,
-    'accept': Icons.check,
-    'start': Icons.play_arrow_outlined,
-    'complete': Icons.check,
-    'price_propose': Icons.payments_outlined,
-    'price_accept': Icons.check,
-    'price_decline': Icons.close,
+    'create': ZV31Glyph.inbox,
+    'cancel': ZV31Glyph.block,
+    'decline': ZV31Glyph.block,
+    'reschedule': ZV31Glyph.calendar,
+    'accept': ZV31Glyph.check,
+    'start': ZV31Glyph.clock,
+    'complete': ZV31Glyph.checkCircle,
+    'price_propose': ZV31Glyph.money,
+    'price_accept': ZV31Glyph.check,
+    'price_decline': ZV31Glyph.close,
   };
 
   Future<void> _readAll() async {
@@ -75,17 +75,34 @@ class _SalonNotificationsScreenState extends State<SalonNotificationsScreen> {
                     smallSize: 8,
                     child: Semantics(
                       label: item.read ? null : s['newOne'],
-                      child: SalonIconTile(_icons[item.action] ?? Icons.event_note_outlined),
+                      child: _Tile(_icons[item.action] ?? ZV31Glyph.list),
                     ),
                   ),
                   title: s[_icons.containsKey(item.action) ? 'n_${item.action}' : 'n_other'],
-                  subtitle: '${clock(item.at)} · ${item.title} · ${item.number}',
+                  subtitle: '${clock(item.at)} · ${item.title}',
                   onTap: () => _open(item),
                 ),
             ],
           ]);
         },
       ),
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile(this.glyph);
+  final ZV31Glyph glyph;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+      child: ZV31Icon(glyph, size: 20, color: z.ink),
     );
   }
 }

@@ -4,15 +4,34 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
+import 'booking_payment.dart';
+import 'final_price.dart';
 import 'master_sheet.dart';
 import 'reschedule_screen.dart';
 
-/// Only the actions the server accepts in the booking's status.
+/// Another specialist for an assigned visit. The server assigns only a confirmed one, so a later change goes with a new
+/// time.
+Future<void> changeMaster(BuildContext context, BeautyApi api, Appointment visit, VoidCallback changed) async {
+  final id = await showMasterSheet(context, api, visit);
+  if (id == null || id == visit.specialistId || !context.mounted) return;
+  final moved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => RescheduleScreen(api: api, visit: visit, specialistId: id)));
+  if (moved ?? false) changed();
+}
+
+/// The bottom zone: only the actions the server accepts in the booking's status, as the salon frames draw them.
 class BookingActions extends StatefulWidget {
-  const BookingActions({super.key, required this.api, required this.visit, required this.changed});
+  const BookingActions(
+      {super.key, required this.api, required this.visit, required this.changed, this.payment, this.finalPrices = false});
   final BeautyApi api;
   final Appointment visit;
   final VoidCallback changed;
+
+  /// The payment of a completed visit.
+  final Payment? payment;
+
+  /// False when the server does not send the final-amount fields.
+  final bool finalPrices;
 
   @override
   State<BookingActions> createState() => _BookingActionsState();
@@ -49,6 +68,29 @@ class _BookingActionsState extends State<BookingActions> {
     if (moved ?? false) widget.changed();
   }
 
+  void _noShow() {
+    final s = BeautyStrings.of(context);
+    // The frame draws the button before the start too; then it only says when it applies.
+    if (CityTime.now().isBefore(widget.visit.start)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['noShowLater'])));
+      return;
+    }
+    _ask(s['noShowAsk'], s['noShowMark'], 'no-show', body: s['noShowLater'], danger: false);
+  }
+
+  Future<void> _finalPrice() async {
+    await editFinalPrice(context, widget.api, widget.visit);
+    widget.changed();
+  }
+
+  /// The server refuses any other amount than the payment's own, so there is nothing to type.
+  Future<void> _received() => _run(() => widget.api.confirmPayment(widget.visit.id, widget.payment!.amount));
+
+  Future<void> _notReceived() async {
+    final reason = await askWhyNotReceived(context);
+    if (reason != null) await _run(() => widget.api.rejectPayment(widget.visit.id, reason));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
@@ -57,44 +99,62 @@ class _BookingActionsState extends State<BookingActions> {
     final v = widget.visit;
     final status = v.status;
     final live = const {'confirmed', 'assigned', 'accepted'}.contains(status);
-    final started = !CityTime.now().isBefore(v.start);
     final masterLabel = s[v.specialistId == null ? 'pickMaster' : 'changeMaster'];
+    // Without a method the salon would have to state one; the client picks it first.
+    final payment = widget.payment;
+    final unpaid = payment != null && payment.status != 'succeeded' && payment.method != null;
 
     VoidCallback? on(VoidCallback f) => _busy ? null : f;
-    Widget primary(String key, String label, VoidCallback f) =>
-        FilledButton(key: Key('act-$key'), onPressed: on(f), child: Text(label, textAlign: TextAlign.center));
-    Widget outlined(String key, String label, VoidCallback f) => OutlinedButton(
-        key: Key('act-$key'),
-        style: OutlinedButton.styleFrom(foregroundColor: z.ink, padding: const EdgeInsets.symmetric(horizontal: 8)),
+    Widget primary(Key key, String label, VoidCallback f) => FilledButton(
+        key: key,
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
         onPressed: on(f),
         child: Text(label, textAlign: TextAlign.center));
-    Widget quiet(String key, String label, VoidCallback f) =>
-        TextButton(key: Key('act-$key'), onPressed: on(f), child: Text(label, textAlign: TextAlign.center));
+    Widget outlined(String key, String label, VoidCallback f) => OutlinedButton(
+        key: Key('act-$key'),
+        style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            foregroundColor: z.ink,
+            side: BorderSide(color: z.controlBorder),
+            padding: const EdgeInsets.symmetric(horizontal: 8)),
+        onPressed: on(f),
+        child: Text(label, textAlign: TextAlign.center));
+    Widget quiet(Key key, String label, VoidCallback f) => TextButton(
+        key: key,
+        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        onPressed: on(f),
+        child: Text(label, textAlign: TextAlign.center));
     Widget pair(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: 12), Expanded(child: b)]);
-    Widget reschedule() => outlined('reschedule', s['reschedule'], _reschedule);
-    void noShow() => _ask(s['noShowAsk'], s['noShowMark'], 'no-show', body: s['noShowLater'], danger: false);
 
     final rows = <Widget>[
       if (status == 'pending') ...[
-        primary('confirm', s['confirm'], () => _run(() => api.confirm(v))),
+        primary(const Key('act-confirm'), s['confirm'], () => _run(() => api.confirm(v))),
         pair(outlined('master', masterLabel, () => _pickMaster((id) => api.confirm(v, specialistId: id))),
-            quiet('decline', s['decline'], () => _ask(s['declineAsk'], s['decline'], 'decline'))),
-        quiet('reschedule', s['reschedule'], _reschedule),
+            quiet(const Key('act-decline'), s['decline'], () => _ask(s['declineAsk'], s['decline'], 'decline'))),
       ],
-      if (status == 'confirmed') primary('master', masterLabel, () => _pickMaster((id) => api.assign(v, id))),
+      if (status == 'confirmed')
+        primary(const Key('act-master'), masterLabel, () => _pickMaster((id) => api.assign(v, id))),
       if (status == 'assigned' || status == 'accepted')
-        primary('start', s['start'], () => _run(() => api.act(v, 'start'))),
-      if (status == 'in_progress') primary('complete', s['complete'], () => _run(() => api.act(v, 'complete'))),
+        primary(const Key('act-start'), s['start'], () => _run(() => api.act(v, 'start'))),
+      if (status == 'in_progress') ...[
+        primary(const Key('act-complete'), s['completeFor'].replaceAll('{amount}', money(v.payable)),
+            () => _run(() => api.act(v, 'complete'))),
+        if (widget.finalPrices && finalPriceOpen(v))
+          quiet(const Key('final-price-edit'), s[v.finalPrice == null ? 'fpSet' : 'fpChange'], _finalPrice),
+      ],
       if (live) ...[
-        if (started) pair(reschedule(), outlined('no-show', s['noShow'], noShow)) else reschedule(),
-        if (!started)
-          Text(s['noShowLater'],
-              textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-        quiet('cancel', s['cancelBooking'], () => _ask(s['cancelAsk'], s['cancelBooking'], 'cancel')),
+        pair(outlined('reschedule', s['reschedule'], _reschedule), outlined('no-show', s['noShow'], _noShow)),
+        quiet(const Key('act-cancel'), s['cancelBooking'], () => _ask(s['cancelAsk'], s['cancelBooking'], 'cancel')),
+      ],
+      if (unpaid) ...[
+        primary(const Key('payment-confirm'), s['received'], _received),
+        if (payment.status == 'processing') quiet(const Key('payment-reject'), s['notReceived'], _notReceived),
       ],
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final row in rows) Padding(padding: const EdgeInsets.only(bottom: 8), child: row),
-    ]);
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: rows),
+    );
   }
 }

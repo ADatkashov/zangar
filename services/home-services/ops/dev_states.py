@@ -73,9 +73,10 @@ def main():
         assert status in statuses, f"{method} {path}: HTTP {status}"
         return response
 
-    if state == "control":  # needs no Business sign-in
+    if state == "control":  # signs the Business in only to create a missing manual return
         control_data(call, tok("zangar-client", "zangar-demo-client", df.CLIENT_PHONE),
-                     tok("zangar-control", df.OPERATOR, df.CONTROL_PHONE))
+                     tok("zangar-control", df.OPERATOR, df.CONTROL_PHONE),
+                     lambda: tok("zangar-business", "zangar-demo-business", df.BUSINESS_PHONE))
         return
     business = tok("zangar-business", "zangar-demo-business", df.BUSINESS_PHONE)
     team = {r["name"]: r for r in call("GET", "/partner/specialists", business)}
@@ -154,7 +155,7 @@ def main():
     raise AssertionError("no free slot left today")
 
 
-def control_data(call, client, control):
+def control_data(call, client, control, business):
     mine = {r["id"]: r for r in call("GET", "/booking-requests", client)}
     open_ones = [d for d in call("GET", "/control/disputes", control) if d["status"] == "open" and d["bookingId"] in mine]
     assert open_ones, "no open dispute of the fixture client: run home-services-dev-device-fixtures first"
@@ -175,8 +176,10 @@ def control_data(call, client, control):
     zones(call, control)
     support(call, client, control, list(mine.values()), sm.kc.verify(control)["sub"])
     application(call, control)
+    review_master(call, control)
+    returned = manual_return(call, client, control, list(mine.values()), business)
     print("DEV_STATE " + json.dumps({"disputeOrder": mine[dispute["bookingId"]].get("orderNumber"), "dispute": dispute["id"],
-                                     "service": title}, ensure_ascii=False))
+                                     "service": title, "return": returned}, ensure_ascii=False))
 
 
 def zones(call, control):
@@ -214,7 +217,8 @@ def support(call, client, control, orders, operator):
 def application(call, control):
     """One company application waiting for Control, sent by the client that never ordered."""
     rows = call("GET", "/control/business-applications?size=100", control)
-    if any(r.get("tradeName") == APPLICATION_NAME and r.get("status") in ("SUBMITTED", "UNDER_REVIEW") for r in rows):
+    if any((r.get("profile") or {}).get("tradeName") == APPLICATION_NAME and r["status"] in ("SUBMITTED", "UNDER_REVIEW")
+           for r in rows):
         return
     import dev_business_onboarding as onboarding  # pulls in the native sign-in helpers only when needed
 
@@ -229,6 +233,41 @@ def application(call, control):
                                            "phone": NEW_CLIENT_PHONE})
     onboarding.upload_logo(token)
     call("POST", base + "/submit", token, key=str(uuid.uuid4()))
+
+
+def review_master(call, control):
+    """One specialist request under review, for the Control queue and card."""
+    page = call("GET", "/control/specialist-requests?limit=100", control)
+    if page["counts"]["inReview"]:
+        return
+    new = sorted((r for r in page["items"] if r["status"] == "new"), key=lambda r: (not r.get("phone"), not r.get("specialtyRu")))
+    if new:
+        call("POST", f"/control/specialist-requests/{new[0]['id']}/decision", control, {"decision": "in_review"})
+
+
+def manual_return(call, client, control, orders, business):
+    """A direct payment the business confirmed and partly returned, and a support request about it. No money moves."""
+    returns = call("GET", "/control/finance/payment-returns?limit=1", control)["items"]
+    if returns:
+        return "already there"
+    payable = [(r, o) for r in orders if r["status"] == "completed"
+               for o in [call("GET", f"/me/orders/{r['id']}/payment-options", client)] if o["payable"]]
+    if len(payable) < 2:  # the last payable order belongs to the Client's payment screens
+        return "skipped: fewer than two payable orders"
+    order, options = payable[-1]
+    receipt = {"amountTenge": options["amountTenge"], "method": options["methods"][0]["kind"]}
+    intent = call("POST", f"/me/orders/{order['id']}/payment-intents", client, {"method": receipt["method"]}, statuses=(200, 201))
+    call("POST", f"/me/payments/{intent['id']}/claim", client)
+    token = business()
+    call("POST", f"/partner/orders/{order['id']}/payment/confirm", token, receipt)
+    call("POST", f"/partner/payments/{intent['id']}/returns", token,
+         {**receipt, "amountTenge": min(1000, receipt["amountTenge"]), "reason": "Тестовый возврат DEV"}, key=str(uuid.uuid4()))
+    waiting = [r for r in call("GET", "/me/support-requests", client) if r["status"] == "open"]
+    if len(waiting) >= 5:  # the list is newest first: the oldest one makes room
+        call("POST", f"/control/support-requests/{waiting[-1]['id']}/reply", control, {"reply": "Тестовый ответ DEV."})
+    call("PUT", f"/me/support-requests/{uuid.uuid4()}", client, {
+        "category": "payment", "bookingId": order["id"], "message": "Тестовое обращение: вопрос по возврату оплаты."}, statuses=(200, 201))
+    return order.get("orderNumber")
 
 
 def agree(call, job, pro, client):

@@ -9,10 +9,13 @@ import 'word_fit.dart';
 /// V3.1 direction cards (Home 127:102912 and 127:102836, Services 127:102943): the frame's photo under its scrim with
 /// the name at the bottom. The server sends no direction picture, so the frames' own art ships with the app.
 class HomeDirections extends StatelessWidget {
-  const HomeDirections({super.key, required this.controller, required this.onOpen, this.singleHeight = 96});
+  const HomeDirections({super.key, required this.controller, required this.onOpen, this.singleHeight = 96, this.pairHeight = 128});
 
   /// The height of a lone card: 96 on Home, 80 on Services.
   final double singleHeight;
+
+  /// The height of paired cards: 128 on Home (127:102912), 112 on Services (127:103172).
+  final double pairHeight;
 
   final VerticalsController controller;
   final ValueChanged<String> onOpen;
@@ -41,7 +44,7 @@ class HomeDirections extends StatelessWidget {
             runSpacing: _gap,
             children: [
               for (final v in items)
-                SizedBox(width: paired ? half : box.maxWidth, child: _Card(vertical: v, height: items.length > 1 ? 128 : singleHeight, onTap: () => onOpen(v.code))),
+                SizedBox(width: paired ? half : box.maxWidth, child: _Card(vertical: v, height: items.length > 1 ? pairHeight : singleHeight, onTap: () => onOpen(v.code))),
             ],
           );
         });

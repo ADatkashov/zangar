@@ -3,6 +3,7 @@ package com.zangar.beauty.salon.infrastructure;
 import com.zangar.beauty.appointment.domain.SalonDay;
 import com.zangar.beauty.media.domain.PhotoStorage;
 import com.zangar.beauty.salon.domain.SalonCard;
+import com.zangar.beauty.salon.domain.SalonDetail;
 import com.zangar.beauty.salon.domain.SalonMatch;
 import com.zangar.beauty.salon.domain.SalonSearch;
 import java.sql.Array;
@@ -75,8 +76,11 @@ public class SalonRepository {
               (SELECT min(o.price_from_tenge) FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id
                  WHERE o.partner_id = p.id AND %1$s) AS min_price,
               ARRAY(SELECT DISTINCT c.code FROM service_offer o JOIN service_category c ON c.id = o.category_id
-                 WHERE o.partner_id = p.id AND %1$s ORDER BY c.code) AS category_codes
+                 WHERE o.partner_id = p.id AND %1$s ORDER BY c.code) AS category_codes,
+              today.weekday AS today_weekday, today.start_time AS today_start, today.end_time AS today_end
             FROM partner p
+            LEFT JOIN partner_schedule today ON today.partner_id = p.id
+              AND today.weekday = extract(isodow FROM now() AT TIME ZONE p.timezone)
             WHERE p.active AND p.suspended_at IS NULL AND p.id IN (:ids)
             """.formatted(BOOKABLE);
 
@@ -128,6 +132,8 @@ public class SalonRepository {
                 rs.getInt("rating_count"),
                 rs.getObject("min_price", Integer.class),
                 Arrays.asList((String[]) codes.getArray()),
-                null);
+                null,
+                rs.getTime("today_start") == null ? null : new SalonDetail.Hours(rs.getInt("today_weekday"),
+                        rs.getTime("today_start").toLocalTime(), rs.getTime("today_end").toLocalTime()));
     }
 }

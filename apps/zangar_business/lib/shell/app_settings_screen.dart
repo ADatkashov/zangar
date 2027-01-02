@@ -14,9 +14,15 @@ import 'security_screen.dart';
 
 /// V3.1 «Настройки» (BZ-V3-132): theme, language, device preferences, help and sign-out.
 class AppSettingsScreen extends StatelessWidget {
-  const AppSettingsScreen({super.key, required this.settings, required this.onSignOut});
+  const AppSettingsScreen(
+      {super.key, required this.settings, required this.onSignOut, this.openPush, this.openSupport, this.membership});
   final AppSettings settings;
   final VoidCallback onSignOut;
+
+  /// Set by the salon workspace: its own push and support pages, and its membership for a marketing consent.
+  final void Function(BuildContext context)? openPush;
+  final void Function(BuildContext context)? openSupport;
+  final Future<MarketingMembership?> Function()? membership;
 
   static const _themes = [ThemeMode.system, ThemeMode.light, ThemeMode.dark];
   static const _languages = ['kk', 'ru', 'en'];
@@ -43,14 +49,17 @@ class AppSettingsScreen extends StatelessWidget {
         horizontalTitleGap: 12,
         child: const NavigatorPreferenceTile(contentPadding: EdgeInsets.symmetric(vertical: 9), leading: V31Tile(Icons.location_on_outlined)),
       ),
-      if (PushSettingsScreen.available())
+      if (openPush != null || PushSettingsScreen.available())
         row('open-notification-settings', Icons.notifications_outlined, pushSettingsTitle(s.lang),
-            () => push(PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
+            () => openPush != null
+                ? openPush!(context)
+                : push(PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
       if (AccountMarketingScreen.available())
         row('open-marketing-consent', Icons.mark_email_unread_outlined, marketingConsentTitle(s.lang),
-            () => push(AccountMarketingScreen.of(PushService.active!, languageCode: s.lang))),
+            () => push(AccountMarketingScreen.of(PushService.active!, languageCode: s.lang, membership: membership))),
       if (security != null) row('open-security', Icons.lock_outline, passkeyText(context, 'security'), security),
-      row('open-support', Icons.help_outline, s['helpSupport'], () => showSupportDialog(context)),
+      row('open-support', Icons.help_outline, s['helpSupport'],
+          () => openSupport != null ? openSupport!(context) : showSupportDialog(context)),
     ];
 
     return V31Page(

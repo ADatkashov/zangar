@@ -2,6 +2,7 @@
 const beautyPromoStrings = <String, Map<String, String>>{
   'ru': {
     'bePromo': 'Промокод',
+    'bePromoEnter': 'Ввести промокод',
     'bePromoApply': 'Применить',
     'bePromoRemove': 'Убрать',
     'bePromoDiscount': 'Скидка {d} · промокод {c}',
@@ -22,6 +23,7 @@ const beautyPromoStrings = <String, Map<String, String>>{
   },
   'kk': {
     'bePromo': 'Промокод',
+    'bePromoEnter': 'Промокодты енгізу',
     'bePromoApply': 'Қолдану',
     'bePromoRemove': 'Алып тастау',
     'bePromoDiscount': 'Жеңілдік {d} ({c} коды бойынша)',
@@ -42,6 +44,7 @@ const beautyPromoStrings = <String, Map<String, String>>{
   },
   'en': {
     'bePromo': 'Promo code',
+    'bePromoEnter': 'Enter a promo code',
     'bePromoApply': 'Apply',
     'bePromoRemove': 'Remove',
     'bePromoDiscount': 'Discount {d} · code {c}',

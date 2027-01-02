@@ -147,12 +147,15 @@ Future<bool> beautyConfirm(BuildContext context,
         builder: (context) => AlertDialog(
           insetPadding: const EdgeInsets.symmetric(horizontal: 32),
           title: Text(title),
-          content: Text(body),
+          content: Text(body, style: ZV31Text.body.copyWith(color: z.inkMuted)),
           actions: [
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, spacing: 8, children: [
               FilledButton(
                 key: const Key('beauty-dialog-ok'),
-                style: danger ? FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg) : null,
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: danger ? z.dangerBg : null,
+                    foregroundColor: danger ? z.dangerFg : null),
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(action, textAlign: TextAlign.center),
               ),

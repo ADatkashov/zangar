@@ -8,10 +8,13 @@ import 'booking_screen.dart';
 
 /// A booking that waits for the salon: confirm or decline right here, or open it.
 class WaitingCard extends StatefulWidget {
-  const WaitingCard({super.key, required this.api, required this.visit, required this.reload});
+  const WaitingCard({super.key, required this.api, required this.visit, required this.reload, this.freeMaster});
   final BeautyApi api;
   final Appointment visit;
   final Future<void> Function() reload;
+
+  /// The specialist's first name when the salon's data shows them free then; null says nothing.
+  final String? freeMaster;
 
   @override
   State<WaitingCard> createState() => _WaitingCardState();
@@ -40,34 +43,75 @@ class _WaitingCardState extends State<WaitingCard> {
     final s = BeautyStrings.of(context);
     final z = ZV31.of(context);
     final v = widget.visit;
-    final when = DateUtils.isSameDay(v.start, CityTime.now())
-        ? s['today']
-        : MaterialLocalizations.of(context).formatShortMonthDay(v.start);
-    return ZV31OrderCard(
+    final lang = Localizations.localeOf(context).languageCode;
+    final when = DateUtils.isSameDay(v.start, CityTime.now()) ? s['today'] : zDayMonth(v.start, lang);
+    final title = ZV31Text.subtitle.copyWith(color: z.ink);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    const size = Size(48, 48);
+    const padding = EdgeInsets.symmetric(horizontal: 8);
+    final decline = OutlinedButton(
+      key: Key('today-decline-${v.id}'),
+      style: OutlinedButton.styleFrom(foregroundColor: z.ink, minimumSize: size, padding: padding),
+      onPressed: _busy ? null : () => _run('decline'),
+      child: Text(s['decline'], textAlign: TextAlign.center),
+    );
+    final confirm = FilledButton(
+      key: Key('today-confirm-${v.id}'),
+      style: FilledButton.styleFrom(minimumSize: size, padding: padding),
+      onPressed: _busy ? null : () => _run('confirm'),
+      child: Text(s['confirm'], textAlign: TextAlign.center),
+    );
+    return Material(
       key: Key('booking-${v.id}'),
-      status: ZV31StatusTag(s['newBooking'], tone: ZV31Tone.warning),
-      time: s['s_pending'],
-      title: v.fullTitle,
-      price: visitPrice(s, v.priceFrom && v.agreedPrice == null, v.payable),
-      meta: ['$when ${clock(v.start)}', v.specialistName ?? s['noMaster'], ?v.clientName].join(' · '),
-      onTap: () async {
-        await Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => BookingScreen(api: widget.api, id: v.id)));
-        await widget.reload();
-      },
-      actions: [
-        OutlinedButton(
-          key: Key('today-decline-${v.id}'),
-          style: OutlinedButton.styleFrom(foregroundColor: z.ink),
-          onPressed: _busy ? null : () => _run('decline'),
-          child: Text(s['decline'], textAlign: TextAlign.center),
+      color: z.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusCard), side: BorderSide(color: z.divider)),
+      child: InkWell(
+        onTap: () async {
+          await Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => BookingScreen(api: widget.api, id: v.id)));
+          await widget.reload();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [ZV31StatusTag(s['newBooking'], tone: ZV31Tone.warning), Text(s['s_pending'], style: muted)],
+            ),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                Text(v.fullTitle, style: title),
+                Text(visitPrice(s, v.priceFrom && v.agreedPrice == null, v.payable), style: title),
+              ],
+            ),
+            Text(['$when ${clock(v.start)}', v.specialistName ?? s['unassigned'], ?v.clientName].join(' · '), style: muted),
+            if (widget.freeMaster case final name?)
+              Container(
+                key: const Key('waiting-free'),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+                child: Row(spacing: 8, children: [
+                  ZV31Icon(ZV31Glyph.user, size: 18, color: z.primary),
+                  Expanded(
+                    child: Text(s['freeThen'].replaceFirst('{name}', name),
+                        style: ZV31Text.captionStrong.copyWith(color: z.ink)),
+                  ),
+                ]),
+              ),
+            if (MediaQuery.textScalerOf(context).scale(1) > 1.3)
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [confirm, decline])
+            else
+              Row(spacing: 8, children: [SizedBox(width: 120, child: decline), Expanded(child: confirm)]),
+          ]),
         ),
-        FilledButton(
-          key: Key('today-confirm-${v.id}'),
-          onPressed: _busy ? null : () => _run('confirm'),
-          child: Text(s['confirm'], textAlign: TextAlign.center),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -89,12 +133,12 @@ class DayFigures extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           child: MergeSemantics(
-            child: Column(children: [
+            child: Column(spacing: 2, children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(value, style: ZV31Text.section.copyWith(color: warn ? z.warningFg : z.ink)),
               ),
-              Text(label, textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              Text(label, textAlign: TextAlign.center, style: ZV31Text.micro.copyWith(color: z.inkMuted)),
             ]),
           ),
         ),
@@ -106,7 +150,7 @@ class DayFigures extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusCard), side: BorderSide(color: z.divider)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (var i = 0; i < figures.length; i++) Expanded(flex: i == figures.length - 1 ? 3 : 2, child: cell(i)),
+        for (var i = 0; i < figures.length; i++) Expanded(child: cell(i)),
       ]),
     );
   }

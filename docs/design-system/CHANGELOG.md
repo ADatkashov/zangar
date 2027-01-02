@@ -2,6 +2,7 @@
 
 ## Unreleased (2026-12-31)
 
+- Android 13+: the native splash keeps the mark when the app is started by something other than the launcher.
 - The accepted V3.1 logo (`V3.1/Logo` 149:980605): `ZangarMarkPainter` draws the flat Z and `ZangarLogo` follows the
   `V3/Logo` proportions; the Pro lockups and the Control splash show the mark. Android launcher icons (adaptive, dark,
   themed monochrome, PNG), notification icon and native splash of the four apps come from

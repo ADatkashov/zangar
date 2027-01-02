@@ -25,6 +25,9 @@ class FakeBeauty {
   /// Days from today of the first two visits; captures put them on today.
   int firstDay = 1;
 
+  /// Start hour of the second visit; a test puts it at 23 today so it is still ahead at any time of day.
+  int secondHour = 14;
+
   /// Working days from Monday; a capture that needs Sunday open raises it to 7.
   int weekdays = 6;
   String? contactSource;
@@ -80,7 +83,7 @@ class FakeBeauty {
             ...?finalPrice,
             if (withClient) ...{'clientName': 'Алия Т.', 'clientPhoneMasked': '+7 7** *** 12 34', 'clientContactSource': contactSource},
           },
-          visit('2', 'confirmed', firstDay, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
+          visit('2', 'confirmed', firstDay, secondHour, 'Маникюр с покрытием', 'Дана К.', 7000),
           visit('3', 'pending', 2, 10, 'Окрашивание волос', null, 18000),
           visit('4', 'completed', -1, 15, 'Уход за лицом', 'Айгерим С.', 12000, payment: paymentStatus, method: 'transfer'),
         ];
@@ -89,6 +92,16 @@ class FakeBeauty {
     'id': 's1', 'title': 'Стрижка и укладка', 'description': 'Мытьё, стрижка, укладка', 'categoryId': 'c1',
     'priceType': 'from', 'priceFromTenge': 9000, 'durationMinutes': 90, 'bufferMinutes': 15, 'active': true, 'suspended': false,
   };
+
+  /// Captures only: a price list over several of the seeded categories, as on BZ-V3-167.
+  bool richServices = false;
+
+  static const _categories = [
+    ('00000000-0000-4000-8000-000000000104', 'Ногти', 'Маникюр с покрытием', 7000, 90),
+    ('00000000-0000-4000-8000-000000000102', 'Волосы', 'Женская стрижка', 7000, 60),
+    ('00000000-0000-4000-8000-000000000105', 'Брови', 'Оформление бровей', 5000, 30),
+    ('00000000-0000-4000-8000-000000000101', 'Барбершоп', 'Укладка', 6000, 45),
+  ];
 
   bool promoEnabled = true;
   final promoCodes = <Map<String, Object?>>[];
@@ -153,7 +166,7 @@ class FakeBeauty {
     if (path == '/partner/appointments' && method == 'POST') return appointments.first;
     if (path == '/partner/appointments') return appointments;
     if (path.endsWith('/payment') || path.endsWith('/payment/confirm') || path.endsWith('/payment/reject')) {
-      return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000};
+      return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000, 'commissionTenge': 0};
     }
     if (path.endsWith('/final-price')) {
       final amount = (bodies['POST $path'] as Map)['amountTenge'] as int;
@@ -183,6 +196,13 @@ class FakeBeauty {
       final id = path.split('/')[3];
       return appointments.cast<Map<String, Object?>>().firstWhere((a) => a['id'] == id);
     }
+    if (richServices && path == '/partner/services' && method == 'GET') {
+      return [
+        for (final (id, _, title, price, minutes) in _categories)
+          {..._service, 'id': id, 'categoryId': id, 'title': title, 'priceType': 'fixed', 'priceFromTenge': price, 'durationMinutes': minutes},
+      ];
+    }
+    if (richServices && path == '/catalog/categories') return [for (final c in _categories) {'id': c.$1, 'title': c.$2}];
     if (path == '/partner/services' && method == 'GET') {
       return list ? [] : [_service, {..._service, 'id': 's2', 'title': 'Маникюр с покрытием', 'priceType': 'fixed', 'priceFromTenge': 7000, 'active': false}];
     }

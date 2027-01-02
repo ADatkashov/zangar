@@ -381,7 +381,6 @@ APPS = {
         F(BOOKING, "CreateBooking.apartment"), F(BOOKING, "CreateBooking.addressComment")],
     # At most this many pages of the specialist's appointments are followed.
     "packages/zangar_beauty_api/lib/src/pro_api.dart": [ui(10)],
-    "apps/zangar_client/lib/beauty/appointment_actions.dart": [beauty(BEAUTY_VISIT, "CancelRequest.reason")],
     "apps/zangar_client/lib/beauty/booking_draft.dart": [
         lambda: int(re.search(r"MAX_SERVICES = (\d+)", (BEAUTY / "appointment/domain/CreateAppointment.java").read_text()).group(1))],
     "apps/zangar_client/lib/beauty/invite_screen.dart": [beauty("partner/application/InviteAccept.java", "InviteAccept.code")],

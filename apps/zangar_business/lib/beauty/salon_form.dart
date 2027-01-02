@@ -6,10 +6,9 @@ import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
 class SalonForm extends StatefulWidget {
-  const SalonForm({super.key, required this.salon, required this.hours, required this.save, this.logo});
+  const SalonForm({super.key, required this.salon, required this.save, this.logo});
   final Widget? logo;
   final Salon salon;
-  final Widget hours;
   final Future<void> Function(String name, String? address) save;
 
   @override
@@ -55,7 +54,8 @@ class _SalonFormState extends State<SalonForm> {
                 onChanged: (_) => setState(() {}),
               ),
             ),
-            ZV31ListRow(icon: ZV31Glyph.mapPin, title: s['city'], subtitle: cityName(s, widget.salon.city), showChevron: false),
+            // ZANGAR fixes the city, so the row of BZ-V3-169 has no chevron here.
+            ZV31ListRow(title: s['city'], subtitle: cityName(s, widget.salon.city), showChevron: false),
             SalonLabeled(
               s['address'],
               TextField(
@@ -65,8 +65,6 @@ class _SalonFormState extends State<SalonForm> {
                 decoration: const InputDecoration(counterText: ''),
               ),
             ),
-            const SizedBox(height: 10),
-            widget.hours,
           ]),
         ),
       ),

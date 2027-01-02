@@ -2,11 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/pro_palette.dart';
-import '../ui/strings.dart' show formatDayLong;
+import '../ui/strings.dart' show formatDay;
 import 'kit.dart';
 import 'strings.dart';
-import 'v2.dart';
+import 'v31.dart';
 import 'workspaces.dart';
 
 /// Average of the published ratings with one decimal, with the locale's decimal sign.
@@ -15,113 +14,55 @@ String average(String lang, List<SalonReview> published) {
   return lang == 'en' ? value : value.replaceAll('.', ',');
 }
 
-/// Reviews of this specialist's visits. The server exposes no client identity and no reply.
+/// Reviews of this specialist's visits (Figma V3.1 `127:204314`). The server exposes no client identity and no reply.
 class BeautyReviewsScreen extends StatelessWidget {
   const BeautyReviewsScreen({super.key, required this.beauty});
   final BeautyWorkspace beauty;
 
   @override
-  Widget build(BuildContext context) => BeautyPage(
+  Widget build(BuildContext context) => BeautyV31Page(
     title: BeautyStrings.of(context)['reviews'],
     body: BeautyLoad<List<SalonReview>>(
       load: beauty.api.reviews,
       changes: beauty.changes,
       builder: (context, reviews, _) {
         final s = BeautyStrings.of(context);
+        final z = ZV31.of(context);
         final published = [
           for (final r in reviews)
             if (r.published) r,
         ];
         return BeautyList(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            if (published.isNotEmpty) _Summary(published),
-            if (reviews.isEmpty) V2Empty(s['reviewsEmpty']) else V2Section(s['latestReviews']),
-            for (final r in reviews) _Review(r),
+            if (published.isNotEmpty) ...[
+              Text(
+                average(s.lang, published),
+                key: const Key('rating-average'),
+                semanticsLabel: '${s['averageRating']} ${average(s.lang, published)}',
+                style: ZV31Text.display.copyWith(color: z.ink),
+              ),
+              const SizedBox(height: 8),
+              Text(s.plural('reviews', published.length), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ],
+            if (reviews.isEmpty) BeautyEmptyLine(s['reviewsEmpty']),
+            for (final r in reviews) ...[const SizedBox(height: 8), _row(s, r)],
           ],
         );
       },
     ),
   );
-}
 
-String _stars(int rating) => '★' * rating + '☆' * (5 - rating);
-
-class _Summary extends StatelessWidget {
-  const _Summary(this.published);
-  final List<SalonReview> published;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = BeautyStrings.of(context);
-    final mean = published.fold(0, (sum, r) => sum + r.rating) / published.length;
-    final soft = TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .76));
-    return V2Hero(
-      colors: ZHomeColors.light.bannerGradient,
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${s['averageRating']} · ${s.plural('reviews', published.length)}', style: soft),
-            const SizedBox(height: 6),
-            Text(
-              '${average(s.lang, published)} / 5',
-              key: const Key('rating-average'),
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-            ),
-            Text(_stars(mean.round()), semanticsLabel: '', style: const TextStyle(fontSize: 16)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Review extends StatelessWidget {
-  const _Review(this.review);
-  final SalonReview review;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = BeautyStrings.of(context);
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: V2Card(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const V2IconTile(Icons.content_cut),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        review.serviceTitle,
-                        style: TextStyle(fontWeight: FontWeight.w700, color: z.ink),
-                      ),
-                      Text(
-                        _stars(review.rating),
-                        semanticsLabel: '${review.rating} / 5',
-                        style: const TextStyle(color: ProPalette.amber),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(formatDayLong(s.lang, review.createdAt), style: TextStyle(fontSize: 12, color: z.muted)),
-              ],
-            ),
-            if (review.comment != null && review.comment!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(review.comment!, style: TextStyle(fontSize: 13, color: z.ink, height: 1.4)),
-            ],
-            if (!review.published) ...[const SizedBox(height: 6), V2Chip(s['unpublished'], z.neutral)],
-          ],
-        ),
-      ),
+  /// An unpublished review is not in the average, so the row says so.
+  Widget _row(BeautyStrings s, SalonReview r) {
+    final comment = r.comment?.trim() ?? '';
+    return ZV31ListRow(
+      title: '★ ${r.rating} · ${r.serviceTitle}',
+      subtitle: [
+        comment.isEmpty ? s['noComment'] : '«$comment»',
+        formatDay(s.lang, r.createdAt),
+        if (!r.published) s['unpublished'],
+      ].join(' · '),
     );
   }
 }

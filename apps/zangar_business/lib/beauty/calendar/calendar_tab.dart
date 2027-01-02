@@ -69,8 +69,25 @@ class _CalendarTabState extends State<CalendarTab> {
         {for (final (i, m) in masters.indexed) m.id: ?own[i]});
   }
 
+  /// The previous or next week or month.
   void _step(int by) => setState(() {
         _day = _view == CalendarView.month ? DateTime(_day.year, _day.month + by) : DateUtils.addDaysToDate(_day, by * 7);
+      });
+
+  Future<void> _pickDate() async {
+    final today = DateUtils.dateOnly(CityTime.now());
+    final first = DateUtils.addDaysToDate(today, -365), last = DateUtils.addDaysToDate(today, 365);
+    final picked = await showDatePicker(
+        context: context,
+        initialDate: _day.isBefore(first) ? first : (_day.isAfter(last) ? last : _day),
+        firstDate: first,
+        lastDate: last);
+    if (picked != null && mounted) setState(() => _day = picked);
+  }
+
+  void _showDay(DateTime date) => setState(() {
+        _day = date;
+        _view = CalendarView.day;
       });
 
   void _refresh() {
@@ -100,7 +117,8 @@ class _CalendarTabState extends State<CalendarTab> {
   }
 
   Future<void> _openFree(Specialist master, Span span) async {
-    final chosen = await showFreeWindow(context, master: master, span: span);
+    final names = [for (final m in _data?.masters ?? const <Specialist>[]) m.name];
+    final chosen = await showFreeWindow(context, master: shortName(master.name, names), span: span);
     if (!mounted || chosen == null) return;
     await (chosen == FreeChoice.visit ? _addVisit(master: master.id) : _block(master: master.id, span: span));
   }
@@ -115,7 +133,7 @@ class _CalendarTabState extends State<CalendarTab> {
       body: BeautyLoad<_Data>(
         key: ValueKey('${range.start}-${range.end}-$_revision'),
         load: _load,
-        // Built whole (one day or month), so every block exists for accessibility and the buttons below.
+        // Built whole (one day or month), so every block exists for accessibility.
         builder: (context, data, reload) => SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -126,20 +144,31 @@ class _CalendarTabState extends State<CalendarTab> {
     );
   }
 
-  /// The period name between its arrows.
-  Widget _period(BuildContext context, BeautyStrings s, String title) => Row(children: [
-        Expanded(child: Text(title, style: ZV31Text.section.copyWith(color: ZV31.of(context).ink))),
-        ZV31IconButton(
-            key: const Key('calendar-prev'), glyph: ZV31Glyph.arrowLeft, label: s['previous'], onPressed: () => _step(-1)),
-        IconButton(
-            key: const Key('calendar-next'),
-            tooltip: s['next'],
-            onPressed: () => _step(1),
-            icon: ZV31Icon(ZV31Glyph.chevronRight, size: 24, color: ZV31.of(context).ink)),
-      ]);
+  /// The week or month heading: it opens the date picker, and a swipe over the period below it steps one on.
+  Widget _period(BuildContext context, BeautyStrings s, String title, TextStyle style) => Semantics(
+        button: true,
+        tooltip: s['pickDate'],
+        child: InkWell(
+          key: const Key('calendar-period'),
+          onTap: _pickDate,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(title, style: style.copyWith(color: ZV31.of(context).ink)),
+          ),
+        ),
+      );
+
+  Widget _swipe(Widget child) => GestureDetector(
+        key: const Key('calendar-swipe'),
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v != 0) _step(v < 0 ? 1 : -1);
+        },
+        child: child,
+      );
 
   List<Widget> _body(BuildContext context, BeautyStrings s, _Data data, Future<void> Function() reload) {
-    final material = MaterialLocalizations.of(context);
     final visits = data.visits.items;
     final filter = BookingFilter(masters: {?_master});
     int count(DateTime d) => busyCount(visits, d, filter);
@@ -163,29 +192,58 @@ class _CalendarTabState extends State<CalendarTab> {
         ),
       ...switch (_view) {
         CalendarView.day => [
-            _period(context, s, capitalized(material.formatMonthYear(_day))),
-            WeekStrip(from: from, selected: _day, onSelect: (d) => setState(() => _day = d)),
+            DayScroller(key: const ValueKey('days'), selected: _day, onSelect: (d) => setState(() => _day = d)),
             ..._dayBody(context, s, data, filter, reload),
           ],
-        CalendarView.week => [
-            _period(context, s,
-                '${s['weekBookings']}: ${[for (var i = 0; i < 7; i++) count(DateUtils.addDaysToDate(from, i))].reduce((a, b) => a + b)}'),
-            WeekBars(from: from, count: count),
-            SalonDivided([
-              for (var i = 0; i < 7; i++) _weekRow(context, s, data, DateUtils.addDaysToDate(from, i), filter),
-            ]),
-          ],
-        CalendarView.month => [
-            _period(context, s, capitalized(material.formatMonthYear(_day))),
-            MonthGrid(range: viewRange(_view, _day), selected: _day, count: count, onSelect: (d) => setState(() => _day = d)),
-            SalonSection('${material.formatShortMonthDay(_day)} · ${bookingCount(s.lang, count(_day))}'),
-            SalonDivided([
-              for (final v in onDay(visits, _day, filter).where(occupies)) BookingRow(api: widget.api, visit: v, reload: reload),
-            ]),
-          ],
+        CalendarView.week => _weekBody(context, s, data, from, count, filter),
+        CalendarView.month => _monthBody(context, s, data, count, filter, reload),
       },
-      FilledButton(key: const Key('add-visit'), onPressed: _addVisit, child: Text(s['addVisit'])),
-      if (data.masters.isNotEmpty) OutlinedButton(key: const Key('block-time'), onPressed: _block, child: Text(s['blockTime'])),
+    ];
+  }
+
+  /// BZ-V3-146: the week's bars and the nearest three days of it.
+  List<Widget> _weekBody(BuildContext context, BeautyStrings s, _Data data, DateTime from, int Function(DateTime) count,
+      BookingFilter filter) {
+    final days = [for (var i = 0; i < 7; i++) DateUtils.addDaysToDate(from, i)];
+    final today = days.indexWhere((d) => DateUtils.isSameDay(d, CityTime.now()));
+    return [
+      _period(context, s, '${s['weekBookings']}: ${days.fold(0, (n, d) => n + count(d))}', ZV31Text.subtitle),
+      _swipe(WeekBars(from: from, count: count, onSelect: _showDay)),
+      SalonDivided([
+        for (final date in days.skip(today.clamp(0, 4)).take(3)) _weekRow(context, s, data, date, filter),
+      ]),
+    ];
+  }
+
+  /// BZ-V3-176: the month and the next two bookings of the chosen day.
+  List<Widget> _monthBody(BuildContext context, BeautyStrings s, _Data data, int Function(DateTime) count,
+      BookingFilter filter, Future<void> Function() reload) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final title = MaterialLocalizations.of(context).formatMonthYear(_day).replaceFirst(RegExp(r'\s*г\.$'), '');
+    final found = onDay(data.visits.items, _day, filter).where(occupies).toList();
+    final next = found.where((v) => v.end.isAfter(CityTime.now())).take(2).toList();
+    final cut = found.length > 2 && next.isNotEmpty;
+    return [
+      _period(context, s, capitalized(title), ZV31Text.section),
+      _swipe(MonthGrid(
+        range: viewRange(_view, _day),
+        selected: _day,
+        count: count,
+        onSelect: (d) => DateUtils.isSameDay(d, _day) ? _showDay(d) : setState(() => _day = d),
+      )),
+      InkWell(
+        key: const Key('month-day'),
+        onTap: () => _showDay(_day),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            '${zDayMonth(_day, lang)} · ${bookingCount(s.lang, found.length)}'
+            '${cut ? ', ${s[next.length == 1 ? 'nearestOne' : 'nearest']} ${next.length}' : ''}',
+            style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink),
+          ),
+        ),
+      ),
+      SalonDivided([for (final v in cut ? next : found) BookingRow(api: widget.api, visit: v, reload: reload)]),
     ];
   }
 
@@ -195,15 +253,12 @@ class _CalendarTabState extends State<CalendarTab> {
     final names = s['weekdays'].split(' ');
     return ZV31ListRow(
       key: Key('week-row-${date.weekday}'),
-      icon: ZV31Glyph.list,
+      icon: ZV31Glyph.calendar,
       title: '${names[date.weekday - 1]}, ${date.day}',
       subtitle: found.isEmpty
           ? s['noRecords']
-          : [bookingCount(s.lang, found.length), if (waiting > 0) '$waiting ${s['waitsShort']}'].join(' · '),
-      onTap: () => setState(() {
-        _day = date;
-        _view = CalendarView.day;
-      }),
+          : [bookingCount(s.lang, found.length), if (waiting > 0) '$waiting ${s[waiting % 10 == 1 && waiting % 100 != 11 ? 'waitsOne' : 'waitsShort']}'].join(' · '),
+      onTap: () => _showDay(date),
     );
   }
 
@@ -217,10 +272,11 @@ class _CalendarTabState extends State<CalendarTab> {
         [for (final off in data.away[id] ?? const <TimeOff>[]) if (off.from.isBefore(end) && off.to.isAfter(_day)) off];
     final known = {for (final m in data.masters) m.id};
     final loose = drawn.where((v) => !known.contains(v.specialistId)).toList();
+    final names = [for (final m in data.masters) m.name];
     final columns = [
       if (loose.isNotEmpty) DayColumn(null, s['unassigned'], loose, const []),
       for (final m in shown)
-        DayColumn(m.id, m.name.split(' ').first, drawn.where((v) => v.specialistId == m.id).toList(), awayOf(m.id)),
+        DayColumn(m.id, shortName(m.name, names), drawn.where((v) => v.specialistId == m.id).toList(), awayOf(m.id)),
     ];
     final free = [
       for (final m in shown)
@@ -255,7 +311,20 @@ class _CalendarTabState extends State<CalendarTab> {
         free: free,
         reload: reload,
         openFree: _openFree,
+        names: names,
       ),
+      // The frame adds and blocks from a free window. A day that has none (full, off, late or not loaded) keeps
+      // both actions reachable here.
+      if (free.isEmpty && !_day.isBefore(DateUtils.dateOnly(CityTime.now()))) ...[
+        ZV31Button(key: const Key('add-visit'), label: s['addVisit'], icon: ZV31Glyph.plus, onPressed: _addVisit),
+        if (data.masters.isNotEmpty)
+          ZV31Button(
+              key: const Key('block-time'),
+              label: s['blockTime'],
+              icon: ZV31Glyph.lock,
+              style: ZV31ButtonStyle.secondary,
+              onPressed: _block),
+      ],
     ];
   }
 }

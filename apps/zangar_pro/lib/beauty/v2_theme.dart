@@ -44,6 +44,21 @@ ThemeData beautyTheme(Brightness brightness) {
   );
 }
 
+/// The V3.1 work theme for a ported Beauty screen; the Beauty colours stay for the shared loading and error states.
+class BeautyV31Theme extends StatelessWidget {
+  const BeautyV31Theme({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = zangarV31Theme(ZV31Family.work, Theme.of(context).brightness);
+    return Theme(
+      data: theme.copyWith(extensions: [...theme.extensions.values, ZangarColors.of(context)]),
+      child: child,
+    );
+  }
+}
+
 /// Applies the V2 theme to a Beauty screen, whatever route it is pushed on.
 class BeautyTheme extends StatelessWidget {
   const BeautyTheme({super.key, required this.child});

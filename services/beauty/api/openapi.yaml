@@ -5760,6 +5760,7 @@ components:
       - minPriceTenge
       - categoryCodes
       - distanceMeters
+      - todayHours
       properties:
         id:
           type: string
@@ -5809,6 +5810,11 @@ components:
           - integer
           - 'null'
           format: int32
+        todayHours:
+          description: The salon's hours today in its own time zone; null on a day off or when no hours are set.
+          anyOf:
+          - $ref: '#/components/schemas/SalonHours'
+          - type: 'null'
     SalonPage:
       type: object
       required:

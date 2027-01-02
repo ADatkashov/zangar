@@ -51,6 +51,9 @@ class FakeBeauty {
   final statuses = {'1': 'assigned', '2': 'accepted', '3': 'completed', '4': 'no_show'};
   int unread = 1;
 
+  /// The event the feed names for the first visit.
+  String action = 'assign';
+
   late final api = BeautyProApi(baseUrl: 'http://beauty', send: send);
 
   BeautyWorkspace workspace({
@@ -182,7 +185,7 @@ class FakeBeauty {
               'appointmentId': '1',
               'appointmentNumber': 'BT-2041',
               'serviceTitle': 'Окрашивание волос',
-              'action': 'assign',
+              'action': action,
               'status': 'assigned',
               'at': at(0, 0),
               'read': unread == 0,

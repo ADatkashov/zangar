@@ -63,6 +63,7 @@ class PublicSalonApiTest extends BookingTestBase {
         assertThat(card.get("minPriceTenge").asInt()).isEqualTo(5000);
         assertThat(card.get("distanceMeters").asInt()).isBetween(0, 50);
         assertThat(card.get("logoUrl").isNull()).isTrue();
+        assertThat(card.at("/todayHours/endTime").asString()).startsWith("20:00");
         JsonNode unrated = ok(get("/api/v1/public/salons?query=manic")).get("items").get(0);
         assertThat(unrated.get("ratingAverage").isNull()).isTrue();
         assertThat(unrated.get("distanceMeters").isNull()).isTrue();

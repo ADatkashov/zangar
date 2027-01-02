@@ -37,6 +37,9 @@ class _TimeScreenState extends State<TimeScreen> {
   /// Why the chosen time was lost, as a message key.
   String? _lost;
 
+  /// The chosen day has no free time: V3.1 127:104919 draws no total then.
+  bool _dayFull = false;
+
   /// Bumped to make the picker re-read the times after a taken slot.
   int _slotsVersion = 0;
 
@@ -86,7 +89,7 @@ class _TimeScreenState extends State<TimeScreen> {
     final slot = _draft.slot;
     final price = priceText(s, _draft.price, from: _draft.priceFrom);
     return BeautyPage(
-      bottom: (context) => BookingBar(
+      bottom: (context) => _dayFull ? null : BookingBar(
         price: price,
         meta: slot == null ? minutesText(s, _draft.minutes) : visitTimeText(s, slot.start),
         action: BeautyButton(key: const Key('booking-book'), label: s['beBook'], onPressed: _draft.complete ? _book : null),
@@ -105,7 +108,12 @@ class _TimeScreenState extends State<TimeScreen> {
     final salon = widget.detail.salon;
     final masters = [for (final m in widget.detail.masters) if (_able?.contains(m.id) ?? true) m];
     return ListView(key: const Key('time-page'), padding: const EdgeInsets.only(bottom: 24), children: [
-      if (_lost != null) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 8), child: ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, text: s[_lost!])),
+      if (_lost != null) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 8), child: ZV31Banner(
+          tone: ZV31Tone.warning,
+          glyph: ZV31Glyph.alert,
+          title: _lost == 'beSlotTaken' ? s['beSlotTakenTitle'] : null,
+          text: s[_lost == 'beSlotTaken' ? 'beSlotTakenBody' : _lost!],
+        )),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
         child: Row(children: [
@@ -140,9 +148,12 @@ class _TimeScreenState extends State<TimeScreen> {
         selected: _draft.slot,
         openWeekdays: widget.detail.hours.isEmpty ? null : {for (final h in widget.detail.hours) h.weekday},
         onSelected: (slot) => _set(_draft.withSlot(slot)),
+        onDayFull: (full) => setState(() => _dayFull = full),
       ),
-      if (_draft.priceFrom) Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: Text(s['beFromNote'], style: muted)),
-      Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: BeautyNote(text: s['bePayNote'])),
+      if (!_dayFull) ...[
+        if (_draft.priceFrom) Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: Text(s['beFromNote'], style: muted)),
+        Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: BeautyNote(text: s['bePayNote'])),
+      ],
     ]);
   }
 }

@@ -160,8 +160,9 @@ class _Block extends StatelessWidget {
     final s = BeautyStrings.of(context);
     final z = ZV31.of(context);
     final (bg, fg) = switch (visit.status) {
-      'pending' => (z.warningFg, z.surface),
       'completed' || 'no_show' => (z.inkMuted, z.surface),
+      _ when visit.specialistId == null => (z.warningFg, z.surface),
+      'pending' => (z.accent, z.surface),
       _ => (z.primary, z.onPrimary),
     };
     return Semantics(

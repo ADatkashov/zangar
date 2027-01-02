@@ -1,17 +1,19 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_beauty_api/zangar_beauty_api.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart' hide ProNotice;
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/strings.dart' show formatDayLong;
+import '../ui/pro_v31.dart';
+import '../ui/slide_action.dart';
+import '../ui/strings.dart' show Strings, formatDayLong;
 import 'kit.dart';
 import 'strings.dart';
-import 'v2.dart';
+import 'visit_tag.dart';
 import 'workspaces.dart';
 
 typedef _Detail = ({Appointment visit, ProClient? client, String salon, String? address});
 
-/// One visit with the specialist's actions of the server: accept, decline, start, complete. There is no
-/// cancellation by the specialist and no client name in the API, so neither is shown.
+/// One visit (Figma V3.1 `127:204180`, `167:292881`, `127:204202`, `127:204213`, `127:204222`) with the specialist's
+/// actions of the server: accept, decline, start, complete. There is no cancellation by the specialist.
 class BeautyAppointmentScreen extends StatefulWidget {
   const BeautyAppointmentScreen({super.key, required this.beauty, required this.id});
   final BeautyWorkspace beauty;
@@ -53,11 +55,8 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
   Future<void> _act(BuildContext context, Appointment visit, String action, Future<void> Function() reload) async {
     if (_busy) return;
     final s = BeautyStrings.of(context);
-    if (action == 'decline' && !await _confirm(context, 'declineTitle', 'declineBody', 'declineVisit', danger: true)) {
-      return;
-    }
-    if (!context.mounted) return;
-    if (action == 'complete' && !await _confirm(context, 'completeTitle', 'completeBody', 'completeVisit')) return;
+    // Completion is confirmed by the slide itself, or by the dialog of its non-drag alternative.
+    if (action == 'decline' && !await confirmDecline(context)) return;
     if (!mounted || !context.mounted) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -78,44 +77,51 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
     }
   }
 
-  Future<bool> _confirm(BuildContext context, String title, String body, String action, {bool danger = false}) async {
-    final s = BeautyStrings.of(context);
-    final z = ZangarColors.of(context);
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(s[title]),
-            content: Text(s[body]),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s['keep'])),
-              FilledButton(
-                key: const Key('beauty-confirm'),
-                style: danger ? FilledButton.styleFrom(backgroundColor: z.danger, foregroundColor: z.onDanger) : null,
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(s[action]),
-              ),
+  @override
+  Widget build(BuildContext context) => ProV31(
+    child: Builder(
+      builder: (context) => Scaffold(
+        backgroundColor: ZV31.of(context).bg,
+        body: BeautyLoad<_Detail>(
+          load: _load,
+          changes: _changes,
+          header: const _Bar(),
+          builder: (context, data, reload) => Column(
+            children: [
+              _Bar(number: data.visit.number),
+              Expanded(child: _Content(data: data)),
+              _Actions(visit: data.visit, busy: _busy, onAct: (v, a) => _act(context, v, a, reload)),
             ],
           ),
-        ) ??
-        false;
-  }
-
-  @override
-  Widget build(BuildContext context) => BeautyTheme(
-    child: Scaffold(
-      body: BeautyLoad<_Detail>(
-        load: _load,
-        changes: _changes,
-        header: const V2BackHeader(''),
-        builder: (context, data, reload) => Column(
-          children: [
-            V2BackHeader('#${data.visit.number}'),
-            Expanded(child: _Content(data: data)),
-            _Actions(visit: data.visit, busy: _busy, onAct: (v, a) => _act(context, v, a, reload)),
-          ],
         ),
       ),
     ),
+  );
+}
+
+/// V3.1 «Confirm decline» (`127:204195`).
+Future<bool> confirmDecline(BuildContext context) {
+  final s = BeautyStrings.of(context);
+  return ZV31Dialog.show(
+    context,
+    title: s['declineTitle'],
+    body: s['declineBody'],
+    action: s['declineVisit'],
+    back: s['keep'],
+    destructive: true,
+  );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({this.number});
+  final String? number;
+
+  @override
+  Widget build(BuildContext context) => ZV31AppBar.back(
+    key: const Key('beauty-back'),
+    title: number == null ? '' : BeautyStrings.of(context)['visitTitle'].replaceAll('{n}', number!),
+    backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+    onBack: () => Navigator.maybePop(context),
   );
 }
 
@@ -126,173 +132,83 @@ class _Content extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final v = data.visit;
-    final step = const ['assigned', 'accepted', 'in_progress', 'completed'].indexOf(v.status);
+    final running = v.status == 'in_progress';
+    final completed = v.status == 'completed';
+    final missed = const {'cancelled', 'declined', 'no_show'}.contains(v.status);
+    final upcoming = !running && !completed && !missed;
+    final total = price(s, v.priceFrom && v.agreedPrice == null, v.payable);
+    final when = '${formatDayLong(s.lang, v.start)}, ${clock(v.start)}';
     return BeautyList(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        _Summary(data: data),
-        if (step >= 0) ...[V2Section(s['progress']), _Stepper(current: step)],
-        V2Section(s['inSalon']),
-        V2Item(icon: Icons.storefront_outlined, title: data.salon, subtitle: data.address),
-        for (final item in _items(v)) _item(s, z, item),
+        Align(alignment: AlignmentDirectional.centerStart, child: visitTag(s, v.status)),
+        const SizedBox(height: 8),
+        if (running) ...[
+          Text(clock(v.start), style: ZV31Text.display.copyWith(color: z.ink)),
+          const SizedBox(height: 8),
+          Text(v.fullTitle, style: ZV31Text.title.copyWith(color: z.ink)),
+        ] else
+          Text(v.fullTitle, style: ZV31Text.headline.copyWith(color: z.ink)),
+        const SizedBox(height: 8),
+        if (upcoming)
+          ZV31ListRow(icon: ZV31Glyph.calendar, title: when, subtitle: _length(s, v)),
+        if (completed) ZV31ListRow(icon: ZV31Glyph.calendar, title: '$when–${clock(v.end)}'),
+        if ((upcoming || running) && data.client != null) _client(s, data.client!, running),
+        if (upcoming) ...[
+          ZV31ListRow(icon: ZV31Glyph.mapPin, title: data.salon, subtitle: data.address),
+          for (final item in _items(v))
+            ZV31SummaryLine(label: item.title, value: price(s, item.priceFrom, item.price)),
+        ],
+        if (!missed) ...[
+          // The frames draw no discount line; without it the total would not add up to the lines above.
+          if (v.discount > 0)
+            ZV31SummaryLine(
+              key: const Key('visit-discount'),
+              label: s['promoDiscount'].replaceAll('{d}', price(s, false, v.discount)).replaceAll('{c}', v.promoCode ?? ''),
+              value: '−${price(s, false, v.discount)}',
+            ),
+          ZV31SummaryLine(
+            label: s[running || v.agreedPrice != null ? 'cost' : (completed ? 'listPriceShort' : 'listPrice')],
+            value: total,
+            total: true,
+          ),
+        ],
         const SizedBox(height: 4),
-        if (v.status == 'assigned' || v.status == 'accepted') V2Note(s['declineHint']),
-        if (Appointment.closed.contains(v.status)) V2Note(s['closed_${v.status}']),
+        if (v.status == 'assigned') ProNotice(s['declineHint']),
+        if (completed) ProNotice(s[isPaid(v) ? 'paidNote' : 'completedNote']),
+        if (missed)
+          ZV31Banner(
+            tone: ZV31Tone.warning,
+            glyph: ZV31Glyph.alert,
+            title: s['closedTitle'],
+            text: s['closed_${v.status}'],
+          ),
       ],
     );
   }
+
+  /// «90 мин + буфер»; the buffer is named only when the visit has one.
+  static String _length(BeautyStrings s, Appointment v) =>
+      '${v.minutes} ${s['minutes']}${v.items.any((i) => i.buffer > 0) ? ' + ${s['buffer']}' : ''}';
 
   /// The visit's services; an older answer without them still names the booked service.
   static List<VisitItem> _items(Appointment v) =>
       v.items.isNotEmpty ? v.items : [VisitItem(v.serviceId, v.title, v.priceFrom, v.price, v.minutes, 0)];
 
-  Widget _item(BeautyStrings s, ZangarColors z, VisitItem i) => V2Item(
-    icon: Icons.content_cut,
-    title: i.title,
-    subtitle: [
-      '${i.minutes} ${s['minutes']}',
-      if (i.buffer > 0) '${i.buffer} ${s['minutes']} ${s['buffer']}',
-    ].join(' + '),
-    trailing: Text(
-      price(s, i.priceFrom, i.price),
-      style: TextStyle(fontWeight: FontWeight.w800, color: z.ink),
-    ),
-  );
-}
-
-/// Status and time, the service, the price and, when the server names them, the client.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.data});
-  final _Detail data;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = BeautyStrings.of(context);
-    final z = ZangarColors.of(context);
-    final v = data.visit;
-    final muted = TextStyle(fontSize: 12, color: z.muted);
-    final line = Divider(height: 20, color: z.outline);
-    return V2Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              V2Chip(v.status == 'assigned' ? s['waitingYou'] : s.status(v.status), visitColors(context, v.status)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${formatDayLong(s.lang, v.start)} · ${clock(v.start)}–${clock(v.end)}',
-                  textAlign: TextAlign.right,
-                  style: muted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            v.fullTitle,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: z.ink),
-          ),
-          Text('${s['beautyLabel']} · ${v.minutes} ${s['minutes']}', style: muted),
-          line,
-          Row(
-            children: [
-              Expanded(child: Text(s['cost'], style: muted)),
-              Text(
-                price(s, v.priceFrom, v.payable),
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: z.ink),
-              ),
-            ],
-          ),
-          if (v.discount > 0) ...[
-            const SizedBox(height: 4),
-            Text(
-              s['promoDiscount'].replaceAll('{d}', price(s, false, v.discount)).replaceAll('{c}', v.promoCode ?? ''),
-              key: const Key('visit-discount'),
-              style: muted,
-            ),
-          ],
-          if (data.client != null) ...[line, _client(s, z, data.client!)],
-        ],
-      ),
-    );
-  }
-
-  Widget _client(BeautyStrings s, ZangarColors z, ProClient client) => Row(
+  Widget _client(BeautyStrings s, ProClient client, bool running) => ZV31ListRow(
     key: const Key('client'),
-    children: [
-      V2Avatar(client.name ?? s['client']),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              client.name ?? s['client'],
-              style: TextStyle(fontWeight: FontWeight.w700, color: z.ink),
-            ),
-            Text([s['client'], ?client.phoneMasked].join(' · '), style: TextStyle(fontSize: 12, color: z.muted)),
-            if (client.typedBySalon) Text(s['contactTyped'], style: TextStyle(fontSize: 11.5, color: z.muted)),
-            if (client.salonEntry) Text(s['salonEntry'], style: TextStyle(fontSize: 11.5, color: z.muted)),
-          ],
-        ),
-      ),
-    ],
+    icon: ZV31Glyph.user,
+    title: client.name ?? s['client'],
+    subtitle: client.salonEntry
+        ? s['salonEntry']
+        : client.typedBySalon
+        ? s['contactTyped']
+        : running
+        ? s['client']
+        : null,
   );
-}
-
-/// The vertical «Ход работы» of the reference with the four states the server has.
-class _Stepper extends StatelessWidget {
-  const _Stepper({required this.current});
-  final int current;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = BeautyStrings.of(context);
-    final labels = [s['stepNew'], s['stepConfirmed'], s['stepWork'], s['stepFinished']];
-    return V2Card(child: Column(children: [for (final (i, label) in labels.indexed) _row(context, s, i, label)]));
-  }
-
-  Widget _row(BuildContext context, BeautyStrings s, int i, String label) {
-    final z = ZangarColors.of(context);
-    // A completed visit has every step done, including the last.
-    final done = i < current || current == 3;
-    final now = i == current && !done;
-    final state = done ? s['stateDone'] : s[now ? 'stateCurrent' : 'stateWaiting'];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 11,
-            backgroundColor: done ? z.success.bg : (now ? z.primary : z.primaryContainer),
-            child: done
-                ? Icon(Icons.check, size: 13, color: z.success.fg)
-                : Text(
-                    '${i + 1}',
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(fontSize: 11, color: now ? z.onPrimary : z.muted),
-                  ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: z.ink),
-                ),
-                Text(state, style: TextStyle(fontSize: 12, color: z.muted)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _Actions extends StatelessWidget {
@@ -304,29 +220,43 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final primary = switch (visit.status) {
-      'assigned' => ('accept', s['acceptVisit']),
-      'accepted' => ('start', s['startVisit']),
-      'in_progress' => ('complete', s['completeVisit']),
-      _ => null,
-    };
-    if (primary == null) return const SizedBox.shrink();
-    final (action, label) = primary;
+    final Widget primary;
+    switch (visit.status) {
+      case 'assigned' || 'accepted':
+        final action = visit.status == 'assigned' ? 'accept' : 'start';
+        primary = ZV31Button(
+          key: Key('act-$action'),
+          label: s[action == 'accept' ? 'acceptVisit' : 'startVisit'],
+          onPressed: busy ? null : () => onAct(visit, action),
+        );
+      case 'in_progress':
+        final shared = Strings.of(context);
+        primary = SlideAction(
+          key: const Key('act-complete'),
+          label: s['completeVisit'],
+          tapLabel: shared['todaySlideAlternative'],
+          cancelLabel: shared['slideConfirmCancel'],
+          onConfirmed: busy ? null : () => onAct(visit, 'complete'),
+        );
+      default:
+        return const SizedBox.shrink();
+    }
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(17, 8, 17, 12),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            V2Button(key: Key('act-$action'), label: label, onPressed: busy ? null : () => onAct(visit, action)),
+            primary,
+            // An accepted visit keeps the way back to the salon, which its frame does not draw.
             if (visit.status == 'assigned' || visit.status == 'accepted') ...[
               const SizedBox(height: 8),
-              V2Button(
+              ZV31Button(
                 key: const Key('act-decline'),
                 label: s['declineVisit'],
-                soft: true,
-                danger: true,
+                style: ZV31ButtonStyle.text,
                 onPressed: busy ? null : () => onAct(visit, 'decline'),
               ),
             ],

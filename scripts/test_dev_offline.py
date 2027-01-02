@@ -20,6 +20,9 @@ class OfflineStepTest(unittest.TestCase):
         self.run_step(calls, captured, shots)
         self.assertEqual(captured, [f"splash-{frame}.png" for frame in range(1, 7)] + ["splash-launcher.png"])
         self.assertEqual(shots, ["offline"])
+        record = next(i for i, call in enumerate(calls) if "screenrecord" in call[-1])
+        self.assertLess(record, next(i for i, call in enumerate(calls) if "start" in call))
+        self.assertIn(("pull", "/sdcard/zangar-splash.mp4", "splash.mp4"), calls)
         self.assertIn("--activity-clear-task", next(call for call in calls if "start" in call))
         self.assertEqual(calls[-2:], [("shell", "svc", "wifi", "enable"), ("shell", "svc", "data", "enable")])
 

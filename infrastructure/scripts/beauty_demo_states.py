@@ -10,7 +10,11 @@ import uuid
 import beauty_demo_scenarios as scenarios
 
 CLIENT_LOGIN = "zangar-demo-client"
-PAID = ("processing", "disputed", "succeeded")
+LIVE = ("pending", "confirmed", "assigned", "accepted")
+# The salon's usual day (beauty-dev-demo.ensure_catalog).
+OPENS, CLOSES = datetime.time(9), datetime.time(21)
+# Performed now, so the salon is open around the clock while these are made; the rest are booked in its usual day.
+PERFORMED = ("toPay", "paymentClaimed", "paymentDisputed", "paidAndReviewed")
 
 
 def tokens_of(demo):
@@ -101,39 +105,63 @@ def create(demo, walk, state, fixed, from_service, specialist):
             walk.consumer("POST", visit, "/review", {"rating": 5, "comment": "[DEV demo]"}, statuses=(200, 201))
 
 
-STATES = ("toPay", "paymentClaimed", "paymentDisputed", "paidAndReviewed",
-          "cancelled", "pending", "confirmed", "awaitingPriceConsent")
+STATES = PERFORMED + ("cancelled", "pending", "confirmed", "awaitingPriceConsent")
+
+
+def outside_hours(demo, visit):
+    """A visit still ahead that the usual day cannot hold: it would stop the salon's hours from being put back."""
+    if visit["status"] not in LIVE:
+        return False
+    start, end = (scenarios.instant(visit[k]).astimezone(demo.ZONE) for k in ("slotStart", "slotEnd"))
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return end > now and (start.time() < OPENS or end.time() > CLOSES or start.date() != end.date())
 
 
 def run(demo):
-    fixtures = demo.ensure_qa_fixtures()
+    # One sign-in per fixture: a second one-time code right after the first is not accepted.
     client, business, pro = tokens_of(demo)
+
+    def visits():
+        return demo.ok("GET", "/api/v1/consumer/appointments?size=200", client())
+
+    for visit in visits():  # left by a run that stopped half way
+        if outside_hours(demo, visit):
+            demo.ok("POST", f"/api/v1/consumer/appointments/{visit['id']}/cancel", client(), {"reason": "DEV demo"})
+    fixtures = demo.ensure_qa_fixtures(business(), pro())
     salon, specialist = fixtures["salon"], fixtures["specialist"]
     fixed, from_service = demo.ensure_catalog(business())[:2]
     walk = scenarios.Walk(demo, salon, client, business, [specialist])
 
     def present():
-        listed = demo.ok("GET", "/api/v1/consumer/appointments?size=200", client())
         now = datetime.datetime.now(datetime.timezone.utc)
-        return {state_of(v) for v in listed if v["partnerId"] == salon
+        return {state_of(v) for v in visits() if v["partnerId"] == salon
                 and (v["status"] in ("completed", "cancelled") or scenarios.instant(v["slotStart"]) > now)}
 
     results = {}
-    scenarios.hours(demo, business(), "00:00", "23:59")
-    try:
-        have = present()
-        for state in STATES:
-            if state in have:
-                results[state] = "kept"
-                continue
-            try:
-                create(demo, walk, state, fixed, from_service, specialist)
-                results[state] = "created"
-            except (SystemExit, StopIteration, KeyError) as error:
-                results[state] = f"FAILED {type(error).__name__}: {error}"
-        demo.ok("PUT", f"/api/v1/consumer/favorites/salons/{salon}", client(), statuses=(200, 201, 204))
-        missing = [s for s in STATES if s not in present()]
-    finally:
-        demo.ensure_catalog(business())
+
+    def make(state):
+        try:
+            create(demo, walk, state, fixed, from_service, specialist)
+            results[state] = "created"
+        except (SystemExit, StopIteration, KeyError) as error:
+            results[state] = f"FAILED {type(error).__name__}: {error}"
+
+    have = present()
+    results.update({state: "kept" for state in STATES if state in have})
+    todo = [state for state in STATES if state not in have]
+    if any(state in PERFORMED for state in todo):
+        scenarios.hours(demo, business(), "00:00", "23:59")
+        try:
+            for state in [s for s in todo if s in PERFORMED]:
+                make(state)
+        finally:
+            for visit in visits():  # one that could not be performed
+                if outside_hours(demo, visit):
+                    demo.call("POST", f"/api/v1/consumer/appointments/{visit['id']}/cancel", client(), {"reason": "DEV demo"})
+            demo.ensure_catalog(business())
+    for state in [s for s in todo if s not in PERFORMED]:
+        make(state)
+    demo.ok("PUT", f"/api/v1/consumer/favorites/salons/{salon}", client(), statuses=(200, 201, 204))
+    missing = [s for s in STATES if s not in present()]
     return {"salon": salon, "states": results, "missing": missing,
             "proSees": len(demo.ok("GET", "/api/v1/pro/appointments?size=200", pro()))}

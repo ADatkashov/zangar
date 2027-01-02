@@ -45,14 +45,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
     return BeautyPage(
       title: s['photos'],
       subtitle: widget.service.title,
-      bottom: FilledButton(
+      bottom: FilledButton.icon(
         key: const Key('add-photo'),
         onPressed: _busy
             ? null
             : () => _change(() => widget.media.addImage(context, widget.api, ImageTarget.gallery(widget.service.id))),
-        child: _busy
+        icon: _busy
             ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : Text(s['addPhoto']),
+            : const ZV31Icon(ZV31Glyph.upload, size: 20),
+        label: Text(s['addPhoto']),
       ),
       body: BeautyLoad<List<GalleryImage>>(
         key: ValueKey(_revision),

@@ -2,6 +2,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:zangar_client/beauty/time_screen.dart';
+
 import 'beauty_fakes.dart';
 import 'beauty_test.dart' show chooseTime, reveal, start, tapKey;
 import 'support/shot.dart';
@@ -37,6 +39,52 @@ void main() {
         await shotOf(t, key, '${state.key}-${brightness.name}');
       });
     }
+    for (final (name, status, pay) in const [
+      ('visit-pending', 'pending', 'not_selected'),
+      ('visit-cancelled', 'cancelled', 'not_selected'),
+      ('visit-pay-awaiting', 'completed', 'processing'),
+      ('visit-paid', 'completed', 'succeeded'),
+    ]) {
+      testWidgets('$name ${brightness.name}', skip: !shotsEnabled, (t) async {
+        await loadShotFonts();
+        t.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+        phoneChrome(t);
+        final key = GlobalKey();
+        final beauty = FakeBeauty()
+          ..appointments = [appointment(status: status)..['paymentStatus'] = pay]
+          ..payment = {'appointmentId': 'a1', 'status': pay, 'method': pay == 'not_selected' ? null : 'cash', 'amountTenge': 6000, 'rejectionReason': null};
+        await start(t, beauty, size: const Size(390, 844), wrap: (app) => RepaintBoundary(key: key, child: app));
+        await tapKey(t, 'tab-requests');
+        if (status != 'pending') await tapKey(t, 'orders-tab-$status');
+        await tapKey(t, 'beauty-order-a1');
+        await shotOf(t, key, '$name-${brightness.name}');
+      });
+    }
+    testWidgets('no time and taken ${brightness.name}', skip: !shotsEnabled, (t) async {
+      await loadShotFonts();
+      t.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      phoneChrome(t);
+      final key = GlobalKey();
+      final beauty = FakeBeauty()..failures['POST /consumer/appointments'] = 'slot_taken';
+      await start(t, beauty, size: const Size(390, 844), wrap: (app) => RepaintBoundary(key: key, child: app));
+      await tapKey(t, 'tab-home');
+      await tapKey(t, 'vertical-beauty');
+      await reveal(t, 'beauty-catalog', 'salon-s1');
+      await tapKey(t, 'salon-s1');
+      await reveal(t, 'salon-page', 'service-o2');
+      await tapKey(t, 'service-o2');
+      await chooseTime(t);
+      await reveal(t, 'time-page', 'slot-16:00');
+      await tapKey(t, 'slot-16:00');
+      await tapKey(t, 'booking-book');
+      beauty.slots = [];
+      await tapKey(t, 'booking-confirm');
+      await t.runAsync(() => precacheImage(const AssetImage('assets/beauty/no_time.png'), t.element(find.byType(TimeScreen))));
+      await t.pumpAndSettle();
+      await shotOf(t, key, 'slot-taken-${brightness.name}');
+    });
     testWidgets('salon and confirm ${brightness.name}', skip: !shotsEnabled, (t) async {
       await loadShotFonts();
       t.platformDispatcher.platformBrightnessTestValue = brightness;

@@ -18,20 +18,19 @@ import 'final_price.dart';
 import 'payment_section.dart';
 
 /// Opens one visit, never stacking the same screen twice (a push tapped again).
-void openAppointment(NavigatorState navigator, BeautyStore store, String id, {bool created = false}) {
-  pushOnce(navigator, 'beauty-appointment-$id', (_) => AppointmentScreen(store: store, id: id, created: created));
+void openAppointment(NavigatorState navigator, BeautyStore store, String id) {
+  pushOnce(navigator, 'beauty-appointment-$id', (_) => AppointmentScreen(store: store, id: id));
 }
 
 /// One salon visit: where it stands, what was booked and what the client may do now.
 class AppointmentScreen extends StatefulWidget {
-  const AppointmentScreen({super.key, required this.store, required this.id, this.created = false});
+  const AppointmentScreen({super.key, required this.store, required this.id});
 
   /// How often an open visit asks the server whether it changed.
   static const pollInterval = Duration(seconds: 20);
 
   final BeautyStore store;
   final String id;
-  final bool created;
 
   @override
   State<AppointmentScreen> createState() => _AppointmentScreenState();
@@ -48,6 +47,9 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   bool _polling = false;
   /// The feed announced a change that has not been read yet.
   bool _stale = false;
+
+  /// The declined amount the client has moved on from with «К визиту».
+  int? _seenDeclined;
 
   @override
   void initState() {
@@ -167,10 +169,19 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         store: widget.store,
         item: item,
         onChanged: _changed,
-        builder: (context, notice, payment, claim) {
+        builder: (context, paid, notice, payment, claim) {
           final answering = visit.finalPriceWaiting;
-          // While an amount waits for an answer the dock is about it alone.
-          final dock = answering ? <Widget>[FinalPriceAnswer(store: widget.store, visit: visit, onChanged: _changed)] : [?claim, ...buttons];
+          // A declined amount is said first; the visit with its payment follows «К визиту».
+          final declined = !answering && FinalPriceNotice.shown(visit) && visit.finalPrice != _seenDeclined && !const {'processing', 'succeeded'}.contains(paid?.status);
+          final proposal = answering || declined;
+          final dock = answering
+              ? <Widget>[FinalPriceAnswer(store: widget.store, visit: visit, onChanged: _changed)]
+              : declined
+                  ? <Widget>[
+                      OutlinedButton(key: const Key('final-price-to-visit'), onPressed: () => setState(() => _seenDeclined = visit.finalPrice), child: Text(s['beFpToVisit'])),
+                    ]
+                  : <Widget>[?claim, ...buttons];
+          final chat = const {'pending', 'confirmed', 'assigned', 'accepted'}.contains(visit.status) || (!proposal && paid?.status == 'disputed');
           return Column(children: [
             header,
             Expanded(
@@ -181,14 +192,14 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   children: [
-                    if (FinalPriceNotice.shown(visit)) FinalPriceNotice(visit: visit) else notice ?? _Headline(visit: visit, created: widget.created),
+                    if (proposal) FinalPriceNotice(visit: visit) else notice ?? _Headline(visit: visit, payment: paid),
                     const SizedBox(height: 10),
                     AppointmentFacts(item: item),
                     const SizedBox(height: 12),
                     AppointmentPromo(store: widget.store, item: item, onChanged: _changed),
-                    payment,
-                    if (answering) ...[?claim, ...buttons],
-                    ...notes,
+                    if (proposal) Text(s['bePayHint'], style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)) else payment,
+                    if (chat) const _ChatUnavailable(),
+                    if (!proposal) ...notes,
                   ],
                 ),
               ),
@@ -201,11 +212,22 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   }
 }
 
+/// V3.1 127:104938: the salon chat does not exist yet; the row only says so.
+class _ChatUnavailable extends StatelessWidget {
+  const _ChatUnavailable();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: ZV31ListRow(key: const Key('appointment-chat-unavailable'), icon: ZV31Glyph.chat, title: Strings.of(context)['beChatUnavailable']),
+      );
+}
+
 /// V3.1 headline card: the status, one sentence about it and the time of the visit.
 class _Headline extends StatelessWidget {
-  const _Headline({required this.visit, required this.created});
+  const _Headline({required this.visit, required this.payment});
   final Appointment visit;
-  final bool created;
+  final Payment? payment;
 
   @override
   Widget build(BuildContext context) {
@@ -216,22 +238,31 @@ class _Headline extends StatelessWidget {
       'confirmed' || 'assigned' || 'accepted' => (ZV31Tone.success, 'beHeroConfirmed'),
       'in_progress' => (ZV31Tone.info, 'beHeroInProgress'),
       'completed' => (ZV31Tone.success, 'beHeroCompleted'),
-      'cancelled' => (ZV31Tone.danger, 'beHeroCancelled'),
+      'cancelled' => (ZV31Tone.warning, 'beHeroCancelled'),
       'declined' => (ZV31Tone.danger, 'beHeroDeclined'),
       'no_show' => (ZV31Tone.danger, 'beHeroNoShow'),
       _ => (ZV31Tone.neutral, 'beStUnknown'),
+    };
+    // V3.1 127:104955, 1486:525177, 1486:525253: after the visit the card is about the payment.
+    final (tag, heading, body) = switch (payment?.status) {
+      'processing' => (ZV31StatusTag(s['bePayAwaitTag'], tone: ZV31Tone.warning, showIcon: false), 'bePayAwaitTitle', s['bePayAwaitBody']),
+      'succeeded' => (ZV31StatusTag(s['bePaidTag'], tone: ZV31Tone.success, showIcon: false), 'bePaidTitle', s['bePaidBody']),
+      final state => (
+          ZV31StatusTag(statusLabelOf(s, visit.status), tone: tone, showIcon: false),
+          title,
+          visit.status == 'completed' && state != null ? s['bePayMarkBody'] : visitTimeText(s, visit.start),
+        ),
     };
     return Card(
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ZV31StatusTag(statusLabelOf(s, visit.status), tone: tone, showIcon: false),
+          tag,
           const SizedBox(height: 10),
-          Semantics(header: true, child: Text(s[title], style: ZV31Text.headline.copyWith(color: z.ink))),
+          Semantics(header: true, child: Text(s[heading], style: ZV31Text.headline.copyWith(color: z.ink))),
           const SizedBox(height: 8),
-          Text(visitTimeText(s, visit.start), style: ZV31Text.body.copyWith(color: z.inkMuted)),
-          if (created) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['beCreated'], key: const Key('appointment-created'), style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
+          Text(body, style: ZV31Text.body.copyWith(color: z.inkMuted)),
         ]),
       ),
     );

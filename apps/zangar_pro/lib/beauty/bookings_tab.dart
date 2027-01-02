@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/strings.dart' show formatDay;
 import 'kit.dart';
 import 'strings.dart';
-import 'v2.dart';
-import 'visit_card.dart';
+import 'v2_theme.dart';
+import 'visit_row.dart';
 import 'workspaces.dart';
 
 /// Filter chips of «Записи» and the statuses each keeps; an empty set keeps all.
@@ -17,7 +18,7 @@ const bookingFilters = <String, Set<String>>{
   'filterNoShow': {'no_show'},
 };
 
-/// «Записи»: every visit of the specialist with search and status chips. It is also the history.
+/// «Записи» (frame 127:204229): every visit of the specialist with search and status chips. It is also the history.
 class BeautyBookingsTab extends StatefulWidget {
   const BeautyBookingsTab({super.key, required this.beauty});
   final BeautyWorkspace beauty;
@@ -27,8 +28,15 @@ class BeautyBookingsTab extends StatefulWidget {
 }
 
 class _BeautyBookingsTabState extends State<BeautyBookingsTab> {
+  final _search = TextEditingController();
   String _filter = 'filterAll';
   String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   bool _matches(Appointment v) {
     final statuses = bookingFilters[_filter]!;
@@ -39,14 +47,17 @@ class _BeautyBookingsTabState extends State<BeautyBookingsTab> {
   }
 
   @override
-  Widget build(BuildContext context) => BeautyLoad<List<Appointment>>(
-    load: widget.beauty.api.appointments,
-    changes: widget.beauty.changes,
-    builder: (context, all, _) => _body(context, all),
+  Widget build(BuildContext context) => BeautyV31Theme(
+    child: BeautyLoad<List<Appointment>>(
+      load: widget.beauty.api.appointments,
+      changes: widget.beauty.changes,
+      builder: (context, all, _) => _body(context, all),
+    ),
   );
 
   Widget _body(BuildContext context, List<Appointment> all) {
     final s = BeautyStrings.of(context);
+    final z = ZV31.of(context);
     // What is still ahead comes first, soonest first; finished visits follow, latest first.
     final found = [
       for (final v in all)
@@ -57,55 +68,65 @@ class _BeautyBookingsTabState extends State<BeautyBookingsTab> {
       ...found.reversed.where((v) => Appointment.closed.contains(v.status)),
     ];
     return BeautyList(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        _search(context, s),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(children: [for (final key in bookingFilters.keys) _chip(context, key, s[key])]),
+        // The field has no filter button, so its empty end keeps no room and the hint is read in full.
+        Theme(
+          data: Theme.of(context).copyWith(
+            inputDecorationTheme: Theme.of(context).inputDecorationTheme
+                .copyWith(suffixIconConstraints: const BoxConstraints()),
+          ),
+          child: ZV31Search(
+            key: const Key('beauty-search'),
+            controller: _search,
+            hint: s['search'],
+            clearLabel: s['clearSearch'],
+            onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+          ),
         ),
-        if (visits.isEmpty) V2Empty(s[all.isEmpty ? 'noVisitsYet' : 'nothingFound']),
-        for (final v in visits) VisitCard(beauty: widget.beauty, visit: v),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final key in bookingFilters.keys)
+              ZV31Chip(
+                key: Key(key),
+                label: s[key],
+                selected: _filter == key,
+                onTap: () => setState(() => _filter = key),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (visits.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Text(
+              s[all.isEmpty ? 'noVisitsYet' : 'nothingFound'],
+              textAlign: TextAlign.center,
+              style: ZV31Text.body.copyWith(color: z.inkMuted),
+            ),
+          ),
+        for (final v in visits) ...[
+          VisitRow(
+            key: Key('visit-${v.id}'),
+            beauty: widget.beauty,
+            visit: v,
+            subtitle: '${_day(s, v.start)} · ${visitRowStatus(s, v.status)}',
+          ),
+          const SizedBox(height: 8),
+        ],
       ],
     );
   }
 
-  Widget _search(BuildContext context, BeautyStrings s) {
-    final z = ZangarColors.of(context);
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: z.outline),
-    );
-    return TextField(
-      key: const Key('beauty-search'),
-      onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
-      decoration: InputDecoration(
-        hintText: s['search'],
-        prefixIcon: const Icon(Icons.search),
-        filled: true,
-        fillColor: z.card,
-        border: border,
-        enabledBorder: border,
-      ),
-    );
-  }
-
-  Widget _chip(BuildContext context, String key, String label) {
-    final z = ZangarColors.of(context);
-    final on = _filter == key;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        key: Key(key),
-        label: Text(label),
-        selected: on,
-        showCheckmark: false,
-        selectedColor: z.primary,
-        backgroundColor: z.card,
-        labelStyle: TextStyle(fontSize: 12, color: on ? z.onPrimary : z.ink),
-        shape: StadiumBorder(side: BorderSide(color: on ? z.primary : z.outline)),
-        onSelected: (_) => setState(() => _filter = key),
-      ),
-    );
+  /// «Сегодня», «Вчера», «Завтра» or «5 янв».
+  String _day(BeautyStrings s, DateTime start) {
+    final now = CityTime.now();
+    for (final (shift, key) in const [(0, 'today'), (-1, 'dayYesterday'), (1, 'dayTomorrow')]) {
+      if (dateOf(start) == DateTime(now.year, now.month, now.day + shift)) return s[key];
+    }
+    return formatDay(s.lang, start);
   }
 }

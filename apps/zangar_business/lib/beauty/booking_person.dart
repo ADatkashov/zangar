@@ -7,8 +7,11 @@ import 'salon_v31.dart';
 
 /// Who the visit is for, when the server says, and who does it.
 class BookingPerson extends StatelessWidget {
-  const BookingPerson(this.visit, {super.key});
+  const BookingPerson(this.visit, {super.key, this.onMaster});
   final Appointment visit;
+
+  /// Another specialist for a visit already assigned. The frames draw no button for it, so the row itself opens it.
+  final VoidCallback? onMaster;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +32,8 @@ class BookingPerson extends StatelessWidget {
         const Divider(height: 1),
       ],
       ZV31ListRow(
+        key: const Key('booking-master'),
+        onTap: onMaster,
         icon: ZV31Glyph.user,
         title: visit.specialistName ?? (visit.specialistId == null ? s['anyMaster'] : s['noMaster']),
         subtitle: s['master'],

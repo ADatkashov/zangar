@@ -6,7 +6,6 @@ import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'media/beauty_media.dart';
 import 'new_specialist_screen.dart';
-import 'reviews_screen.dart';
 import 'specialist_screen.dart';
 
 class TeamTab extends StatefulWidget {
@@ -35,17 +34,23 @@ class _TeamTabState extends State<TeamTab> {
     if (created != null && mounted) await _open(created);
   }
 
+  /// «Принимает записи · аккаунт подключён», as on BZ-V3-159.
+  static String _status(BeautyStrings s, Specialist m) => !m.active
+      ? s['deactivated']
+      : m.invited
+          ? s['awaitingInvite']
+          : '${s[m.available ? 'acceptsBookings' : 'unavailable']} · ${s[m.linked ? 'linked' : 'notLinked'].toLowerCase()}';
+
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     return BeautyPage(
       title: s['navTeam'],
       actions: widget.actions,
-      body: BeautyLoad<(List<Specialist>, ReviewSummaries)>(
+      body: BeautyLoad<List<Specialist>>(
         key: ValueKey(_revision),
-        load: () async => (await widget.api.specialists(), await ReviewSummaries.load(widget.api)),
-        builder: (context, data, _) {
-          final (all, ratings) = data;
+        load: widget.api.specialists,
+        builder: (context, all, _) {
           final team = all
               .where((m) => switch (_filter) { 1 => m.active && m.available, 2 => m.invited, _ => true })
               .toList();
@@ -64,15 +69,15 @@ class _TeamTabState extends State<TeamTab> {
                     key: Key('specialist-${m.id}'),
                     leading: SalonPerson(m.name, photoUrl: m.photoUrl),
                     title: m.name,
-                    subtitle: [
-                      s[specialistStatus(m).$1],
-                      s[m.linked ? 'linked' : 'notLinked'],
-                      ?ratings.label(m.id),
-                    ].join(' · '),
+                    subtitle: _status(s, m),
                     onTap: () => _open(m),
                   ),
               ]),
-            FilledButton(key: const Key('add-master'), onPressed: _add, child: Text(s['addMaster'])),
+            FilledButton.icon(
+                key: const Key('add-master'),
+                onPressed: _add,
+                icon: const ZV31Icon(ZV31Glyph.plus, size: 20),
+                label: Text(s['addMaster'])),
           ]);
         },
       ),

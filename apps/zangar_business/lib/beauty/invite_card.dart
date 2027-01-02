@@ -6,6 +6,9 @@ import 'package:zangar_design/zangar_design.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
+/// «31.12.2026», as on BZ-V3-162.
+String _date(DateTime d) => '${'${d.day}'.padLeft(2, '0')}.${'${d.month}'.padLeft(2, '0')}.${d.year}';
+
 /// Account linking: issue the single-use code, revoke it, or unlink a linked account.
 /// The code is returned once, so it stays on screen only while this card lives.
 class InviteCard extends StatefulWidget {
@@ -54,7 +57,7 @@ class _InviteCardState extends State<InviteCard> {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
       if (m.invited)
-        Text('${s['validUntil']} ${day(context, m.inviteExpiresAt!)}',
+        Text('${s['validUntil']} ${_date(m.inviteExpiresAt!)}',
             textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
       FilledButton(key: const Key('make-invite'), onPressed: _busy ? null : _issue, child: Text(s['makeCode'])),
       if (m.invited) TextButton(key: const Key('revoke-invite'), onPressed: _revoke, child: Text(s['revoke'])),
@@ -76,13 +79,14 @@ class InviteScreen extends StatelessWidget {
     return BeautyPage(
       title: s['invitation'],
       bottom: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-        FilledButton(
+        FilledButton.icon(
           key: const Key('copy-invite'),
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: invite.code));
             if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['copied'])));
           },
-          child: Text(s['copy']),
+          icon: const ZV31Icon(ZV31Glyph.copy, size: 20),
+          label: Text(s['copy']),
         ),
         TextButton(
           key: const Key('revoke-invite'),
@@ -109,7 +113,7 @@ class InviteScreen extends StatelessWidget {
         Text(s['codeHint'], style: ZV31Text.body.copyWith(color: z.ink)),
         Row(children: [
           Expanded(child: Text(s['validUntil'], style: ZV31Text.body.copyWith(color: z.inkMuted))),
-          Text('${day(context, invite.expiresAt)}, ${clock(invite.expiresAt)}',
+          Text(_date(invite.expiresAt),
               style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
         ]),
       ]),

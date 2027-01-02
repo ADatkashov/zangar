@@ -10,12 +10,13 @@ import 'reviews_screen.dart';
 import 'schedule_screen.dart';
 import 'settings_screen.dart';
 import 'strings.dart';
-import 'v2.dart';
+import 'v31.dart';
 import 'workspaces.dart';
 
 typedef _Profile = ({ProProfile me, List<SalonReview> reviews});
 
-/// Who the specialist is and the way to income, reviews, hours, security and settings.
+/// «Профиль» (Figma V3.1 `127:204283`): who the specialist is, then hours, reviews, income, settings, security and the
+/// salon code, as flat rows.
 class BeautyProfileTab extends StatelessWidget {
   const BeautyProfileTab({
     super.key,
@@ -38,106 +39,73 @@ class BeautyProfileTab extends StatelessWidget {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
-  Widget build(BuildContext context) =>
-      BeautyLoad<_Profile>(load: _load, changes: beauty.changes, builder: (context, data, _) => _body(context, data));
+  Widget build(BuildContext context) => BeautyV31(
+    child: BeautyLoad<_Profile>(load: _load, changes: beauty.changes, builder: (context, data, _) => _body(context, data)),
+  );
 
   Widget _body(BuildContext context, _Profile data) {
     final s = BeautyStrings.of(context);
     final invite = context.getInheritedWidgetOfExactType<BeautyInviteScope>();
+    final me = data.me;
+    final published = [
+      for (final r in data.reviews)
+        if (r.published) r,
+    ];
     return BeautyList(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        _Header(
-          me: data.me,
-          published: [
-            for (final r in data.reviews)
-              if (r.published) r,
-          ],
+        // The frame draws a chevron here, but Beauty has no «my data» screen to open.
+        ZV31ListRow(
+          key: const Key('beauty-me'),
+          icon: ZV31Glyph.user,
+          title: me.name,
+          subtitle: [me.partnerName, if (me.verified) s['verified']].join(' · '),
         ),
-        V2Section(s['manage']),
-        V2Item(
+        ZV31ListRow(
+          key: const Key('beauty-schedule'),
+          icon: ZV31Glyph.calendar,
+          title: s['mySchedule'],
+          onTap: () => _push(context, BeautyScheduleScreen(beauty: beauty, partnerId: me.partnerId)),
+        ),
+        ZV31ListRow(
+          key: const Key('beauty-reviews'),
+          icon: ZV31Glyph.star,
+          title: s['reviews'],
+          subtitle: published.isEmpty
+              ? s['noRating']
+              : '★ ${average(s.lang, published)} · ${s.plural('reviews', published.length)}',
+          onTap: () => _push(context, BeautyReviewsScreen(beauty: beauty)),
+        ),
+        ZV31ListRow(
           key: const Key('beauty-finances'),
-          icon: Icons.account_balance_wallet_outlined,
+          icon: ZV31Glyph.money,
           title: s['finances'],
           subtitle: s['financesHint'],
           onTap: openIncome,
         ),
-        V2Item(
-          key: const Key('beauty-reviews'),
-          icon: Icons.star_outline,
-          title: s['reviews'],
-          subtitle: s['reviewsHint'],
-          onTap: () => _push(context, BeautyReviewsScreen(beauty: beauty)),
-        ),
-        V2Item(
-          key: const Key('beauty-schedule'),
-          icon: Icons.schedule,
-          title: s['mySchedule'],
-          subtitle: data.me.partnerName,
-          onTap: () => _push(context, BeautyScheduleScreen(beauty: beauty, partnerId: data.me.partnerId)),
-        ),
-        V2Item(
-          key: const Key('beauty-security'),
-          icon: Icons.shield_outlined,
-          title: s['security'],
-          subtitle: s['securityHint'],
-          onTap: () => _push(context, const ProfileSecurityScreen()),
-        ),
-        V2Item(
+        ZV31ListRow(
           key: const Key('beauty-settings'),
-          icon: Icons.settings_outlined,
+          icon: ZV31Glyph.settings,
           title: s['settingsTitle'],
           subtitle: s['settingsHint'],
           onTap: () => _push(context, BeautySettingsScreen(beauty: beauty, settings: settings, onSignOut: onSignOut)),
         ),
-        // 127:204283; the server answers what the code may join.
+        ZV31ListRow(
+          key: const Key('beauty-security'),
+          icon: ZV31Glyph.shield,
+          title: s['security'],
+          subtitle: s['securityHint'],
+          onTap: () => _push(context, const ProfileSecurityScreen()),
+        ),
+        // The server answers what the code may join.
         if (invite != null)
-          V2Item(
+          ZV31ListRow(
             key: const Key('beauty-profile-invite'),
-            icon: Icons.link,
+            icon: ZV31Glyph.link,
             title: s['inviteConnect'],
             onTap: () => invite.open(context),
           ),
       ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.me, required this.published});
-  final ProProfile me;
-  final List<SalonReview> published;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = BeautyStrings.of(context);
-    final z = ZangarColors.of(context);
-    final muted = TextStyle(fontSize: 12, color: z.muted);
-    return V2Card(
-      child: Row(
-        children: [
-          V2Avatar(me.name, size: 56),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  me.name,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: z.ink),
-                ),
-                Text('${me.city} · ${me.partnerName}', style: muted),
-                Text(
-                  published.isEmpty
-                      ? s['noRating']
-                      : '★ ${average(s.lang, published)} · ${s.plural('reviews', published.length)}',
-                  style: muted,
-                ),
-              ],
-            ),
-          ),
-          if (me.verified) ...[const SizedBox(width: 8), V2Chip(s['verified'], z.success)],
-        ],
-      ),
     );
   }
 }

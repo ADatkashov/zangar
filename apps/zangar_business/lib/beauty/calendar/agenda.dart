@@ -5,12 +5,15 @@ import 'package:zangar_design/zangar_design.dart';
 import '../beauty_kit.dart';
 import '../beauty_strings.dart';
 import '../booking_row.dart';
+import 'calendar_model.dart';
 import 'free_windows.dart';
 
 /// The day under the lanes: bookings, absences and free windows, earliest first.
 class Agenda extends StatelessWidget {
   const Agenda({super.key, required this.api, required this.visits, required this.away, required this.free,
-      required this.reload, required this.openFree});
+      required this.reload, required this.openFree, required this.names});
+  /// All specialists' names, to shorten one.
+  final List<String> names;
   final BeautyApi api;
   final List<Appointment> visits;
   final List<(String, TimeOff)> away;
@@ -27,15 +30,15 @@ class Agenda extends StatelessWidget {
         key: key,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(children: [
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(spacing: 12, children: [
             ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 60),
-              child: Text(clock(at), style: ZV31Text.subtitle.copyWith(color: z.ink)),
+              constraints: const BoxConstraints(minWidth: 48),
+              child: Text(clock(at), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
             ),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                Text(title, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
                 Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               ]),
             ),
@@ -50,12 +53,12 @@ class Agenda extends StatelessWidget {
       for (final (name, off) in away)
         (
           off.from,
-          line(off.from, off.reason ?? s['absence'], '$name · ${clock(off.from)}–${clock(off.to)}', key: Key('away-${off.id}'))
+          line(off.from, off.reason ?? s['absence'], '${shortName(name, names)} · ${clock(off.from)}–${clock(off.to)}', key: Key('away-${off.id}'))
         ),
       for (final (master, span) in free)
         (
           span.from,
-          line(span.from, s['freeWindow'], '${master.name} · ${clock(span.from)}–${clock(span.to)}',
+          line(span.from, s['freeWindow'], '${shortName(master.name, names)} · ${clock(span.from)}–${clock(span.to)}',
               key: Key('free-${master.id}-${clock(span.from)}'), onTap: () => openFree(master, span))
         ),
     ]..sort((a, b) => a.$1.compareTo(b.$1));

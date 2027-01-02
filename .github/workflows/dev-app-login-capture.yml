@@ -260,7 +260,9 @@ jobs:
         if: ${{ success() || (!cancelled() && hashFiles('shots/*.png') != '') }}
         with:
           name: zangar-${{ inputs.role }}-signed-in-dev-${{ inputs.apk_run_id }}
-          path: shots/*.png
+          path: |
+            shots/*.png
+            shots/*.mp4
           retention-days: 14
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

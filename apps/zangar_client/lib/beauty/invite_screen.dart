@@ -69,7 +69,20 @@ class _InviteScreenState extends State<InviteScreen> {
                   body: '${result.specialistName}\n${s[switch (result.proRole) { 'granted' => 'beInviteGranted', 'pending' => 'beInvitePending', _ => 'beInviteNoPro' }]}',
                 )
               else ...[
-                BeautyMessage(icon: Icons.lock_outline_rounded, title: s['beInviteSub'], body: s['beInviteNote']),
+                // 127:105039: a large round picture (a glyph, the 3D art is not shipped), title and one note.
+                Center(
+                  child: Container(
+                    width: 188,
+                    height: 188,
+                    decoration: BoxDecoration(color: z.primarySoft, shape: BoxShape.circle),
+                    child: Icon(Icons.lock_outline_rounded, color: z.primary, size: 80),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Semantics(header: true, child: Text(s['beInviteSub'], textAlign: TextAlign.center, style: ZV31Text.title.copyWith(color: z.ink))),
+                const SizedBox(height: 12),
+                Text(s['beInviteNote'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+                const SizedBox(height: 16),
                 Text(s['beInviteField'], style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
                 const SizedBox(height: 6),
                 TextField(

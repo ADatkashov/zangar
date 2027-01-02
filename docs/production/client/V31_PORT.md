@@ -388,3 +388,58 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
 - Code entry `127:102778`: «Продолжить» stays disabled until every digit of the server's challenge is typed.
 - Security `9664:179063` (accepted by the owner, relayed by ZANGAR-ORCHESTRATOR): the biometric lock is the last row of
   the sign-in card, with a shield glyph, not a card of its own.
+
+## Beauty salon screens, second pass (2027-01-02, host captures, RU Light; `test/v31_beauty_shots_test.dart`, `test/v31_beauty2_shots_test.dart`, `test/v31_home_shots_test.dart`; 2 rounds against full-size frames)
+
+Catalog `127:104758`, filters `127:104788`, salon `127:104809`, `127:104828`, reviews `127:104844`, info `127:104861`,
+invite `127:105039`, and the direction cards of Home `127:102912` and Services `127:103172`.
+
+Brought to the frames (this replaces the Beauty notes above on the same points):
+
+- Catalog: no city in the bar (the city is chosen on Home), no heart on a card (saving is on the salon's «Инфо»), one
+  line of rating and distance without the address, 88 dp picture, card shadow, no «от» note, chip spacing.
+- Filters: radio size and heading spacing.
+- Salon: no «от» and payment notes under the services (the time and confirm steps say both before booking); a review
+  is the name, the score and the comment only; info hours without spaces, no chevron on «В избранное».
+- Invite: large round picture, title and note sizes. Services: paired direction cards are 112 dp.
+
+Kept, or not drawn for lack of data:
+
+- Catalog chip «Топ-рейтинг» is not drawn: the public search has no minimum-rating filter, and rating is already the
+  default order. «Открыто до …» is not on a card: the list answer has no working hours.
+- No specialty or rating on specialists, and no chevron: a tap picks the specialist in place, marked with a tick.
+  «Любой свободный» keeps its glyph.
+- Reviews have no author name in the API: the specialist's name, or the service, heads a review.
+- Invite: a glyph instead of the 3D art; the frame's phone-match sentence stays left out (the server does not check it).
+- Favorites `127:104328` draws services and specialists only; no V3.1 frame has salons (`CL-BE-034`, `CL-BE-035`).
+  The «Салоны» tab, with its address, rating and heart, is unchanged, as the only list of saved salons.
+
+
+## Beauty booking and visit screens against V3.1 (2027-01-02; host captures, RU Light; 2 compare rounds)
+
+Frames by `docs/design-system/v3.1/screen-node-map.json` (CL-BE-*): time `127:104880`, slot taken and no time
+`127:104919`, confirm `127:104905`, appointment `127:104938`, `1280:216029`, `171:306559`, payment `127:104955`,
+`1486:525177`, `1486:525253`, `127:104976`, final amount `9037:173843`, `9037:173912`, cancel `127:105008`, reschedule
+`127:104988`, review `127:105018`, orders `127:105031`, notifications `171:306382`. Captures:
+`test/v31_beauty_shots_test.dart`, `v31_beauty2_shots_test.dart`, `v31_rest_shots_test.dart`. Where an earlier section
+differs, this one wins.
+
+Removed as not drawn: on a visit the address, map and calendar buttons, specialist, duration, time row, cancel reason
+and "confirm completion" (a visit completes without it); the payment block before the visit is over and after the
+payment is claimed; the reason field of the cancel dialog; address and duration on confirm; the service lines on
+reschedule and review; the specialist on the order card.
+
+Kept although the frame does not draw it:
+
+- Time and confirm: the note on a "from" price and, on a booked "from" visit, the same note; the price rises only
+  with the client's consent.
+- "Оценить визит" on a claimed, confirmed or disputed payment: the visit screen is the only way to review.
+- Disputed payment: the method pills (the only way to change the method) and the salon's reason.
+- The applied or enterable promo code on a visit (owner, 2026-12-30: promo codes work), the discount line, own review
+  inside a visit (no frame).
+- No free time: the days and specialist stay above the frame's block, so another day can be picked.
+
+Gaps: the feed carries no salon name or visit time, so a notice takes them from the loaded visit and otherwise shows
+the service and event time; the salon chat does not exist, its row only says so. The visit time keeps the dot of the
+short month ("30 дек."). "К визиту" after a declined amount shows the visit; the declined card returns on the next
+opening while the visit is unpaid. Not captured on DEV; KK/EN and dark theme not compared with frames.
