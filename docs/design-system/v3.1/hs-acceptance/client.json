@@ -35,7 +35,11 @@
   "53257211236",
   "53259347533",
   "53261051352",
-  "53261642879"
+  "53261642879",
+  "53267932310",
+  "53268396548",
+  "53268772602",
+  "53270355676"
  ],
  "screens": {
   "CL-HS-001": {
@@ -82,9 +86,10 @@
   },
   "CL-HS-009": {
    "status": "differs",
-   "run": "53259347533",
-   "note": "Extra «У меня есть промокод» card and «История платежей» link (no mock); longer disclaimer. Only «Наличные» offered (partner data).",
-   "deviation": "promo-code card kept: owner decision 2026-12-30 (promo codes with direct payment), not drawn in the frame. #1547 (history link, instruction, disclaimer) not recaptured"
+   "run": "53267932310",
+   "note": "Only difference: «У меня есть промокод» card. History link gone and disclaimer as the frame (#1547). Only «Наличные» offered (partner data).",
+   "deviation": "recorded",
+   "evidence": "Owner decision 2026-12-30 (promo codes with direct payment), not drawn in 127:103902."
   },
   "CL-HS-010": {
    "status": "match",
@@ -161,7 +166,7 @@
   "CL-HS-024": {
    "status": "not_captured",
    "run": null,
-   "note": "Splash shots in runs 53175880616 / 53174239572 are white or the saved previous screen; not counted."
+   "note": "Splash shots in runs 53175880616 / 53174239572 are white or the saved previous screen; not counted. Run 53270355676 splash frames are blank white; not counted."
   },
   "CL-HS-025": {
    "status": "match",
@@ -257,9 +262,9 @@
    "note": "Minor: heading fits one line, longer row subtitles."
   },
   "CL-HS-042": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Run 53221467406 shows only the empty form; 171:305903 draws the attachments-added state."
+   "status": "differs",
+   "run": "53268396548",
+   "note": "Attached thumbnail sits above the attach row (frame: below) with a × button; no inline Камера/Галерея tiles; taller description field. Upload and failed rows are transient, not seen."
   },
   "CL-HS-043": {
    "status": "match",
@@ -277,9 +282,9 @@
    "note": "No visible difference."
   },
   "CL-HS-046": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53268772602",
+   "note": "ZANGAR logo mark is a different shape and colour from the one in 127:102825; texts and buttons match."
   },
   "CL-HS-047": {
    "status": "match",
@@ -288,14 +293,14 @@
   },
   "CL-HS-048": {
    "status": "differs",
-   "run": "53261051352",
+   "run": "53268772602",
    "note": "Flat icon instead of the 3D clipboard art; texts, tabs and button as 127:104140 (all three tabs seen).",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md: no 3D art that the assets do not provide."
   },
   "CL-HS-049": {
    "status": "match",
-   "run": "53190240375",
+   "run": "53270355676",
    "note": "Fixed by #1409: full screen with the cloud-and-plug illustration, text and Повторить button match. No visible difference beyond spacing of a few pixels."
   },
   "CL-HS-050": {
@@ -315,11 +320,11 @@
   }
  },
  "totals": {
-  "match": 30,
-  "differs": 9,
-  "not_captured": 6,
+  "match": 32,
+  "differs": 11,
+  "not_captured": 4,
   "unmapped": 5,
-  "pending_frame_acceptance": 2,
+  "pending_frame_acceptance": 0,
   "total": 52
  },
  "rule": "Elements with no V3.1 mock are to be removed (owner instruction to CLIENT); \"deviation\": recorded/feature does not make a screen pass."
