@@ -29,7 +29,7 @@ def _accept(walker, package, screen):
     tree = walker.nodes(package)
     if walker.labelled(tree, ON_SITE_ACTIONS) is not None:
         raise RuntimeError("an order is already under way on «Сегодня»")
-    accept = walker.labelled(tree, {"Принять заказ"})
+    accept = walker.labelled(tree, {"Принять", "Принять заказ"})
     if accept is None:
         return
     walker.capture_png(screen("today-new"))
