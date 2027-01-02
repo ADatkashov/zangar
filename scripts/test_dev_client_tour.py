@@ -15,6 +15,9 @@ class FakeUi:
     def nodes(self, _package):
         return [{"text": "Z-100001", "content-desc": ""}]
 
+    def enable_screen_lock(self):
+        pass
+
     def label_dump(self, _package):
         pass
 
