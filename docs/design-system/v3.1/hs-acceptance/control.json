@@ -491,7 +491,7 @@
   "CT-HS-078": {
    "status": "differs",
    "run": "53299085353",
-   "note": "back header, rows and Publish now follow the frame; Client row and specialist name missing, no Hide button on an unpublished review. Light only.",
+   "note": "back header, rows and Publish now follow the frame; Client row and specialist name missing, no Hide button on an unpublished review. Light only. ZANGAR-CONTROL records as deviations: no \"Client\" row (privacy decision); server does not support \"Hide\" on an unpublished review.",
    "frame": "127:252166"
   },
   "CT-HS-079": {
