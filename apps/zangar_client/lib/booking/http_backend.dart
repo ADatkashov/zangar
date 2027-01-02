@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_repository.dart';
+import '../favorites/http_favorites_api.dart';
 import '../checkout/checkout_api.dart';
 import '../disputes/http_threads_api.dart';
 import '../disputes/threads_api.dart';
@@ -75,6 +76,7 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
   @override
   late final HttpPaymentsApi paymentsHttp = HttpPaymentsApi(_transport);
   late final _threads = HttpThreadsApi(_transport);
+  late final _favorites = HttpFavoritesApi(_transport);
 
   Uri _u(String path, [Map<String, String>? q]) => _transport.uri(path, q);
   http.Request _get(Uri uri) => _transport.get(uri);
@@ -119,9 +121,7 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
   }
 
   @override
-  Future<void> setFavorite(String serviceId, bool favorite) async {
-    await _json(() => http.Request(favorite ? 'PUT' : 'DELETE', _u('/api/v1/me/favorites/$serviceId'))..headers['Accept'] = 'application/json', ok: const {200, 204});
-  }
+  Future<void> setFavorite(String serviceId, bool favorite) => _favorites.setFavorite(serviceId, favorite);
 
   @override
   Future<ServiceOffer> service(String id) async {
@@ -168,19 +168,13 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
   Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message, {List<String> photoIds = const []}) =>
       _supportApi.createSupportRequest(id, category, message, photoIds: photoIds);
 
-  // ---- favourite services -------------------------------------------------------------------------------------------
+  // ---- favourites -------------------------------------------------------------------------------------------------
 
   @override
-  Future<List<CatalogService>> listFavorites(String lang) async {
-    final list = await _json(() => _get(_u('/api/v1/me/favorites', {'lang': lang}))) as List<dynamic>;
-    return [for (final j in list.cast<Map<String, dynamic>>()) CatalogService.fromJson(j)];
-  }
+  Future<List<CatalogService>> listFavorites(String lang) => _favorites.listFavorites(lang);
 
   @override
-  Future<List<CatalogMaster>> listFavoriteMasters(String lang, {String? city}) async {
-    final list = await _json(() => _get(_u('/api/v1/me/favorite-masters', {'lang': lang, 'city': ?city}))) as List<dynamic>;
-    return [for (final j in list.cast<Map<String, dynamic>>()) CatalogMaster.fromJson(j)];
-  }
+  Future<List<CatalogMaster>> listFavoriteMasters(String lang, {String? city}) => _favorites.listFavoriteMasters(lang, city: city);
 
   // ---- account security: own sessions and credentials (API 1.33.0) ---------------------------------------------------
 
